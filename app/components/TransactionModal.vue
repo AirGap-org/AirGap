@@ -85,6 +85,13 @@ v-for="account in activeAccounts"
             <p v-if="activeAccounts.length === 0" class="text-xs text-red-500 mt-1">
               Créez d’abord un compte dans “Comptes”.
             </p>
+            <p
+                v-if="accountChanged"
+                class="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              Cette transaction va quitter le compte « {{ originalAccountName || 'd’origine' }} ».
+              Elle ne comptera plus dans les budgets de ce compte.
+            </p>
           </Field>
 
           <Field class="mb-3">
@@ -219,6 +226,20 @@ onMounted(async () => {
 });
 
 const activeAccounts = computed(() => allAccounts.value.filter((account) => !account.isArchived));
+
+const originalAccountName = computed(() => {
+  const originalAccountId = props.transaction?.accountId
+  if (!originalAccountId) return ''
+
+  return allAccounts.value.find((account) => account.id === originalAccountId)?.accountName || ''
+});
+
+const accountChanged = computed(() => Boolean(
+  isEditing.value
+  && props.transaction?.accountId
+  && form.value.accountId
+  && form.value.accountId !== props.transaction.accountId
+));
 
 const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
   style: 'currency',

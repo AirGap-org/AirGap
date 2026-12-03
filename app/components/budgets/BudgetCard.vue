@@ -23,7 +23,9 @@
         <span v-else class="font-medium italic">Aucune</span>
       </span>
       <span class="mx-2 hidden sm:inline">•</span>
-      <span>Compte: <span class="font-medium">{{ budget.accountName || '—' }}</span></span>
+      <span title="Seules les transactions de ce compte sont comptées dans ce budget.">
+        Budget lié au compte <span class="font-medium">{{ budget.accountName || '—' }}</span>
+      </span>
       <span class="mx-2 hidden sm:inline">•</span>
       <span>Période: <span class="font-medium">{{ formatDateRange(budget.startDate, budget.endDate) }}</span></span>
     </div>

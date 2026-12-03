@@ -62,6 +62,7 @@ xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0
 <script setup>
 import {ref, computed, onMounted} from 'vue';
 import BudgetCard from '~/components/budgets/BudgetCard.vue';
+import {computeBudgetSpent} from '~/lib/budgetSpent';
 
 useHead({
   title: 'AirGap | Budgets',
@@ -122,23 +123,7 @@ const loadInitialData = async () => {
 };
 // --- Logique Métier ---
 
-const getBudgetSpent = (budget) => {
-  if (!budget.categories || budget.categories.length === 0) return 0;
-
-  const budgetCatIds = new Set(budget.categories.map(c => c.id));
-  const start = new Date(budget.startDate);
-  const end = new Date(budget.endDate);
-  const relevantTransactions = transactions.value.filter(t => {
-    const isExpense = t.typeTransaction === 'depense';
-    const isCorrectCategory = budgetCatIds.has(t.categoryId);
-    const isCorrectAccount = t.accountId === budget.accountId;
-    const tDate = new Date(t.date);
-    const isInDateRange = tDate >= start && tDate <= end;
-    return isExpense && isCorrectCategory && isCorrectAccount && isInDateRange;
-  });
-
-  return relevantTransactions.reduce((sum, t) => sum + Number(t.amount), 0);
-};
+const getBudgetSpent = (budget) => computeBudgetSpent(budget, transactions.value);
 
 // --- Gestion du Modal ---
 
