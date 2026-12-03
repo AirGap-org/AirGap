@@ -466,7 +466,7 @@ describe('E2E CRUD', () => {
         expect(accounts.body.accounts.find((account) => account.id === customId)?.currentBalance).toBe(500)
 
         const category = await createCategory(alice, `Compte catégorie ${suffix}`)
-        const transaction = await alice.post('/api/transactions', {
+        const transaction = await alice.post<{ transaction: { id: string } }>('/api/transactions', {
             amount: 10,
             description: `Dépense livret ${suffix}`,
             date: '2026-11-20T00:00:00.000Z',
@@ -475,6 +475,7 @@ describe('E2E CRUD', () => {
             categoryId: category.id
         })
         expect(transaction.status).toBe(200)
+        const transactionId = transaction.body.transaction.id
 
         const afterTransaction = await alice.json<{ accounts: Array<{ id: string; currentBalance: number }> }>('/api/accounts')
         expect(afterTransaction.body.accounts.find((account) => account.id === livretId)?.currentBalance).toBe(990)
@@ -497,6 +498,18 @@ describe('E2E CRUD', () => {
             categoryIds: [category.id]
         })
         expect(budget.status).toBe(200)
+
+        const budgets = await alice.json<{ budgets: Array<{ id: string; accountName: string }> }>('/api/budgets')
+        expect(budgets.status).toBe(200)
+        expect(budgets.body.budgets.find((entry) => entry.id === budget.body.budget.id)?.accountName).toContain('Livret')
+
+        // Déplacer la transaction vers un autre compte la retire du budget d'origine.
+        const move = await alice.patch(`/api/transactions/${transactionId}`, { accountId: customId })
+        expect(move.status).toBe(200)
+
+        const afterMove = await alice.json<{ accounts: Array<{ id: string; currentBalance: number }> }>('/api/accounts')
+        expect(afterMove.body.accounts.find((account) => account.id === livretId)?.currentBalance).toBe(1000)
+        expect(afterMove.body.accounts.find((account) => account.id === customId)?.currentBalance).toBe(490)
 
         const openingBalanceUpdate = await alice.patch(`/api/accounts/${livretId}`, { openingBalance: 2000 })
         expect(openingBalanceUpdate.status).toBe(400)

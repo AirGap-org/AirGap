@@ -12,8 +12,12 @@ Une application web open-source et complète pour gérer vos finances personnell
 
 ### Gestion Financière Complète
 - **Tableau de bord interactif** avec visualisations en temps réel
-- **Gestion budgétaire** avec suivi des dépenses par catégorie
+- **Gestion budgétaire** avec suivi des dépenses par catégorie, chaque budget étant lié à un compte
 - **Suivi des transactions** avec catégorisation automatique
+
+> **Budgets et comptes** : seules les transactions du compte rattaché au budget
+> sont comptées. Déplacer une transaction vers un autre compte la retire du
+> budget d'origine ; l'interface en avertit avant l'enregistrement.
 
 ### Technologies Utilisées
 - **Frontend**: NuxtJs, Vue 3, TailwindCSS, Shadcn
