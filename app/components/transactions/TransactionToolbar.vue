@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center gap-4">
+  <div class="flex flex-wrap items-center gap-4">
     <Button
         class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
         :disabled="isPredicting || isParsing"
@@ -26,14 +26,35 @@
 
     <div class="h-6 w-[1px] bg-neutral-200 dark:bg-neutral-800 mx-1"/>
 
-    <div class="hidden md:block min-w-[180px]">
-      <Select :model-value="selectedAccountId" @update:model-value="$emit('update:selectedAccountId', $event)">
-        <SelectTrigger class="w-full">
-          <SelectValue placeholder="Compte d'import" />
+    <div class="min-w-[170px]">
+      <Select :model-value="accountFilter" @update:model-value="$emit('update:accountFilter', $event)">
+        <SelectTrigger class="w-full" aria-label="Filtrer les transactions par compte">
+          <SelectValue placeholder="Tous les comptes"/>
+        </SelectTrigger>
+        <SelectContent class="bg-white dark:bg-neutral-900">
+          <SelectItem value="all" class="cursor-pointer">
+            Tous les comptes
+          </SelectItem>
+          <SelectItem
+              v-for="account in activeAccounts"
+              :key="account.id"
+              :value="account.id"
+              class="cursor-pointer"
+          >
+            {{ account.accountName }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+
+    <div class="hidden lg:block min-w-[170px]">
+      <Select :model-value="importAccountId" @update:model-value="$emit('update:importAccountId', $event)">
+        <SelectTrigger class="w-full" aria-label="Choisir le compte d'import CSV">
+          <SelectValue placeholder="Compte d'import"/>
         </SelectTrigger>
         <SelectContent class="bg-white dark:bg-neutral-900">
           <SelectItem
-              v-for="account in accounts.filter((item) => !item.isArchived)"
+              v-for="account in activeAccounts"
               :key="account.id"
               :value="account.id"
               class="cursor-pointer"
@@ -72,11 +93,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { ArrowUpFromLine, PlusIcon, Search, Sparkles } from 'lucide-vue-next'
 
-defineProps({
+const props = defineProps({
   searchQuery: {
     type: String,
     default: ''
@@ -93,14 +114,27 @@ defineProps({
     type: Array,
     default: () => []
   },
-  selectedAccountId: {
+  accountFilter: {
+    type: String,
+    default: 'all'
+  },
+  importAccountId: {
     type: String,
     default: ''
   }
 })
 
-const emit = defineEmits(['update:searchQuery', 'update:selectedAccountId', 'file-selected', 'create', 'predict-all'])
+const emit = defineEmits([
+  'update:searchQuery',
+  'update:accountFilter',
+  'update:importAccountId',
+  'file-selected',
+  'create',
+  'predict-all'
+])
 const fileInput = ref(null)
+
+const activeAccounts = computed(() => props.accounts.filter((account) => !account.isArchived))
 
 const onFileSelected = (event) => {
   const file = event.target.files?.[0]

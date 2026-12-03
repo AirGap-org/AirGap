@@ -11,8 +11,10 @@
             :is-parsing="isParsing"
             :is-predicting="isPredictingAll"
             :accounts="accounts"
-            :selected-account-id="selectedAccountId"
-            @update:selected-account-id="selectedAccountId = $event"
+            :account-filter="accountFilter"
+            :import-account-id="importAccountId"
+            @update:account-filter="accountFilter = $event"
+            @update:import-account-id="importAccountId = $event"
             @file-selected="handleFileUpload"
             @create="openTransactionModal"
             @predict-all="predictAllTransactions"
@@ -74,7 +76,10 @@ const isPredictingAll = ref(false);
 
 const transactions = ref([]);
 const accounts = ref([]);
-const selectedAccountId = ref('');
+const route = useRoute();
+const router = useRouter();
+const accountFilter = ref(typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all');
+const importAccountId = ref('');
 const loading = ref(true);
 const showTransactionModal = ref(false);
 const selectedTransaction = ref(null);
@@ -83,18 +88,28 @@ const selectedTransaction = ref(null);
 const loadAccounts = async () => {
   const response = await $fetch('/api/accounts');
   accounts.value = response.accounts || [];
-  if (!selectedAccountId.value) {
-    selectedAccountId.value = accounts.value.find((account) => !account.isArchived)?.id || '';
+  if (!importAccountId.value) {
+    importAccountId.value = accounts.value.find((account) => !account.isArchived)?.id || '';
   }
+};
+
+const syncAccountQuery = async () => {
+  const query = {...route.query};
+  if (accountFilter.value === 'all') {
+    delete query.account;
+  } else {
+    query.account = accountFilter.value;
+  }
+  await router.replace({query});
 };
 
 const loadTransactions = async () => {
   try {
     loading.value = true;
-    const [response] = await Promise.all([
-      $fetch('/api/transactions'),
-      loadAccounts()
-    ]);
+    const query = accountFilter.value !== 'all'
+        ? `?accountId=${encodeURIComponent(accountFilter.value)}`
+        : '';
+    const response = await $fetch(`/api/transactions${query}`);
     transactions.value = (response.transactions || []).map(t => ({
       ...t,
       category: t.category?.name || '',
@@ -109,8 +124,29 @@ const loadTransactions = async () => {
   }
 };
 
-onMounted(() => {
-  loadTransactions();
+watch(accountFilter, async () => {
+  await syncAccountQuery();
+  await loadTransactions();
+});
+
+// Garde le filtre synchronisé avec les navigations précédent/suivant.
+watch(() => route.query.account, (value) => {
+  const next = typeof value === 'string' && value ? value : 'all';
+  if (next !== accountFilter.value) {
+    accountFilter.value = next;
+  }
+});
+
+onMounted(async () => {
+  await loadAccounts();
+
+  // Un compte présent dans l'URL mais inconnu (ou supprimé) retombe sur « Tous ».
+  if (accountFilter.value !== 'all' && !accounts.value.some((account) => account.id === accountFilter.value)) {
+    accountFilter.value = 'all';
+    await syncAccountQuery();
+  }
+
+  await loadTransactions();
 });
 
 // --- IMPORT CSV : LECTURE + CLASSIFICATION ---
@@ -141,7 +177,7 @@ const transformCSVRow = (row) => {
     date: cleanDate,
     description: descKey ? (row[descKey] || 'Import CSV') : 'Import CSV',
     amount: cleanAmount,
-    accountId: selectedAccountId.value || null,
+    accountId: importAccountId.value || null,
     selectedCategoryId: null,
     status: 'missing_category'
   };
@@ -169,8 +205,8 @@ const parseCSV = (file) => {
 const handleFileUpload = async (file) => {
   if (!file) return;
 
-  if (!selectedAccountId.value) {
-    alert('Sélectionnez un compte avant d’importer un CSV.');
+  if (!importAccountId.value) {
+    alert('Sélectionnez un compte d’import avant d’importer un CSV.');
     return;
   }
 

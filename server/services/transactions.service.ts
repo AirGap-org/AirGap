@@ -155,7 +155,12 @@ export const updateTransaction = async (
     });
 }
 
-export const getUserTransactions = async (userId: string) => {
+export const getUserTransactions = async (userId: string, accountId?: string) => {
+    const conditions = [eq(transactions.userId, userId)]
+    if (accountId) {
+        conditions.push(eq(transactions.accountId, accountId))
+    }
+
     const rows = await db.select({
         id: transactions.id,
         amount: transactions.amount,
@@ -171,7 +176,7 @@ export const getUserTransactions = async (userId: string) => {
         .leftJoin(accounts, eq(transactions.accountId, accounts.id))
         .leftJoin(assoTransactionsCategories, eq(transactions.id, assoTransactionsCategories.transactionId))
         .leftJoin(categories, eq(assoTransactionsCategories.categoryId, categories.id))
-        .where(eq(transactions.userId, userId))
+        .where(and(...conditions))
         .orderBy(desc(transactions.date));
 
     return rows.map(row => ({
