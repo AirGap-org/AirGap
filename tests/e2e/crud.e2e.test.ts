@@ -397,6 +397,10 @@ describe('E2E CRUD', () => {
         const health = await new ApiClient().json('/api/health')
         expect(health.status).toBe(200)
 
+        const providers = await new ApiClient().json<{ google: boolean; github: boolean }>('/api/auth/providers')
+        expect(providers.status).toBe(200)
+        expect(providers.body).toEqual({ google: false, github: false })
+
         const page = await new ApiClient().request('/login')
         expect(page.status).toBe(200)
         expect(page.headers.get('content-security-policy')).toContain('default-src')
