@@ -35,8 +35,8 @@ services:
 
   airgap:
     # En production, toujours passer un tag exact :
-    #   AIRGAP_IMAGE=registry.gitlab.com/akahira/airgap:v1.2.3
-    image: ${AIRGAP_IMAGE:-registry.gitlab.com/akahira/airgap:latest}
+    #   AIRGAP_IMAGE=registry.gitlab.com/airgap-app/airgap:v1.2.3
+    image: ${AIRGAP_IMAGE:-registry.gitlab.com/airgap-app/airgap:latest}
     restart: always
     ports:
       # 127.0.0.1 derrière un reverse proxy local ; 0.0.0.0 si Cloudflare
@@ -72,8 +72,8 @@ services:
 
   airgap-ai:
     # En production, toujours passer un tag exact :
-    #   AIRGAP_AI_IMAGE=registry.gitlab.com/akahira/airgap-ai:v1.2.3
-    image: ${AIRGAP_AI_IMAGE:-registry.gitlab.com/akahira/airgap-ai:latest}
+    #   AIRGAP_AI_IMAGE=registry.gitlab.com/airgap-app/airgap-ai:v1.2.3
+    image: ${AIRGAP_AI_IMAGE:-registry.gitlab.com/airgap-app/airgap-ai:latest}
     restart: always
     # Pas de port public : le service n'est joignable que par airgap_ai_net.
     environment:

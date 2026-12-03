@@ -1,10 +1,10 @@
 # AirGap - Vos finances ne regardent que vous.
 
-[![pipeline status](https://gitlab.com/Akahira/AirGap/badges/master/pipeline.svg)](https://gitlab.com/Akahira/AirGap/-/commits/master)
+[![pipeline status](https://gitlab.com/airgap-app/AirGap/badges/master/pipeline.svg)](https://gitlab.com/airgap-app/AirGap/-/commits/master)
 
 Une application web open-source et complète pour gérer vos finances personnelles, développée avec NuxtJs, DrizzleORM, PostgreSQL.
 
-> **Dépôt officiel : [GitLab/Akahira/AirGap](https://gitlab.com/Akahira/AirGap).**
+> **Dépôt officiel : [GitLab/airgap-app/AirGap](https://gitlab.com/airgap-app/AirGap).**
 > GitHub n'est conservé que comme archive historique. Les issues, merge requests
 > et pipelines se font exclusivement sur GitLab.
 
@@ -43,7 +43,7 @@ Une application web open-source et complète pour gérer vos finances personnell
 
 1. **Cloner le repository**
 ```bash
-git clone https://gitlab.com/Akahira/AirGap.git
+git clone https://gitlab.com/airgap-app/AirGap.git
 cd AirGap
 ```
 
@@ -192,8 +192,8 @@ Le pipeline GitLab (`.gitlab-ci.yml`) exécute :
 
 Images publiées :
 
-- application : `registry.gitlab.com/akahira/airgap`
-- service IA : `registry.gitlab.com/akahira/airgap-ai`
+- application : `registry.gitlab.com/airgap-app/airgap`
+- service IA : `registry.gitlab.com/airgap-app/airgap-ai`
 
 En production, utiliser un tag exact, jamais `:latest`.
 
@@ -236,7 +236,7 @@ niveau du firewall, sinon le port est accessible en contournement du proxy.
 ### Service IA interne
 
 Le service `AirGap-AI` est hébergé sur GitLab
-(`https://gitlab.com/Akahira/AirGap-AI`) et publié dans le registry GitLab.
+(`https://gitlab.com/airgap-app/AirGap-AI`) et publié dans le registry GitLab.
 
 Il n'expose plus de port public : il est joignable uniquement par le réseau
 Docker `airgap_ai_net`, et l'application utilise :
@@ -354,7 +354,7 @@ Ce projet est sous licence AGPLv3. Voir le fichier LICENSE pour plus de détails
 ## 🆘 Support
 
 Pour toute question ou problème :
-- Ouvrez une issue sur GitLab : https://gitlab.com/Akahira/AirGap/-/issues
+- Ouvrez une issue sur GitLab : https://gitlab.com/airgap-app/AirGap/-/issues
 - Consultez la documentation
 - Contactez l'équipe de support sur Discord
 
