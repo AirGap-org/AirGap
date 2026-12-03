@@ -50,30 +50,37 @@
             Se connecter
           </Button>
 
-          <!-- Bouton Google -->
-          <Button
-              v-if="oauthProviders?.google"
-              type="button"
-              variant="outline"
-              class="w-full cursor-pointer mt-2"
-              @click="navigateTo('/auth/google', { external: true })"
-          >
-            <img src="https://www.google.com/favicon.ico" class="w-4 h-4 mr-2" alt="Google">
-            Continuer avec Google
-          </Button>
+          <template v-if="hasOAuthProvider">
+            <Separator class="mt-5 mb-4 dark:bg-primary-50 bg-neutral-900"/>
 
-          <!-- Bouton GitHub -->
+            <!-- Bouton Google -->
+            <Button
+                v-if="oauthProviders?.google"
+                type="button"
+                variant="outline"
+                class="w-full cursor-pointer mt-2"
+                @click="navigateTo('/auth/google', { external: true })"
+            >
+              <img src="https://www.google.com/favicon.ico" class="w-4 h-4 mr-2" alt="Google">
+              Continuer avec Google
+            </Button>
 
-          <Button
-              v-if="oauthProviders?.github"
-              type="button"
-              variant="outline"
-              class="w-full cursor-pointer mt-2"
-              @click="navigateTo('/auth/github', { external: true })"
-          >
-            <img src="https://github.com/favicon.ico" class="w-4 h-4 mr-2" alt="GitHub" >
-            Continuer avec GitHub
-          </Button>
+            <!-- Bouton GitHub -->
+            <Button
+                v-if="oauthProviders?.github"
+                type="button"
+                variant="outline"
+                class="w-full cursor-pointer mt-2"
+                @click="navigateTo('/auth/github', { external: true })"
+            >
+              <img src="https://github.com/favicon.ico" class="w-4 h-4 mr-2" alt="GitHub" >
+              Continuer avec GitHub
+            </Button>
+          </template>
+
+          <p v-else class="mt-3 text-center text-xs text-neutral-500 dark:text-neutral-400">
+            Connexion Google/GitHub non configurée sur cet environnement.
+          </p>
 
           <Separator class="mt-5 mb-4 dark:bg-primary-50 bg-neutral-900"/>
 
@@ -102,6 +109,7 @@ useHead({
 
 const {fetch: refreshSession} = useUserSession()
 const {data: oauthProviders} = await useFetch('/api/auth/providers')
+const hasOAuthProvider = computed(() => Boolean(oauthProviders.value?.google || oauthProviders.value?.github))
 const credentials = ref({
   email: '',
   password: '',
