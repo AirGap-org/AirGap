@@ -527,4 +527,58 @@ describe('E2E CRUD', () => {
         const afterArchive = await alice.json<{ accounts: Array<{ id: string; isArchived: boolean }> }>('/api/accounts')
         expect(afterArchive.body.accounts.find((account) => account.id === customId)?.isArchived).toBe(true)
     })
+
+    it('filtre les transactions par compte', async () => {
+        const firstAccount = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Filtre A ${suffix}`,
+            accountType: 'courant',
+            openingBalance: 0
+        })
+        const secondAccount = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Filtre B ${suffix}`,
+            accountType: 'courant',
+            openingBalance: 0
+        })
+        expect(firstAccount.status).toBe(200)
+        expect(secondAccount.status).toBe(200)
+
+        const firstAccountId = firstAccount.body.account.id
+        const secondAccountId = secondAccount.body.account.id
+        const category = await createCategory(alice, `Filtre catégorie ${suffix}`)
+
+        const firstTransaction = await alice.post<{ transaction: { id: string } }>('/api/transactions', {
+            amount: 11,
+            description: `Filtre A ${suffix}`,
+            date: '2026-11-21T00:00:00.000Z',
+            accountId: firstAccountId,
+            typeTransaction: 'depense',
+            categoryId: category.id
+        })
+        const secondTransaction = await alice.post<{ transaction: { id: string } }>('/api/transactions', {
+            amount: 22,
+            description: `Filtre B ${suffix}`,
+            date: '2026-11-22T00:00:00.000Z',
+            accountId: secondAccountId,
+            typeTransaction: 'depense',
+            categoryId: category.id
+        })
+        expect(firstTransaction.status).toBe(200)
+        expect(secondTransaction.status).toBe(200)
+
+        const onlyFirst = await alice.json<{ transactions: Array<{ id: string; accountId: string }> }>(
+            `/api/transactions?accountId=${firstAccountId}`
+        )
+        expect(onlyFirst.status).toBe(200)
+        expect(onlyFirst.body.transactions.every((transaction) => transaction.accountId === firstAccountId)).toBe(true)
+        expect(onlyFirst.body.transactions.some((transaction) => transaction.id === firstTransaction.body.transaction.id)).toBe(true)
+        expect(onlyFirst.body.transactions.some((transaction) => transaction.id === secondTransaction.body.transaction.id)).toBe(false)
+
+        const allTransactions = await alice.json<{ transactions: Array<{ id: string }> }>('/api/transactions')
+        expect(allTransactions.status).toBe(200)
+        expect(allTransactions.body.transactions.some((transaction) => transaction.id === firstTransaction.body.transaction.id)).toBe(true)
+        expect(allTransactions.body.transactions.some((transaction) => transaction.id === secondTransaction.body.transaction.id)).toBe(true)
+
+        expect((await alice.json(`/api/transactions?accountId=${bobAccountId}`)).status).toBe(403)
+        expect((await alice.json('/api/transactions?accountId=pas-un-uuid')).status).toBe(400)
+    })
 })
