@@ -334,6 +334,19 @@ describe('E2E CRUD', () => {
         expect(relogin.status).toBe(200)
     })
 
+    it("refuse le changement d'email sans mot de passe ou avec un mot de passe incorrect", async () => {
+        const missingPassword = await bob.patch('/api/user/email', {
+            email: `bob-new-${suffix}@example.com`
+        })
+        expect(missingPassword.status).toBe(400)
+
+        const wrongPassword = await bob.patch('/api/user/email', {
+            email: `bob-new-${suffix}@example.com`,
+            currentPassword: 'mauvais-mot-de-passe'
+        })
+        expect(wrongPassword.status).toBe(403)
+    })
+
     it('isolation cross-user sur transactions et budgets', async () => {
         const bobCategory = await createCategory(bob, `Catégorie Bob ${suffix}`)
 

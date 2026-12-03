@@ -52,7 +52,7 @@ type="submit" class="cursor-pointer border hover:text-primary-600 text-primary-5
               class="mb-3 bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-100 dark:border-neutral-800 hover:shadow-md transition-shadow duration-300">
             <CardHeader>
               <CardTitle>Email</CardTitle>
-              <CardDescription>Mettez a jour l'adresse email de votre compte.</CardDescription>
+              <CardDescription>Mettez à jour l'adresse email de votre compte.</CardDescription>
             </CardHeader>
             <CardContent>
               <Field>
@@ -63,6 +63,18 @@ type="submit" class="cursor-pointer border hover:text-primary-600 text-primary-5
                       type="email"
                       class="w-full mt-1 px-3 py-2 bg-white dark:bg-neutral-800 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-600"
                       placeholder="nom@domaine.com"
+                  />
+                </FieldLabel>
+              </Field>
+              <Field>
+                <FieldLabel class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+                  Mot de passe actuel
+                  <Input
+                      v-model="emailForm.currentPassword"
+                      type="password"
+                      autocomplete="current-password"
+                      class="w-full mt-1 px-3 py-2 bg-white dark:bg-neutral-800 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-600"
+                      placeholder="Requis pour changer l'email"
                   />
                 </FieldLabel>
               </Field>
@@ -275,7 +287,8 @@ const profileForm = ref({
 })
 
 const emailForm = ref({
-  email: ''
+  email: '',
+  currentPassword: ''
 })
 
 const passwordForm = ref({
@@ -321,6 +334,10 @@ const isEmailValid = computed(() => {
     return false
   }
 
+  if (!emailForm.value.currentPassword) {
+    return false
+  }
+
   return emailClientSchema.safeParse(newEmail).success
 })
 
@@ -343,6 +360,7 @@ const resetEmailForm = () => {
   error.value = ''
   success.value = ''
   emailForm.value.email = user.value?.email || ''
+  emailForm.value.currentPassword = ''
 }
 
 async function updateProfile() {
@@ -374,14 +392,19 @@ async function updateEmail() {
   try {
     await $fetch('/api/user/email', {
       method: 'PATCH',
-      body: {email: emailForm.value.email}
+      body: {
+        email: emailForm.value.email,
+        currentPassword: emailForm.value.currentPassword
+      }
     })
+
+    emailForm.value.currentPassword = ''
 
     await refreshSession()
 
-    success.value = 'Email mis a jour avec succes !'
+    success.value = 'Email mis à jour avec succès !'
   } catch (err) {
-    error.value = getErrorMessage(err, "Erreur lors de la mise a jour de l'email.")
+    error.value = getErrorMessage(err, "Erreur lors de la mise à jour de l'email.")
   } finally {
     isLoading.value = false
   }
