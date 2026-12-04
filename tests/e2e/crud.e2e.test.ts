@@ -581,4 +581,84 @@ describe('E2E CRUD', () => {
         expect((await alice.json(`/api/transactions?accountId=${bobAccountId}`)).status).toBe(403)
         expect((await alice.json('/api/transactions?accountId=pas-un-uuid')).status).toBe(400)
     })
+
+    it('filtre le dashboard et le calendrier par compte', async () => {
+        const current = new Date()
+        const currentMonthDate = new Date(current.getFullYear(), current.getMonth(), 10).toISOString()
+
+        const firstAccount = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Dashboard A ${suffix}`,
+            accountType: 'courant',
+            openingBalance: 100
+        })
+        const secondAccount = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Dashboard B ${suffix}`,
+            accountType: 'courant',
+            openingBalance: 50
+        })
+        expect(firstAccount.status).toBe(200)
+        expect(secondAccount.status).toBe(200)
+
+        const firstAccountId = firstAccount.body.account.id
+        const secondAccountId = secondAccount.body.account.id
+        const category = await createCategory(alice, `Dashboard catégorie ${suffix}`)
+
+        const createTransaction = (amount: number, typeTransaction: 'revenu' | 'depense', accountId: string, date: string) =>
+            alice.post('/api/transactions', {
+                amount,
+                description: `Dashboard ${suffix}`,
+                date,
+                accountId,
+                typeTransaction,
+                categoryId: category.id
+            })
+
+        // Mouvement antérieur : entre dans le solde initial de l'année.
+        expect((await createTransaction(200, 'revenu', firstAccountId, '2025-06-01T00:00:00.000Z')).status).toBe(200)
+        expect((await createTransaction(100, 'revenu', firstAccountId, currentMonthDate)).status).toBe(200)
+        expect((await createTransaction(30, 'depense', firstAccountId, currentMonthDate)).status).toBe(200)
+        expect((await createTransaction(20, 'depense', secondAccountId, currentMonthDate)).status).toBe(200)
+
+        const firstDashboard = await alice.json<{
+            netWorth: number
+            selectedAccountId: string | null
+            currentMonth: { income: number; expense: number }
+        }>(`/api/dashboard?accountId=${firstAccountId}`)
+        expect(firstDashboard.status).toBe(200)
+        expect(firstDashboard.body.selectedAccountId).toBe(firstAccountId)
+        expect(firstDashboard.body.netWorth).toBe(370)
+        expect(firstDashboard.body.currentMonth.income).toBe(100)
+        expect(firstDashboard.body.currentMonth.expense).toBe(30)
+
+        const secondDashboard = await alice.json<{
+            netWorth: number
+            currentMonth: { income: number; expense: number }
+        }>(`/api/dashboard?accountId=${secondAccountId}`)
+        expect(secondDashboard.status).toBe(200)
+        expect(secondDashboard.body.netWorth).toBe(30)
+        expect(secondDashboard.body.currentMonth.income).toBe(0)
+        expect(secondDashboard.body.currentMonth.expense).toBe(20)
+
+        const allDashboard = await alice.json<{ currentMonth: { income: number; expense: number } }>('/api/dashboard')
+        expect(allDashboard.status).toBe(200)
+        expect(allDashboard.body.currentMonth.income).toBe(100)
+        expect(allDashboard.body.currentMonth.expense).toBe(50)
+
+        const firstCalendar = await alice.json<{
+            initialBalance: number
+            transactions: Array<{ accountId?: string }>
+        }>(`/api/calendar?year=${current.getFullYear()}&accountId=${firstAccountId}`)
+        expect(firstCalendar.status).toBe(200)
+        expect(firstCalendar.body.initialBalance).toBe(300)
+        expect(firstCalendar.body.transactions).toHaveLength(2)
+
+        const allCalendar = await alice.json<{ initialBalance: number }>(`/api/calendar?year=${current.getFullYear()}`)
+        expect(allCalendar.status).toBe(200)
+        expect(allCalendar.body.initialBalance).toBeGreaterThanOrEqual(350)
+
+        expect((await alice.json(`/api/dashboard?accountId=${bobAccountId}`)).status).toBe(403)
+        expect((await alice.json(`/api/calendar?year=${current.getFullYear()}&accountId=${bobAccountId}`)).status).toBe(403)
+        expect((await alice.json('/api/dashboard?accountId=pas-un-uuid')).status).toBe(400)
+        expect((await alice.json(`/api/calendar?year=${current.getFullYear()}&accountId=pas-un-uuid`)).status).toBe(400)
+    })
 })

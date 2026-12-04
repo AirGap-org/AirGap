@@ -2,7 +2,13 @@ import {and, desc, eq, gte, lt, sql} from 'drizzle-orm'
 import {accounts, assoTransactionsCategories, categories, transactions} from "~~/drizzle/schema";
 import {db} from "#server/db";
 
-export const getUserTransactionsByYear = async (userId: string, year: number, month?: number, quarter?: number) => {
+export const getUserTransactionsByYear = async (
+    userId: string,
+    year: number,
+    month?: number,
+    quarter?: number,
+    accountId?: string
+) => {
     let startDate = new Date(year, 0, 1);
     let endDate = new Date(year + 1, 0, 1);
 
@@ -15,6 +21,14 @@ export const getUserTransactionsByYear = async (userId: string, year: number, mo
         endDate = new Date(year, startMonth + 3, 1);
     }
 
+    const priorConditions = [
+        eq(transactions.userId, userId),
+        lt(transactions.date, startDate)
+    ]
+    if (accountId) {
+        priorConditions.push(eq(transactions.accountId, accountId))
+    }
+
     const [balanceRow] = await db.select({
         balance: sql<string>`COALESCE(SUM(
             CASE WHEN ${transactions.typeTransaction} = 'revenu'
@@ -24,18 +38,29 @@ export const getUserTransactionsByYear = async (userId: string, year: number, mo
         ), 0)`
     })
         .from(transactions)
-        .where(and(
-            eq(transactions.userId, userId),
-            lt(transactions.date, startDate)
-        ));
+        .where(and(...priorConditions));
+
+    const openingConditions = [eq(accounts.userId, userId)]
+    if (accountId) {
+        openingConditions.push(eq(accounts.id, accountId))
+    }
 
     const [openingRow] = await db.select({
         balance: sql<string>`COALESCE(SUM(${accounts.balance}::numeric), 0)`
     })
         .from(accounts)
-        .where(eq(accounts.userId, userId));
+        .where(and(...openingConditions));
 
     const initialBalance = Number(balanceRow?.balance ?? 0) + Number(openingRow?.balance ?? 0);
+
+    const periodConditions = [
+        eq(transactions.userId, userId),
+        gte(transactions.date, startDate),
+        lt(transactions.date, endDate)
+    ]
+    if (accountId) {
+        periodConditions.push(eq(transactions.accountId, accountId))
+    }
 
     const rows = await db.select({
         id: transactions.id,
@@ -49,11 +74,7 @@ export const getUserTransactionsByYear = async (userId: string, year: number, mo
         .from(transactions)
         .leftJoin(assoTransactionsCategories, eq(transactions.id, assoTransactionsCategories.transactionId))
         .leftJoin(categories, eq(categories.id, assoTransactionsCategories.categoryId))
-        .where(and(
-            eq(transactions.userId, userId),
-            gte(transactions.date, startDate),
-            lt(transactions.date, endDate)
-        ))
+        .where(and(...periodConditions))
         .orderBy(transactions.date)
 
     return {

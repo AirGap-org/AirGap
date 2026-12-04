@@ -8,8 +8,12 @@ type PeriodRange = {
     end: Date
 }
 
-const aggregatePeriod = async (userId: string, range?: PeriodRange) => {
+const aggregatePeriod = async (userId: string, range?: PeriodRange, accountId?: string) => {
     const conditions = [eq(transactions.userId, userId)]
+
+    if (accountId) {
+        conditions.push(eq(transactions.accountId, accountId))
+    }
 
     if (range) {
         conditions.push(gte(transactions.date, range.start), lt(transactions.date, range.end))
@@ -33,15 +37,20 @@ const monthRange = (year: number, monthIndex: number): PeriodRange => ({
     end: new Date(year, monthIndex + 1, 1)
 })
 
-export const getDashboard = async (userId: string) => {
+export const getDashboard = async (userId: string, accountId?: string) => {
     const now = new Date()
     const current = monthRange(now.getFullYear(), now.getMonth())
     const previous = monthRange(now.getFullYear(), now.getMonth() - 1)
 
+    const recentConditions = [eq(transactions.userId, userId)]
+    if (accountId) {
+        recentConditions.push(eq(transactions.accountId, accountId))
+    }
+
     const [totals, currentMonth, previousMonth, recentRows, accountRows] = await Promise.all([
-        aggregatePeriod(userId),
-        aggregatePeriod(userId, current),
-        aggregatePeriod(userId, previous),
+        aggregatePeriod(userId, undefined, accountId),
+        aggregatePeriod(userId, current, accountId),
+        aggregatePeriod(userId, previous, accountId),
         db.select({
             id: transactions.id,
             amount: transactions.amount,
@@ -53,17 +62,20 @@ export const getDashboard = async (userId: string) => {
             .from(transactions)
             .leftJoin(assoTransactionsCategories, eq(transactions.id, assoTransactionsCategories.transactionId))
             .leftJoin(categories, eq(categories.id, assoTransactionsCategories.categoryId))
-            .where(eq(transactions.userId, userId))
+            .where(and(...recentConditions))
             .orderBy(desc(transactions.date))
             .limit(5),
         getAccountsWithBalances(userId)
     ])
 
-    const netWorth = accountRows.reduce((sum, account) => sum + account.currentBalance, 0)
+    const netWorth = accountId
+        ? (accountRows.find((account) => account.id === accountId)?.currentBalance ?? 0)
+        : accountRows.reduce((sum, account) => sum + account.currentBalance, 0)
 
     return {
         totals,
         netWorth,
+        selectedAccountId: accountId ?? null,
         accounts: accountRows.map((account) => ({
             id: account.id,
             name: account.accountName,

@@ -176,6 +176,14 @@ import {ref, computed} from 'vue';
 import {VisArea, VisAxis, VisLine, VisXYContainer, VisSankey, VisSingleContainer, VisGroupedBar} from "@unovis/vue";
 import {ChartContainer, ChartCrosshair, ChartTooltip, ChartTooltipContent} from "@/components/ui/chart";
 import {componentToString} from "@/components/ui/chart/utils";
+import {buildBalanceSeries, buildIncomeExpenseSeries} from '~/lib/dashboardSeries';
+
+const props = defineProps({
+  accountId: {
+    type: String,
+    default: ''
+  }
+});
 
 const formatEuro = (value) => new Intl.NumberFormat('fr-FR', {
   style: 'currency',
@@ -221,12 +229,26 @@ const {data: transactionsData} = await useFetch('/api/calendar/', {
     year: selectedYear,
     month: computed(() => period.value === 'month' ? selectedMonth.value : undefined),
     quarter: computed(() => period.value === 'quarter' ? selectedQuarter.value : undefined),
+    accountId: computed(() => props.accountId || undefined),
   }
 });
 
-const {data: transactionsFixed2026Data} = await useFetch('/api/calendar/', {
-  key: 'fixed-balance',
-  query: {year: CURRENT_YEAR},
+// Le cashflow reste global : il ne dépend pas du compte sélectionné.
+const {data: globalTransactionsData} = await useFetch('/api/calendar/', {
+  key: 'global-transactions',
+  query: {
+    year: selectedYear,
+    month: computed(() => period.value === 'month' ? selectedMonth.value : undefined),
+    quarter: computed(() => period.value === 'quarter' ? selectedQuarter.value : undefined),
+  }
+});
+
+const {data: balanceData} = await useFetch('/api/calendar/', {
+  key: 'balance-series',
+  query: {
+    year: selectedYear,
+    accountId: computed(() => props.accountId || undefined),
+  }
 });
 
 const activePeriodSelectors = computed(() => {
@@ -271,8 +293,8 @@ const changePeriod = (p) => {
   selectedQuarter.value = CURRENT_QUARTER;
 };
 
-const cleanTransactions = computed(() =>
-    (transactionsData.value?.transactions || [])
+const mapTransactions = (data) =>
+    (data?.transactions || [])
         .map(t => ({
           ...t,
           categoryName: t.category?.name || t.categoryName || 'Autre',
@@ -280,59 +302,30 @@ const cleanTransactions = computed(() =>
           amount: Math.abs(Number(t.amount)),
           typeStr: t.typeStr || (Number(t.amount) >= 0 ? 'income' : 'expense'),
         }))
-        .sort((a, b) => a.dateObj - b.dateObj)
+        .sort((a, b) => a.dateObj - b.dateObj);
+
+const cleanTransactions = computed(() => mapTransactions(transactionsData.value));
+const cashflowTransactions = computed(() => mapTransactions(globalTransactionsData.value));
+
+const incomeVsExpensesData = computed(() =>
+    buildIncomeExpenseSeries(
+        cleanTransactions.value,
+        period.value,
+        selectedYear.value,
+        selectedMonth.value,
+        selectedQuarter.value
+    )
 );
 
-const incomeVsExpensesData = computed(() => {
-  const grouped = new Map();
-
-  if (period.value === 'year') {
-    for (let i = 0; i < 12; i++)
-      grouped.set(new Date(selectedYear.value, i, 1).toLocaleString('fr-FR', {month: 'short'}), {
-        income: 0,
-        expense: 0
-      });
-  } else if (period.value === 'quarter') {
-    const start = (selectedQuarter.value - 1) * 3;
-    for (let i = 0; i < 3; i++)
-      grouped.set(new Date(selectedYear.value, start + i, 1).toLocaleString('fr-FR', {month: 'short'}), {
-        income: 0,
-        expense: 0
-      });
-  } else {
-    const days = new Date(selectedYear.value, selectedMonth.value, 0).getDate();
-    for (let i = 1; i <= days; i++)
-      grouped.set(new Date(selectedYear.value, selectedMonth.value - 1, i).toLocaleDateString('fr-FR', {
-        day: '2-digit',
-        month: '2-digit'
-      }), {income: 0, expense: 0});
-  }
-
-  cleanTransactions.value.forEach(t => {
-    const key = period.value === 'month'
-        ? t.dateObj.toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit'})
-        : t.dateObj.toLocaleString('fr-FR', {month: 'short'});
-
-    if (grouped.has(key)) {
-      const entry = grouped.get(key);
-      if (t.typeStr === 'income' || t.typeTransactionsId === 1) entry.income += t.amount;
-      else entry.expense += t.amount;
-    }
-  });
-
-  return Array.from(grouped, ([dateLabel, values]) => ({dateLabel, ...values}))
-      .filter(d => d.income > 0 || d.expense > 0);
-});
-
 const cashFlow = computed(() => {
-  if (import.meta.server || !cleanTransactions.value.length) return {nodes: [], links: []};
+  if (import.meta.server || !cashflowTransactions.value.length) return {nodes: [], links: []};
 
   const nodes = [{id: 'center_budget', label: 'Mon Budget', type: 'budget'}];
   const links = [];
   const expenseCats = {};
   const incomeCats = {};
 
-  cleanTransactions.value.forEach(t => {
+  cashflowTransactions.value.forEach(t => {
     const cat = t.categoryName === 'Budget' ? 'Budget (Cat)' : t.categoryName;
 
     if (t.typeStr === 'income' || t.typeTransactionsId === 1) {
@@ -357,32 +350,13 @@ const cashFlow = computed(() => {
   return {nodes, links};
 });
 
-const currentYearBalanceData = computed(() => {
-  const source = transactionsFixed2026Data.value?.transactions || [];
-  const initial = transactionsFixed2026Data.value?.initialBalance || 0;
-  if (!source.length && initial === 0) return [];
-
-  let running = initial;
-  const map = new Map();
-  map.set(new Date(selectedYear.value, 0, 1).toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit'}), initial);
-
-  const sortedSource = [...source].sort((a, b) => new Date(a.date) - new Date(b.date));
-
-  sortedSource.forEach(t => {
-    const amount = Math.abs(Number(t.amount));
-
-    if (t.typeTransaction === 'depense' || t.typeStr === 'expense') {
-      running -= amount;
-    } else {
-      running += amount;
-    }
-
-    if (new Date(t.date).getFullYear() === selectedYear.value)
-      map.set(new Date(t.date).toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit'}), running);
-  });
-
-  return Array.from(map, ([dateLabel, balance]) => ({dateLabel, balance}));
-});
+const currentYearBalanceData = computed(() =>
+    buildBalanceSeries(
+        balanceData.value?.transactions || [],
+        Number(balanceData.value?.initialBalance || 0),
+        selectedYear.value
+    )
+);
 </script>
 <style>
 .sankeyGraph {
