@@ -1,9 +1,13 @@
 import {getUserTransactionsByYear} from "#server/services/calendar.service";
+import {assertAccountOwnership} from "#server/utils/ownership";
+import {z} from "zod";
+
+const accountIdSchema = z.string().uuid({message: 'Identifiant de compte invalide'})
 
 export default defineEventHandler(async (event) => {
     const user = await requireAuth(event)
 
-    const {year, month, quarter} = getQuery(event)
+    const {year, month, quarter, accountId: rawAccountId} = getQuery(event)
 
     const parsedYear = Number(year)
     const parsedMonth = month === undefined ? undefined : Number(month)
@@ -21,8 +25,21 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, message: 'Trimestre invalide' })
     }
 
+    const accountId = typeof rawAccountId === 'string' && rawAccountId !== '' && rawAccountId !== 'all'
+        ? rawAccountId
+        : undefined
+
+    if (accountId) {
+        const parsedAccountId = accountIdSchema.safeParse(accountId)
+        if (!parsedAccountId.success) {
+            throw createError({ statusCode: 400, message: parsedAccountId.error.issues[0]?.message })
+        }
+
+        await assertAccountOwnership(parsedAccountId.data, user.id)
+    }
+
     try {
-        const result = await getUserTransactionsByYear(user.id, parsedYear, parsedMonth, parsedQuarter);
+        const result = await getUserTransactionsByYear(user.id, parsedYear, parsedMonth, parsedQuarter, accountId);
 
         return {
             success: true,
