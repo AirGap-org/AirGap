@@ -88,8 +88,12 @@ test:
     - name: docker:27-dind
       alias: docker
   variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    # dind expose le démon en TLS sur 2376 ; les certificats sont générés
+    # dans /certs et partagés entre le job et le service par le runner.
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "/certs/client"
     DOCKER_DRIVER: overlay2
   interruptible: true
 
@@ -141,10 +145,6 @@ build-image:
 
 .ssh_defaults: &ssh_defaults
   image: alpine:3.20
-  # Les jobs SSH doivent tourner sur les runners GitLab.com : le runner
-  # auto-hébergé n'a pas d'accès réseau au port SSH de production.
-  tags:
-    - saas-linux-small-amd64
   variables:
     GIT_STRATEGY: none
   before_script:
