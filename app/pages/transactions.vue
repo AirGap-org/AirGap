@@ -1,9 +1,10 @@
 <template>
   <div class="py-8">
     <div class="w-full">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10">
+      <div class="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <h1 class="text-4xl font-black tracking-tighter">Transactions</h1>
+          <h1 class="page-title">Transactions</h1>
+          <p class="page-subtitle mt-1">Recherchez, filtrez et catégorisez vos mouvements.</p>
         </div>
 
         <TransactionToolbar

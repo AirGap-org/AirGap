@@ -3,23 +3,25 @@
 
       <div class="flex justify-center mb-10 w-full">
         <div
-            class="bg-gray-50 dark:bg-neutral-800/50 p-1.5 shadow-xl rounded-lg flex flex-wrap justify-center items-center gap-2 border border-gray-200 dark:border-neutral-750 backdrop-blur-sm z-20 w-full sm:w-auto">
+            class="z-20 flex w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-muted p-1 sm:w-auto">
           <Button
-              v-for="p in ['month', 'quarter', 'year']"
+v-for="p in ['month', 'quarter', 'year']"
               :key="p"
-              class="cursor-pointer flex-1 sm:flex-none px-2 sm:px-6 py-2 text-sm font-semibold rounded-lg transition-all duration-300 ease-out whitespace-nowrap"
+              variant="ghost"
+              class="flex-1 cursor-pointer whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-medium transition-colors sm:flex-none sm:px-5"
               :class="period === p
-                ? 'bg-white dark:bg-neutral-700 text-primary-600 dark:text-primary-400 shadow-md transform scale-105'
-                : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'"
+                ? 'bg-card text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'"
               @click="changePeriod(p)"
           >
             {{ p === 'month' ? 'Mois' : p === 'quarter' ? 'Trimestre' : 'Année' }}
           </Button>
           <template v-for="type in activePeriodSelectors" :key="type.key">
             <div class="hidden sm:block h-4 w-px bg-gray-300 dark:bg-neutral-600 mx-1"/>
-            <div class="relative w-full sm:w-auto mt-2 sm:mt-0">
+            <div class="relative mt-2 w-full sm:mt-0 sm:w-auto">
               <Button
-                  class="cursor-pointer flex items-center justify-between sm:justify-start w-full sm:w-auto gap-2 px-4 py-2 text-sm font-bold text-primary-600 dark:bg-neutral-750 rounded-lg shadow-md transition-all"
+variant="ghost"
+                  class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent sm:w-auto"
                   @click="type.toggleMenu()"
               >
                 {{ type.label }}
@@ -34,12 +36,13 @@ fill-rule="evenodd"
               </Button>
               <div
 v-if="type.isOpen"
-                   class="absolute top-full mt-2 right-0 w-full sm:w-32 bg-white dark:bg-neutral-700 rounded-lg shadow-xl border border-gray-100 dark:border-neutral-750 overflow-hidden z-50">
+                   class="absolute right-0 top-full z-50 mt-2 w-full overflow-hidden rounded-lg border border-border bg-popover shadow-lg sm:w-32">
                 <Button
-                    v-for="option in type.options"
+v-for="option in type.options"
                     :key="option.value"
-                    class="cursor-pointer w-full text-left px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-neutral-800 transition-colors"
-                    :class="type.isSelected(option.value) ? 'text-primary-600 font-bold bg-indigo-50 dark:bg-neutral-700/50' : 'text-neutral-600 dark:text-neutral-300'"
+                    variant="ghost"
+                    class="w-full cursor-pointer px-3 py-2 text-left text-sm transition-colors hover:bg-accent"
+                    :class="type.isSelected(option.value) ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground'"
                     @click="type.select(option.value)"
                 >
                   {{ option.label }}
@@ -51,10 +54,10 @@ v-if="type.isOpen"
       </div>
 
       <Card
-          class="card mb-8 p-8 bg-white dark:bg-neutral-900 rounded-lg shadow-xl border border-gray-100 dark:border-neutral-750 duration-300">
+          class="mb-6 rounded-xl border border-border bg-card p-6 transition-colors">
         <CardHeader>
-          <CardTitle class="text-neutral-900 dark:text-white">Cashflow</CardTitle>
-          <CardDescription class="text-neutral-500 dark:text-neutral-400 mt-1">Visualisation des mouvements
+          <CardTitle class="text-foreground">Cashflow</CardTitle>
+          <CardDescription class="mt-1 text-muted-foreground">Visualisation des mouvements
             financiers
           </CardDescription>
         </CardHeader>
@@ -94,12 +97,12 @@ v-if="type.isOpen"
         </CardContent>
       </Card>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+      <div class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card
-            class="bg-white dark:bg-neutral-900 rounded-lg shadow-xl border border-gray-100 dark:border-neutral-750 transition-shadow duration-300">
+            class="rounded-xl border border-border bg-card transition-colors">
           <CardHeader>
-            <CardTitle class="text-neutral-900 dark:text-white tracking-tight">Revenus vs Dépenses</CardTitle>
-            <CardDescription class="text-neutral-500 dark:text-neutral-400">Comparatif des volumes</CardDescription>
+            <CardTitle class="tracking-tight text-foreground">Revenus vs Dépenses</CardTitle>
+            <CardDescription class="text-muted-foreground">Comparatif des volumes</CardDescription>
           </CardHeader>
           <CardContent>
             <ClientOnly>
@@ -140,10 +143,10 @@ v-if="type.isOpen"
         </Card>
 
         <Card
-            class="bg-white dark:bg-neutral-900 rounded-lg shadow-xl border border-gray-100 dark:border-neutral-750 transition-shadow duration-300">
+            class="rounded-xl border border-border bg-card transition-colors">
           <CardHeader>
-            <CardTitle class="text-neutral-900 dark:text-white tracking-tight">Solde du compte</CardTitle>
-            <CardDescription class="text-neutral-500 dark:text-neutral-400">Évolution du solde réel</CardDescription>
+            <CardTitle class="tracking-tight text-foreground">Solde du compte</CardTitle>
+            <CardDescription class="text-muted-foreground">Évolution du solde réel</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer class="h-[350px]" :config="chartConfig">

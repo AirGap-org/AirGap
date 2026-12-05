@@ -1,75 +1,207 @@
 @import "tailwindcss";
 
 @theme {
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-    --color-chart-1: oklch(0.723 0.219 149.579);
-    --color-chart-2: oklch(0.871 0.15 154.449);
-    --color-button-1: oklch(98.5% 0 0);
-    --color-button-2: oklch(92.2% 0 0);
-    --color-button-3: oklch(0.205 0 0 );
-    --color-button-4: oklab(0.205 0 0 / 0.9);
-    --color-ring-1: oklch(55.6% 0 0);
-    --color-primary-550: #00a63e;
+    /* ------------------------------------------------------------------
+       Accent — émeraude par défaut, surchargeable via html[data-accent].
+       ------------------------------------------------------------------ */
+    --accent-50: #ecfdf5;
+    --accent-100: #d1fae5;
+    --accent-200: #a7f3d0;
+    --accent-300: #6ee7b7;
+    --accent-400: #34d399;
+    --accent-500: #10b981;
+    --accent-600: #059669;
+    --accent-700: #047857;
+    --accent-800: #065f46;
+    --accent-900: #064e3b;
+    --accent-950: #022c22;
 
-    --color-primary-50: #fdfffd;
-    --color-primary-100: #d1fae5;
-    --color-primary-200: #a7f3d0;
-    --color-primary-300: #6ee7b7;
-    --color-primary-400: #34d399;
-    --color-primary-500: #10b981;
-    --color-primary-600: #7bf1a8;
-    --color-primary-700: #059669;
-    --color-primary-800: #059669;
-    --color-primary-900: #064e3b;
-    --color-primary-950: #022c22;
+    /* Échelle de marque consommée par les écrans existants. */
+    --color-primary-50: var(--accent-50);
+    --color-primary-100: var(--accent-100);
+    --color-primary-200: var(--accent-200);
+    --color-primary-300: var(--accent-300);
+    --color-primary-400: var(--accent-400);
+    --color-primary-500: var(--accent-500);
+    --color-primary-550: var(--accent-600);
+    --color-primary-600: var(--accent-600);
+    --color-primary-700: var(--accent-700);
+    --color-primary-800: var(--accent-800);
+    --color-primary-900: var(--accent-900);
+    --color-primary-950: var(--accent-950);
 
-    --color-neutral-50: #f9fafb;
-    --color-neutral-100: #f2f4f7;
-    --color-neutral-200: #e5e8ed;
-    --color-neutral-300: #d1d7df;
-    --color-neutral-400: #b2bac8;
-    --color-neutral-500: #909cb1;
-    --color-neutral-600: #768297;
-    --color-neutral-700: #314158;
-    --color-neutral-750: rgba(255, 255, 255, 0.05);
-    --color-neutral-800: #10182b;
-    --color-neutral-900: #0f172b;
-    --color-neutral-950: #020618;
+    /* Tokens sémantiques consommés par les composants ui/ (shadcn-vue). */
+    --color-background: #ffffff;
+    --color-foreground: #0f172a;
+    --color-card: #ffffff;
+    --color-card-foreground: #0f172a;
+    --color-popover: #ffffff;
+    --color-popover-foreground: #0f172a;
+    --color-primary: var(--accent-600);
+    --color-primary-foreground: #ffffff;
+    --color-secondary: #f1f5f9;
+    --color-secondary-foreground: #0f172a;
+    --color-muted: #f8fafc;
+    --color-muted-foreground: #64748b;
+    --color-accent: #f1f5f9;
+    --color-accent-foreground: #0f172a;
+    --color-destructive: #dc2626;
+    --color-destructive-foreground: #ffffff;
+    --color-border: #e2e8f0;
+    --color-input: #e2e8f0;
+    --color-ring: var(--accent-600);
 
-    --font-sans: "Inter";
+    /* Sémantique finance : distincte du vert de marque. */
+    --color-positive: #059669;
+    --color-negative: #dc2626;
+
+    --color-chart-1: var(--accent-500);
+    --color-chart-2: var(--accent-300);
+
+    --radius: 0.5rem;
+}
+
+/* Thème sombre : surcharge des tokens sémantiques. */
+html.dark {
+    --color-background: #0b1220;
+    --color-foreground: #f8fafc;
+    --color-card: #111a2e;
+    --color-card-foreground: #f8fafc;
+    --color-popover: #111a2e;
+    --color-popover-foreground: #f8fafc;
+    --color-secondary: #16213a;
+    --color-secondary-foreground: #f8fafc;
+    --color-muted: #16213a;
+    --color-muted-foreground: #94a3b8;
+    --color-accent: #16213a;
+    --color-accent-foreground: #f8fafc;
+    --color-border: #1e293b;
+    --color-input: #1e293b;
+    --color-ring: var(--accent-500);
+    --color-positive: #34d399;
+    --color-negative: #f87171;
+}
+
+/* ------------------------------------------------------------------
+   Accents alternatifs (choix utilisateur, persisté).
+   ------------------------------------------------------------------ */
+html[data-accent="blue"] {
+    --accent-50: #eff6ff;
+    --accent-100: #dbeafe;
+    --accent-200: #bfdbfe;
+    --accent-300: #93c5fd;
+    --accent-400: #60a5fa;
+    --accent-500: #3b82f6;
+    --accent-600: #2563eb;
+    --accent-700: #1d4ed8;
+    --accent-800: #1e40af;
+    --accent-900: #1e3a8a;
+    --accent-950: #172554;
+}
+
+html[data-accent="violet"] {
+    --accent-50: #f5f3ff;
+    --accent-100: #ede9fe;
+    --accent-200: #ddd6fe;
+    --accent-300: #c4b5fd;
+    --accent-400: #a78bfa;
+    --accent-500: #8b5cf6;
+    --accent-600: #7c3aed;
+    --accent-700: #6d28d9;
+    --accent-800: #5b21b6;
+    --accent-900: #4c1d95;
+    --accent-950: #2e1065;
+}
+
+html[data-accent="amber"] {
+    --accent-50: #fffbeb;
+    --accent-100: #fef3c7;
+    --accent-200: #fde68a;
+    --accent-300: #fcd34d;
+    --accent-400: #fbbf24;
+    --accent-500: #f59e0b;
+    --accent-600: #d97706;
+    --accent-700: #b45309;
+    --accent-800: #92400e;
+    --accent-900: #78350f;
+    --accent-950: #451a03;
+}
+
+html[data-accent="rose"] {
+    --accent-50: #fff1f2;
+    --accent-100: #ffe4e6;
+    --accent-200: #fecdd3;
+    --accent-300: #fda4af;
+    --accent-400: #fb7185;
+    --accent-500: #f43f5e;
+    --accent-600: #e11d48;
+    --accent-700: #be123c;
+    --accent-800: #9f1239;
+    --accent-900: #881337;
+    --accent-950: #4c0519;
 }
 
 @variant dark (&:where(.dark, .dark *));
 
 @layer base {
     body {
-        @apply bg-white text-neutral-900 transition-colors duration-300;
+        @apply bg-background text-foreground transition-colors duration-300;
         font-family: 'Inter', sans-serif;
+        -webkit-font-smoothing: antialiased;
     }
 
-    .dark body {
-        @apply bg-neutral-900 text-neutral-100;
+    h1, h2, h3, h4 {
+        @apply tracking-tight text-balance;
+    }
+
+    /* Chiffres financiers alignés. */
+    .tabular-nums,
+    .currency {
+        font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
     }
 }
 
 @layer components {
     .app {
-        @apply min-h-screen pt-20 pb-8 px-4 transition-colors duration-300;
+        @apply min-h-screen pt-20 pb-24 px-4 transition-colors duration-300 lg:pb-8;
     }
 
     .card {
-        @apply bg-white dark:bg-neutral-900 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-800 p-6 transition-all;
+        @apply rounded-xl border border-border bg-card text-card-foreground shadow-sm transition-colors;
     }
 
     .btn {
-        @apply px-4 py-2 rounded-lg font-medium transition-all duration-200;
+        @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors;
     }
 
     .btn-primary {
-        @apply bg-white text-black hover:bg-chart-2 focus:ring-2 focus:ring-primary-300 dark:focus:ring-primary-700;
+        @apply bg-primary text-primary-foreground hover:bg-primary-700;
     }
 
     .btn-outline {
-        @apply border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800;
+        @apply border border-border bg-card hover:bg-accent;
+    }
+
+    /* Titre de page homogène. */
+    .page-title {
+        @apply text-2xl font-semibold tracking-tight text-foreground sm:text-3xl;
+    }
+
+    .page-subtitle {
+        @apply text-sm text-muted-foreground;
+    }
+
+    .stat-label {
+        @apply text-sm font-medium text-muted-foreground;
+    }
+
+    .stat-value {
+        @apply text-2xl font-semibold tabular-nums text-foreground sm:text-3xl;
     }
 }

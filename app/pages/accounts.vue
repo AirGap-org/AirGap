@@ -3,10 +3,10 @@
     <div class="w-full">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
-          <h1 class="text-4xl font-black tracking-tighter">Comptes</h1>
+          <h1 class="page-title">Comptes</h1>
           <p class="text-neutral-500 mt-2">Patrimoine total : <strong>{{ formatCurrency(totalBalance) }}</strong></p>
         </div>
-        <Button class="cursor-pointer text-white bg-primary-700 hover:bg-primary-500" @click="openCreateModal">
+        <Button class="cursor-pointer text-white bg-primary hover:bg-primary-700" @click="openCreateModal">
           Ajouter un compte
         </Button>
       </div>
@@ -27,7 +27,7 @@
         <Card
             v-for="account in accounts"
             :key="account.id"
-            class="bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-750 shadow-xl"
+            class="bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-750"
             :class="{ 'opacity-60': account.isArchived }"
         >
           <CardHeader class="flex flex-row items-start justify-between gap-4">

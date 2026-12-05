@@ -60,6 +60,12 @@ export default defineNuxtConfig({
             bodyAttrs: {
                 class: "font-sans",
             },
+            script: [
+                {
+                    tagPosition: 'head',
+                    innerHTML: "(function(){try{var h=document.documentElement;var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)h.classList.add('dark');var a=localStorage.getItem('accent');if(a)h.dataset.accent=a;}catch(e){}})();",
+                },
+            ],
              link: [
                  { rel: "manifest", href: "/manifest.webmanifest" },
                  { rel: "icon", type: "image/png", sizes: "192x192", href: "/icons/icon-192x192.png" },

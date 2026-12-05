@@ -84,7 +84,7 @@
           <Button type="button" class="w-full cursor-pointer" variant="outline" @click="closeModal">
             Annuler
           </Button>
-          <Button type="submit" class="w-full cursor-pointer bg-primary-700 hover:bg-primary-500" :disabled="isLoading">
+          <Button type="submit" class="w-full cursor-pointer bg-primary hover:bg-primary-700" :disabled="isLoading">
             {{ isLoading ? 'En cours...' : (isEditing ? 'Enregistrer' : 'Créer le compte') }}
           </Button>
         </CardFooter>

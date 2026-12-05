@@ -1,53 +1,62 @@
 <template>
-  <div class="py-8">
-    <div class="max-w-6xl mx-auto">
-      <div class="flex items-center justify-between mb-8">
-        <h1 class="text-3xl font-bold text-neutral-900 dark:text-neutral-50">Paramètres</h1>
+  <div class="py-6 sm:py-8">
+    <div class="mx-auto w-full">
+      <div class="mb-8">
+        <h1 class="page-title">Paramètres</h1>
+        <p class="page-subtitle mt-1">Personnalisez AirGap selon vos préférences.</p>
       </div>
-      <div class="space-y-6">
+
+      <div class="space-y-4">
+        <!-- Apparence -->
+        <Item variant="outline" class="rounded-xl border-border bg-card">
+          <ItemContent class="flex w-full flex-row items-center justify-between gap-4">
+            <div>
+              <ItemTitle>Couleur d'accent</ItemTitle>
+              <ItemDescription>Émeraude par défaut. Choisissez la teinte qui vous convient.</ItemDescription>
+            </div>
+            <AccentPicker />
+          </ItemContent>
+        </Item>
+
         <!-- Gestion des catégories -->
-        <Item variant="outline" class="border-neutral-750 shadow-xl">
-          <ItemContent class="flex flex-row w-full items-center justify-between">
+        <Item variant="outline" class="rounded-xl border-border bg-card">
+          <ItemContent class="flex w-full flex-row items-center justify-between gap-4">
             <div>
               <ItemTitle>Gestion des catégories</ItemTitle>
               <ItemDescription>Ajoutez, supprimez ou modifiez vos catégories.</ItemDescription>
             </div>
-            <div>
-              <ItemActions class="flex-row-reverse">
-                <Button
-variant="outline" size="sm" class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
-                        @click="() => navigateTo('/categories')"
-                >
-                  Gérer les catégories
-                </Button>
-              </ItemActions>
-            </div>
+            <ItemActions class="flex-row-reverse">
+              <Button
+                  variant="outline"
+                  size="sm"
+                  @click="() => navigateTo('/categories')"
+              >
+                Gérer les catégories
+              </Button>
+            </ItemActions>
           </ItemContent>
         </Item>
 
         <!-- Importation CSV -->
-        <Item variant="outline" class="border-neutral-750 shadow-xl">
-          <ItemContent class="flex flex-row w-full items-center justify-between">
+        <Item variant="outline" class="rounded-xl border-border bg-card">
+          <ItemContent class="flex w-full flex-row items-center justify-between gap-4">
             <div>
               <ItemTitle>Options des CSV</ItemTitle>
               <ItemDescription>Les options pour importer vos fichiers CSV de la banque.</ItemDescription>
             </div>
-            <div>
-              <ItemActions class="flex-row-reverse">
-                <!-- Correcter l'événement émis -->
-                <Button
-variant="outline" size="sm" class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
-                        @click="openCsvImportModal"
-                >
-                  Paramètres d'importation
-                </Button>
-              </ItemActions>
-            </div>
+            <ItemActions class="flex-row-reverse">
+              <Button
+                  variant="outline"
+                  size="sm"
+                  @click="openCsvImportModal"
+              >
+                Paramètres d'importation
+              </Button>
+            </ItemActions>
           </ItemContent>
         </Item>
 
-        <!-- Modal d'importation CSV -->
-        <CsvImportModal :is-open="csvImportModalOpen" @update:isOpen="setCsvImportModalOpen"/>
+        <CsvImportModal :is-open="csvImportModalOpen" @update:isOpen="setCsvImportModalOpen" />
       </div>
     </div>
   </div>
@@ -57,15 +66,12 @@ variant="outline" size="sm" class="cursor-pointer text-white border-neutral-200 
 import { ref } from 'vue';
 import CsvImportModal from '~/components/CsvImportModal.vue';
 
-// --- CONFIGURATION ---
 definePageMeta({
   middleware: ['authenticated']
 });
 
-// --- STATE ---
 const csvImportModalOpen = ref(false);
 
-// --- ACTIONS ---
 const openCsvImportModal = () => {
   csvImportModalOpen.value = true;
 };

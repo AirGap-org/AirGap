@@ -2,7 +2,7 @@
   <div class="app">
     <NuxtRouteAnnouncer/>
     <Header-navbar-components/>
-    <main class="max-w-6xl mx-auto font-sans">
+    <main class="mx-auto w-full max-w-6xl font-sans">
       <NuxtPage/>
     </main>
   </div>
@@ -10,7 +10,6 @@
 
 <script setup>
 import { onMounted } from 'vue'
-
 
 const { fetch: refreshSession } = useUserSession()
 await callOnce(refreshSession)
@@ -20,32 +19,24 @@ router.afterEach(async () => {
   await refreshSession()
 })
 
-onMounted(async () => {
-  const savedTheme = localStorage.getItem('theme')
+onMounted(() => {
   const html = document.documentElement
-  
+  const savedTheme = localStorage.getItem('theme')
+
   if (savedTheme) {
-    if (savedTheme === 'dark') {
-      html.classList.add('dark')
-    } else {
-      html.classList.remove('dark')
-    }
+    html.classList.toggle('dark', savedTheme === 'dark')
   } else {
-    const isDark = globalThis.matchMedia('(prefers-color-scheme: dark)').matches
-    if (isDark) {
-      html.classList.add('dark')
-    } else {
-      html.classList.remove('dark')
-    }
+    html.classList.toggle('dark', globalThis.matchMedia('(prefers-color-scheme: dark)').matches)
   }
-  
-  globalThis.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+
+  const savedAccent = localStorage.getItem('accent')
+  if (savedAccent) {
+    html.dataset.accent = savedAccent
+  }
+
+  globalThis.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
     if (!localStorage.getItem('theme')) {
-      if (e.matches) {
-        html.classList.add('dark')
-      } else {
-        html.classList.remove('dark')
-      }
+      html.classList.toggle('dark', event.matches)
     }
   })
 })

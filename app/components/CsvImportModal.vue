@@ -41,7 +41,7 @@
       <CardFooter class="gap-3">
         <Button
             type="button"
-            class="w-full cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
+            class="w-full cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary hover:bg-primary-700"
             @click="closeModal"
         >
           Fermer
