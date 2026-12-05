@@ -12,9 +12,7 @@
             :is-predicting="isPredictingAll"
             :accounts="accounts"
             :account-filter="accountFilter"
-            :import-account-id="importAccountId"
             @update:account-filter="accountFilter = $event"
-            @update:import-account-id="importAccountId = $event"
             @file-selected="handleFileUpload"
             @create="openTransactionModal"
             @predict-all="predictAllTransactions"
@@ -80,6 +78,9 @@ const route = useRoute();
 const router = useRouter();
 const accountFilter = ref(typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all');
 const importAccountId = ref('');
+const importTargetAccountId = computed(() =>
+    accountFilter.value !== 'all' ? accountFilter.value : importAccountId.value || null
+);
 const loading = ref(true);
 const showTransactionModal = ref(false);
 const selectedTransaction = ref(null);
@@ -177,7 +178,7 @@ const transformCSVRow = (row) => {
     date: cleanDate,
     description: descKey ? (row[descKey] || 'Import CSV') : 'Import CSV',
     amount: cleanAmount,
-    accountId: importAccountId.value || null,
+    accountId: importTargetAccountId.value || null,
     selectedCategoryId: null,
     status: 'missing_category'
   };
@@ -205,8 +206,8 @@ const parseCSV = (file) => {
 const handleFileUpload = async (file) => {
   if (!file) return;
 
-  if (!importAccountId.value) {
-    alert('Sélectionnez un compte d’import avant d’importer un CSV.');
+  if (!importTargetAccountId.value) {
+    alert('Sélectionnez un compte dans le filtre (ou créez un compte) avant d’importer un CSV.');
     return;
   }
 

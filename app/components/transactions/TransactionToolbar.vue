@@ -47,24 +47,6 @@
       </Select>
     </div>
 
-    <div class="hidden lg:block min-w-[170px]">
-      <Select :model-value="importAccountId" @update:model-value="$emit('update:importAccountId', $event)">
-        <SelectTrigger class="w-full" aria-label="Choisir le compte d'import CSV">
-          <SelectValue placeholder="Compte d'import"/>
-        </SelectTrigger>
-        <SelectContent class="bg-white dark:bg-neutral-900">
-          <SelectItem
-              v-for="account in activeAccounts"
-              :key="account.id"
-              :value="account.id"
-              class="cursor-pointer"
-          >
-            {{ account.accountName }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-
     <input
         ref="fileInput"
         type="file"
@@ -117,17 +99,12 @@ const props = defineProps({
   accountFilter: {
     type: String,
     default: 'all'
-  },
-  importAccountId: {
-    type: String,
-    default: ''
   }
 })
 
 const emit = defineEmits([
   'update:searchQuery',
   'update:accountFilter',
-  'update:importAccountId',
   'file-selected',
   'create',
   'predict-all'
