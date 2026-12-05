@@ -3,7 +3,7 @@
     <div class="w-full">
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
-        <h1 class="text-3xl font-bold text-neutral-900 dark:text-neutral-50">Catégories</h1>
+        <h1 class="page-title">Catégories</h1>
 
         <Button
             class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
@@ -15,7 +15,7 @@
       </div>
 
       <Card
-          class="bg-neutral-50 dark:bg-neutral-800 p-4 border rounded-lg shadow-xl border-neutral-200 dark:border-neutral-750">
+          class="bg-neutral-50 dark:bg-neutral-800 p-4 border rounded-lg border-neutral-200 dark:border-neutral-750">
 
         <div v-if="loading" class="flex justify-center py-12">
           <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-600"/>

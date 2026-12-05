@@ -1,92 +1,99 @@
 <template>
-  <div class="bg-white dark:bg-neutral-800 shadow-sm rounded-lg border border-neutral-200 dark:border-neutral-700">
-    <div v-if="loading" class="flex justify-center py-8">
-      <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-600"/>
+  <div class="overflow-hidden rounded-xl border border-border bg-card">
+    <div v-if="loading" class="divide-y divide-border">
+      <div v-for="i in 6" :key="i" class="flex items-center gap-4 px-4 py-4">
+        <div class="h-4 w-20 animate-pulse rounded bg-muted" />
+        <div class="h-4 flex-1 animate-pulse rounded bg-muted" />
+        <div class="h-4 w-24 animate-pulse rounded bg-muted" />
+      </div>
     </div>
 
-    <div v-else-if="transactions.length === 0" class="py-8 text-center text-neutral-500">
-      <p>Aucune transaction enregistrée.</p>
+    <div v-else-if="transactions.length === 0" class="flex flex-col items-center gap-2 px-6 py-14 text-center">
+      <ReceiptText class="h-8 w-8 text-muted-foreground" />
+      <p class="text-sm font-medium text-foreground">Aucune transaction</p>
+      <p class="text-sm text-muted-foreground">Ajoutez votre première transaction pour commencer.</p>
     </div>
 
     <div v-else>
       <Table class="w-full table-fixed" aria-label="Liste des transactions">
         <TableHeader>
-          <TableRow class="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-750">
-            <TableHead class="w-28 sm:w-32 text-left py-3 px-3 sm:px-4 text-neutral-700 dark:text-neutral-300 text-xs uppercase tracking-wider font-semibold">Date</TableHead>
-            <TableHead class="text-left py-3 px-3 sm:px-4 text-neutral-700 dark:text-neutral-300 text-xs uppercase tracking-wider font-semibold">Description</TableHead>
-            <TableHead class="hidden sm:table-cell w-40 text-left py-3 px-3 sm:px-4 text-neutral-700 dark:text-neutral-300 text-xs uppercase tracking-wider font-semibold">Compte</TableHead>
-            <TableHead class="w-32 text-right py-3 px-3 sm:px-4 text-neutral-700 dark:text-neutral-300 text-xs uppercase tracking-wider font-semibold">Montant</TableHead>
-            <TableHead class="w-12 sm:w-16 text-right py-3 px-2 text-neutral-700 dark:text-neutral-300 text-xs uppercase tracking-wider font-semibold">
+          <TableRow class="border-b border-border bg-muted/50">
+            <TableHead class="w-28 py-3 px-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground sm:w-32 sm:px-4">Date</TableHead>
+            <TableHead class="py-3 px-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground sm:px-4">Description</TableHead>
+            <TableHead class="hidden w-40 py-3 px-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground sm:table-cell sm:px-4">Compte</TableHead>
+            <TableHead class="w-32 py-3 px-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground sm:px-4">Montant</TableHead>
+            <TableHead class="w-12 py-3 px-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground sm:w-16">
               <span class="sr-only">Actions</span>
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody class="divide-y divide-neutral-200 dark:divide-neutral-800">
+        <TableBody class="divide-y divide-border">
           <TableRow
               v-for="transaction in transactions"
               :key="transaction.id"
-              class="hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors"
+              class="transition-colors hover:bg-muted/50"
           >
-            <TableCell class="py-3 px-3 sm:px-4 text-sm text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
+            <TableCell class="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground sm:px-4">
               {{ formatDate(transaction.date) }}
             </TableCell>
-            <TableCell class="py-3 px-3 sm:px-4 text-sm text-neutral-800 dark:text-neutral-200">
+            <TableCell class="px-3 py-3 text-sm text-foreground sm:px-4">
               <div class="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                 <span class="block truncate">{{ transaction.description }}</span>
                 <div class="flex min-w-0 items-center gap-2">
-                  <span v-if="transaction.category" class="w-fit max-w-full shrink-0 truncate text-xs px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-600 sm:max-w-[12rem]">
+                  <span v-if="transaction.category" class="w-fit max-w-full shrink-0 truncate rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground sm:max-w-[12rem]">
                     {{ transaction.category }}
                   </span>
-                  <span class="truncate text-xs text-neutral-500 dark:text-neutral-400 sm:hidden">
+                  <span class="truncate text-xs text-muted-foreground sm:hidden">
                     {{ transaction.accountName || '—' }}
                   </span>
                 </div>
               </div>
             </TableCell>
-            <TableCell class="hidden sm:table-cell py-3 px-3 sm:px-4 text-sm text-neutral-600 dark:text-neutral-400">
+            <TableCell class="hidden px-3 py-3 text-sm text-muted-foreground sm:table-cell sm:px-4">
               <span class="block truncate">{{ transaction.accountName || '—' }}</span>
             </TableCell>
             <TableCell
-                class="py-3 px-3 sm:px-4 text-sm text-right font-medium whitespace-nowrap"
+                class="whitespace-nowrap px-3 py-3 text-right text-sm font-medium tabular-nums sm:px-4"
                 :class="getTransactionClass(transaction)"
             >
               {{ getTransactionSign(transaction) }} {{ formatCurrency(transaction.amount) }}
             </TableCell>
-            <TableCell class="py-3 px-2 text-right whitespace-nowrap">
+            <TableCell class="whitespace-nowrap px-2 py-3 text-right">
               <DropdownMenuRoot>
                 <DropdownMenuTrigger as-child>
                   <Button
-                      class="cursor-pointer rounded p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-primary-550 dark:hover:bg-neutral-700"
+                      variant="ghost"
+                      size="icon-sm"
                       :aria-label="`Actions pour ${transaction.description}`"
                   >
-                    <EllipsisVertical class="h-4 w-4"/>
+                    <EllipsisVertical class="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuPortal>
                   <DropdownMenuContent
                       align="end"
                       :side-offset="6"
-                      class="z-50 min-w-[9rem] overflow-hidden rounded-md border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-800"
+                      class="z-50 min-w-[9rem] overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-lg"
                   >
                     <DropdownMenuItem
-                        class="flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 text-sm text-neutral-700 outline-none transition-colors data-[highlighted]:bg-neutral-100 dark:text-neutral-200 dark:data-[highlighted]:bg-neutral-700"
+                        class="flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground outline-none transition-colors data-[highlighted]:bg-accent"
                         @select="$emit('edit', transaction)"
                     >
-                      <SquarePen class="h-4 w-4"/>
+                      <SquarePen class="h-4 w-4" />
                       Modifier
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                        class="flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 text-sm text-red-600 outline-none transition-colors data-[highlighted]:bg-red-50 dark:text-red-400 dark:data-[highlighted]:bg-neutral-700"
+                        class="flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 text-sm text-negative outline-none transition-colors data-[highlighted]:bg-accent"
                         @select="$emit('delete', transaction)"
                     >
-                      <TrashIcon class="h-4 w-4"/>
+                      <TrashIcon class="h-4 w-4" />
                       Supprimer
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                        class="flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 text-sm text-neutral-700 outline-none transition-colors data-[highlighted]:bg-neutral-100 dark:text-neutral-200 dark:data-[highlighted]:bg-neutral-700"
+                        class="flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground outline-none transition-colors data-[highlighted]:bg-accent"
                         @select="$emit('magic', transaction)"
                     >
-                      <Sparkles class="h-4 w-4"/>
+                      <Sparkles class="h-4 w-4" />
                       Catégoriser
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -101,7 +108,7 @@
 </template>
 
 <script setup>
-import { EllipsisVertical, SquarePen, TrashIcon, Sparkles } from 'lucide-vue-next'
+import { EllipsisVertical, ReceiptText, SquarePen, TrashIcon, Sparkles } from 'lucide-vue-next'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -109,19 +116,17 @@ import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
 } from 'reka-ui'
+import { Button } from '~/components/ui/button'
 
 defineProps({
   loading: Boolean,
-  transactions: {
-    type: Array,
-    default: () => []
-  }
+  transactions: { type: Array, default: () => [] }
 })
 
 defineEmits(['edit', 'delete', 'magic'])
 
 const isIncome = (transaction) => transaction.typeTransaction === 'revenu'
-const getTransactionClass = (transaction) => isIncome(transaction) ? 'text-primary-550' : 'text-red-500'
+const getTransactionClass = (transaction) => isIncome(transaction) ? 'text-positive' : 'text-negative'
 const getTransactionSign = (transaction) => isIncome(transaction) ? '+' : '-'
 
 const formatCurrency = (amount) => new Intl.NumberFormat('fr-FR', {

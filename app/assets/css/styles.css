@@ -1,75 +1,196 @@
 @import "tailwindcss";
 
 @theme {
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-    --color-chart-1: oklch(0.723 0.219 149.579);
-    --color-chart-2: oklch(0.871 0.15 154.449);
-    --color-button-1: oklch(98.5% 0 0);
-    --color-button-2: oklch(92.2% 0 0);
-    --color-button-3: oklch(0.205 0 0 );
-    --color-button-4: oklab(0.205 0 0 / 0.9);
-    --color-ring-1: oklch(55.6% 0 0);
-    --color-primary-550: #00a63e;
+    /* Accent sobre — émeraude par défaut, surchargeable. */
+    --accent-50: #ecfdf5;
+    --accent-100: #d1fae5;
+    --accent-200: #a7f3d0;
+    --accent-300: #6ee7b7;
+    --accent-400: #34d399;
+    --accent-500: #10b981;
+    --accent-600: #059669;
+    --accent-700: #047857;
+    --accent-800: #065f46;
+    --accent-900: #064e3b;
+    --accent-950: #022c22;
 
-    --color-primary-50: #fdfffd;
-    --color-primary-100: #d1fae5;
-    --color-primary-200: #a7f3d0;
-    --color-primary-300: #6ee7b7;
-    --color-primary-400: #34d399;
-    --color-primary-500: #10b981;
-    --color-primary-600: #7bf1a8;
-    --color-primary-700: #059669;
-    --color-primary-800: #059669;
-    --color-primary-900: #064e3b;
-    --color-primary-950: #022c22;
+    --color-primary-50: var(--accent-50);
+    --color-primary-100: var(--accent-100);
+    --color-primary-200: var(--accent-200);
+    --color-primary-300: var(--accent-300);
+    --color-primary-400: var(--accent-400);
+    --color-primary-500: var(--accent-500);
+    --color-primary-550: var(--accent-600);
+    --color-primary-600: var(--accent-600);
+    --color-primary-700: var(--accent-700);
+    --color-primary-800: var(--accent-800);
+    --color-primary-900: var(--accent-900);
+    --color-primary-950: var(--accent-950);
 
-    --color-neutral-50: #f9fafb;
-    --color-neutral-100: #f2f4f7;
-    --color-neutral-200: #e5e8ed;
-    --color-neutral-300: #d1d7df;
-    --color-neutral-400: #b2bac8;
-    --color-neutral-500: #909cb1;
-    --color-neutral-600: #768297;
-    --color-neutral-700: #314158;
-    --color-neutral-750: rgba(255, 255, 255, 0.05);
-    --color-neutral-800: #10182b;
-    --color-neutral-900: #0f172b;
-    --color-neutral-950: #020618;
+    /* Base neutre chaude « finance calme ». */
+    --color-background: #fafaf9;
+    --color-foreground: #1c1917;
+    --color-card: #ffffff;
+    --color-card-foreground: #1c1917;
+    --color-popover: #ffffff;
+    --color-popover-foreground: #1c1917;
+    --color-primary: var(--accent-600);
+    --color-primary-foreground: #ffffff;
+    --color-secondary: #f5f5f4;
+    --color-secondary-foreground: #1c1917;
+    --color-muted: #f5f5f4;
+    --color-muted-foreground: #78716c;
+    --color-accent: #f5f5f4;
+    --color-accent-foreground: #1c1917;
+    --color-destructive: #dc2626;
+    --color-destructive-foreground: #ffffff;
+    --color-border: #e7e5e4;
+    --color-input: #e7e5e4;
+    --color-ring: var(--accent-600);
 
-    --font-sans: "Inter";
+    --color-positive: #059669;
+    --color-negative: #dc2626;
+    --color-warning: #d97706;
+    --color-info: #2563eb;
+
+    --radius: 0.5rem;
+}
+
+html.dark {
+    --color-background: #0c0a09;
+    --color-foreground: #fafaf9;
+    --color-card: #161412;
+    --color-card-foreground: #fafaf9;
+    --color-popover: #1c1917;
+    --color-popover-foreground: #fafaf9;
+    --color-secondary: #1c1917;
+    --color-secondary-foreground: #fafaf9;
+    --color-muted: #1c1917;
+    --color-muted-foreground: #a8a29e;
+    --color-accent: #1c1917;
+    --color-accent-foreground: #fafaf9;
+    --color-border: #292524;
+    --color-input: #292524;
+    --color-ring: var(--accent-500);
+    --color-positive: #34d399;
+    --color-negative: #f87171;
+}
+
+html[data-accent="blue"] {
+    --accent-50: #eff6ff;
+    --accent-100: #dbeafe;
+    --accent-200: #bfdbfe;
+    --accent-300: #93c5fd;
+    --accent-400: #60a5fa;
+    --accent-500: #3b82f6;
+    --accent-600: #2563eb;
+    --accent-700: #1d4ed8;
+    --accent-800: #1e40af;
+    --accent-900: #1e3a8a;
+    --accent-950: #172554;
+}
+
+html[data-accent="violet"] {
+    --accent-50: #f5f3ff;
+    --accent-100: #ede9fe;
+    --accent-200: #ddd6fe;
+    --accent-300: #c4b5fd;
+    --accent-400: #a78bfa;
+    --accent-500: #8b5cf6;
+    --accent-600: #7c3aed;
+    --accent-700: #6d28d9;
+    --accent-800: #5b21b6;
+    --accent-900: #4c1d95;
+    --accent-950: #2e1065;
+}
+
+html[data-accent="amber"] {
+    --accent-50: #fffbeb;
+    --accent-100: #fef3c7;
+    --accent-200: #fde68a;
+    --accent-300: #fcd34d;
+    --accent-400: #fbbf24;
+    --accent-500: #f59e0b;
+    --accent-600: #d97706;
+    --accent-700: #b45309;
+    --accent-800: #92400e;
+    --accent-900: #78350f;
+    --accent-950: #451a03;
+}
+
+html[data-accent="rose"] {
+    --accent-50: #fff1f2;
+    --accent-100: #ffe4e6;
+    --accent-200: #fecdd3;
+    --accent-300: #fda4af;
+    --accent-400: #fb7185;
+    --accent-500: #f43f5e;
+    --accent-600: #e11d48;
+    --accent-700: #be123c;
+    --accent-800: #9f1239;
+    --accent-900: #881337;
+    --accent-950: #4c0519;
 }
 
 @variant dark (&:where(.dark, .dark *));
 
 @layer base {
     body {
-        @apply bg-white text-neutral-900 transition-colors duration-300;
+        @apply bg-background text-foreground transition-colors duration-300;
         font-family: 'Inter', sans-serif;
+        -webkit-font-smoothing: antialiased;
     }
 
-    .dark body {
-        @apply bg-neutral-900 text-neutral-100;
+    h1, h2, h3, h4 {
+        @apply tracking-tight text-balance;
+    }
+
+    .tabular-nums,
+    .currency {
+        font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
     }
 }
 
 @layer components {
-    .app {
-        @apply min-h-screen pt-20 pb-8 px-4 transition-colors duration-300;
+    .card {
+        @apply rounded-xl border border-border bg-card text-card-foreground;
     }
 
-    .card {
-        @apply bg-white dark:bg-neutral-900 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-800 p-6 transition-all;
+    .page-title {
+        @apply text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem];
+    }
+
+    .page-subtitle {
+        @apply text-sm text-muted-foreground;
+    }
+
+    .stat-label {
+        @apply text-[13px] font-medium text-muted-foreground;
+    }
+
+    .stat-value {
+        @apply text-2xl font-semibold tabular-nums text-foreground;
+    }
+
+    .delta {
+        @apply inline-flex items-center gap-1 text-[13px] font-medium;
     }
 
     .btn {
-        @apply px-4 py-2 rounded-lg font-medium transition-all duration-200;
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors;
     }
 
     .btn-primary {
-        @apply bg-white text-black hover:bg-chart-2 focus:ring-2 focus:ring-primary-300 dark:focus:ring-primary-700;
+        @apply bg-primary text-primary-foreground hover:bg-primary-700;
     }
 
     .btn-outline {
-        @apply border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800;
+        @apply border border-border bg-card hover:bg-accent;
     }
 }

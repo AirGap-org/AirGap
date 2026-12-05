@@ -3,7 +3,7 @@
     <div class="w-full">
       <div class="flex items-center justify-between mb-8 gap-4">
         <div>
-          <h1 class="text-4xl font-black tracking-tighter">Budgets</h1>
+          <h1 class="page-title">Budgets</h1>
         </div>
 
         <div class="flex items-center space-x-3">
@@ -21,7 +21,7 @@ xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0
         </div>
       </div>
 
-      <div class="card p-6 bg-white dark:bg-neutral-900 shadow-xl border-neutral-200 dark:border-neutral-750">
+      <div class="card p-6 bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-750">
         <div class="flex items-center justify-between mb-6">
           <h2 class="text-xl font-medium text-neutral-900 dark:text-neutral-50">Mes Budgets</h2>
         </div>
