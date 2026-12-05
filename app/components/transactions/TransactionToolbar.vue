@@ -1,32 +1,32 @@
 <template>
-  <div class="flex flex-wrap items-center gap-4">
+  <div class="flex w-full min-w-0 flex-wrap items-center gap-3 lg:flex-1 lg:flex-nowrap lg:justify-end">
     <Button
-        class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
+        class="shrink-0 cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
         :disabled="isPredicting || isParsing"
         title="Les libellés de transactions sont envoyés au service IA externe"
         aria-label="Catégorisation automatique par IA externe"
         @click="$emit('predict-all')"
     >
       <Sparkles class="h-4 w-4 stroke-[2]"/>
-      <span class="hidden sm:inline">Catégorisation automatique</span>
+      <span class="hidden xl:inline">Catégorisation automatique</span>
     </Button>
 
     <div
-        class="flex items-center bg-white dark:bg-neutral-800 rounded-xl px-4 py-1.5 border border-neutral-200 dark:border-neutral-750 shadow-xl focus-within:border-primary-500/50 transition-all duration-300">
+        class="flex min-w-0 items-center bg-white dark:bg-neutral-800 rounded-xl px-4 py-1.5 border border-neutral-200 dark:border-neutral-750 shadow-xl focus-within:border-primary-500/50 transition-all duration-300 lg:flex-1 lg:max-w-xs">
       <Search class="h-4 w-4 text-neutral-400 mr-2 flex-shrink-0"/>
       <Input
           :model-value="searchQuery"
           type="text"
           placeholder="Rechercher..."
           aria-label="Rechercher des transactions"
-          class="bg-transparent border-none text-sm outline-none placeholder:text-neutral-500 text-neutral-900 dark:text-neutral-100 transition-all duration-300 ease-in-out w-32 sm:w-48 focus:w-48 sm:focus:w-80"
+          class="bg-transparent border-none text-sm outline-none placeholder:text-neutral-500 text-neutral-900 dark:text-neutral-100 transition-all duration-300 ease-in-out w-32 focus:w-48 lg:w-full"
           @update:model-value="$emit('update:searchQuery', $event)"
       />
     </div>
 
-    <div class="h-6 w-[1px] bg-neutral-200 dark:bg-neutral-800 mx-1"/>
+    <div class="shrink-0 h-6 w-[1px] bg-neutral-200 dark:bg-neutral-800 mx-1"/>
 
-    <div class="min-w-[170px]">
+    <div class="shrink-0 min-w-[170px]">
       <Select :model-value="accountFilter" @update:model-value="$emit('update:accountFilter', $event)">
         <SelectTrigger class="w-full" aria-label="Filtrer les transactions par compte">
           <SelectValue placeholder="Tous les comptes"/>
@@ -56,7 +56,7 @@
         @change="onFileSelected"
     >
     <Button
-        class="cursor-pointer text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-all duration-200 p-2 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center active:scale-90"
+        class="shrink-0 cursor-pointer text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-all duration-200 p-2 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center active:scale-90"
         :disabled="isParsing"
         title="Importer CSV"
         @click="fileInput?.click()"
@@ -65,7 +65,7 @@
     </Button>
 
     <Button
-        class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
+        class="shrink-0 ml-auto cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
         @click="$emit('create')"
     >
       <PlusIcon class="h-4 w-4 stroke-[3]"/>
