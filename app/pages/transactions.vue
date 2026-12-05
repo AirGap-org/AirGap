@@ -48,20 +48,6 @@
           {{ filter.label }}
         </button>
       </div>
-
-      <div class="w-full shrink-0 sm:w-44">
-        <Select :model-value="accountFilter" @update:model-value="accountFilter = $event">
-          <SelectTrigger class="w-full" aria-label="Filtrer par compte">
-            <SelectValue placeholder="Tous les comptes" />
-          </SelectTrigger>
-          <SelectContent class="bg-popover">
-            <SelectItem value="all" class="cursor-pointer">Tous les comptes</SelectItem>
-            <SelectItem v-for="account in activeAccounts" :key="account.id" :value="account.id" class="cursor-pointer">
-              {{ account.accountName }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
     </div>
 
     <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:items-start">
@@ -190,7 +176,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import Papa from 'papaparse'
 import { Plus, ReceiptText, Search, Sparkles, Trash2, Upload } from 'lucide-vue-next'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 
 useHead({ title: 'AirGap | Transactions' })
 definePageMeta({ middleware: ['authenticated'] })

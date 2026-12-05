@@ -3,28 +3,7 @@
     <PageHeader
         title="Vue d'ensemble"
         description="Votre situation financière, sans bruit."
-    >
-      <template #actions>
-        <div class="w-full sm:w-52">
-          <Select :model-value="accountId" @update:model-value="accountId = $event">
-            <SelectTrigger class="w-full" aria-label="Filtrer par compte">
-              <SelectValue placeholder="Tous les comptes" />
-            </SelectTrigger>
-            <SelectContent class="bg-popover">
-              <SelectItem value="all" class="cursor-pointer">Tous les comptes</SelectItem>
-              <SelectItem
-                  v-for="account in activeAccounts"
-                  :key="account.id"
-                  :value="account.id"
-                  class="cursor-pointer"
-              >
-                {{ account.name }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </template>
-    </PageHeader>
+    />
 
     <div class="grid gap-4 lg:grid-cols-3">
       <section class="card p-6 lg:col-span-2">
@@ -128,17 +107,13 @@
       </section>
     </div>
 
-    <section class="mt-6">
-      <h2 class="section-title mb-3">Analyse</h2>
-      <reportsStats :account-id="accountId === 'all' ? '' : accountId" />
-    </section>
+    <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" />
   </div>
 </template>
 
 <script setup>
 import { computed, watch } from 'vue'
 import { PieChart, ReceiptText } from 'lucide-vue-next'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { computeBudgetSpent } from '~/lib/budgetSpent'
 
 useHead({ title: 'AirGap | Vue d\'ensemble' })
@@ -166,9 +141,7 @@ watch(dataVersion, async () => {
   await Promise.all([refreshDashboard(), refreshBudgets(), refreshTransactions()])
 })
 
-const activeAccounts = computed(() => (dashboard.value?.accounts ?? []).filter((account) => !account.isArchived))
 const accounts = computed(() => dashboard.value?.accounts ?? [])
-
 watch(error, (value) => {
   if (value && accountId.value !== 'all') accountId.value = 'all'
 })

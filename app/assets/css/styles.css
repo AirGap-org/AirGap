@@ -11,19 +11,6 @@
 @theme {
     --font-sans: "InterVariable", Inter, ui-sans-serif, system-ui, sans-serif;
 
-    /* Accent — émeraude par défaut, surchargeable. */
-    --accent-50: #ecfdf5;
-    --accent-100: #d1fae5;
-    --accent-200: #a7f3d0;
-    --accent-300: #6ee7b7;
-    --accent-400: #34d399;
-    --accent-500: #10b981;
-    --accent-600: #059669;
-    --accent-700: #047857;
-    --accent-800: #065f46;
-    --accent-900: #064e3b;
-    --accent-950: #022c22;
-
     --color-primary-50: var(--accent-50);
     --color-primary-100: var(--accent-100);
     --color-primary-200: var(--accent-200);
@@ -37,7 +24,6 @@
     --color-primary-900: var(--accent-900);
     --color-primary-950: var(--accent-950);
 
-    /* Base neutre chaude. */
     --color-background: #fafaf9;
     --color-foreground: #1c1917;
     --color-card: #ffffff;
@@ -58,19 +44,43 @@
     --color-input: #e7e5e4;
     --color-ring: var(--accent-600);
 
-    --color-positive: #059669;
-    --color-negative: #dc2626;
+    --color-positive: var(--positive);
+    --color-negative: var(--negative);
     --color-warning: #d97706;
     --color-info: #2563eb;
 
     --radius: 0.5rem;
 
-    /* Densité (surchargée par data-density). */
     --row-py: 0.75rem;
     --section-gap: 1.5rem;
 }
 
-html.dark {
+/* ------------------------------------------------------------------
+   Palettes à deux couleurs.
+   A = accent + revenus · B = dépenses.
+   ------------------------------------------------------------------ */
+
+/* Classique (défaut) : vert / rouge */
+:root,
+html[data-palette="classic"] {
+    --accent-50: #ecfdf5;
+    --accent-100: #d1fae5;
+    --accent-200: #a7f3d0;
+    --accent-300: #6ee7b7;
+    --accent-400: #34d399;
+    --accent-500: #10b981;
+    --accent-600: #059669;
+    --accent-700: #047857;
+    --accent-800: #065f46;
+    --accent-900: #064e3b;
+    --accent-950: #022c22;
+
+    --positive: #059669;
+    --negative: #dc2626;
+}
+
+html.dark,
+html.dark[data-palette="classic"] {
     --color-background: #0c0a09;
     --color-foreground: #fafaf9;
     --color-card: #161412;
@@ -86,16 +96,13 @@ html.dark {
     --color-border: #292524;
     --color-input: #292524;
     --color-ring: var(--accent-500);
-    --color-positive: #34d399;
-    --color-negative: #f87171;
+
+    --positive: #34d399;
+    --negative: #f87171;
 }
 
-html[data-density="compact"] {
-    --row-py: 0.5rem;
-    --section-gap: 1rem;
-}
-
-html[data-accent="blue"] {
+/* Océan : bleu / corail */
+html[data-palette="ocean"] {
     --accent-50: #eff6ff;
     --accent-100: #dbeafe;
     --accent-200: #bfdbfe;
@@ -107,9 +114,18 @@ html[data-accent="blue"] {
     --accent-800: #1e40af;
     --accent-900: #1e3a8a;
     --accent-950: #172554;
+
+    --positive: #2563eb;
+    --negative: #ea580c;
 }
 
-html[data-accent="violet"] {
+html.dark[data-palette="ocean"] {
+    --positive: #60a5fa;
+    --negative: #fb923c;
+}
+
+/* Aurore : violet / rose */
+html[data-palette="aurora"] {
     --accent-50: #f5f3ff;
     --accent-100: #ede9fe;
     --accent-200: #ddd6fe;
@@ -121,34 +137,42 @@ html[data-accent="violet"] {
     --accent-800: #5b21b6;
     --accent-900: #4c1d95;
     --accent-950: #2e1065;
+
+    --positive: #7c3aed;
+    --negative: #e11d48;
 }
 
-html[data-accent="amber"] {
-    --accent-50: #fffbeb;
-    --accent-100: #fef3c7;
-    --accent-200: #fde68a;
-    --accent-300: #fcd34d;
-    --accent-400: #fbbf24;
-    --accent-500: #f59e0b;
-    --accent-600: #d97706;
-    --accent-700: #b45309;
-    --accent-800: #92400e;
-    --accent-900: #78350f;
-    --accent-950: #451a03;
+html.dark[data-palette="aurora"] {
+    --positive: #a78bfa;
+    --negative: #fb7185;
 }
 
-html[data-accent="rose"] {
-    --accent-50: #fff1f2;
-    --accent-100: #ffe4e6;
-    --accent-200: #fecdd3;
-    --accent-300: #fda4af;
-    --accent-400: #fb7185;
-    --accent-500: #f43f5e;
-    --accent-600: #e11d48;
-    --accent-700: #be123c;
-    --accent-800: #9f1239;
-    --accent-900: #881337;
-    --accent-950: #4c0519;
+/* Terre : olive / terracotta */
+html[data-palette="earth"] {
+    --accent-50: #f7fee7;
+    --accent-100: #ecfccb;
+    --accent-200: #d9f99d;
+    --accent-300: #bef264;
+    --accent-400: #a3e635;
+    --accent-500: #65a30d;
+    --accent-600: #4d7c0f;
+    --accent-700: #3f6212;
+    --accent-800: #365314;
+    --accent-900: #1a2e05;
+    --accent-950: #0f1a03;
+
+    --positive: #65a30d;
+    --negative: #c2410c;
+}
+
+html.dark[data-palette="earth"] {
+    --positive: #a3e635;
+    --negative: #fb923c;
+}
+
+html[data-density="compact"] {
+    --row-py: 0.5rem;
+    --section-gap: 1rem;
 }
 
 @variant dark (&:where(.dark, .dark *));

@@ -9,13 +9,11 @@
         class="fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-background transition-[width] duration-200 md:flex"
         :class="collapsed ? 'w-[76px]' : 'w-64'"
     >
-      <div class="flex h-16 items-center gap-2 px-4" :class="collapsed ? 'justify-center px-0' : ''">
-        <NuxtLink to="/" class="flex items-center gap-2" aria-label="AirGap, accueil">
-          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">A</span>
-          <span v-if="!collapsed" class="text-base font-semibold tracking-tight">AirGap</span>
+      <div v-if="!collapsed" class="flex h-16 items-center gap-2 px-4">
+        <NuxtLink to="/" class="text-base font-semibold tracking-tight text-foreground" aria-label="AirGap, accueil">
+          AirGap
         </NuxtLink>
         <button
-            v-if="!collapsed"
             type="button"
             class="ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             aria-label="Réduire la barre latérale"
@@ -25,7 +23,7 @@
         </button>
       </div>
 
-      <div v-if="collapsed" class="flex justify-center pb-2">
+      <div v-else class="flex h-16 items-center justify-center">
         <button
             type="button"
             class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -105,8 +103,8 @@
         </button>
 
         <div v-if="!collapsed" class="mb-3 px-1">
-          <p class="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Accent</p>
-          <AccentPicker />
+          <p class="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Palette</p>
+          <ThemePicker />
         </div>
 
         <button
@@ -125,10 +123,6 @@
     <!-- Content -->
     <div class="transition-[padding] duration-200" :class="collapsed ? 'md:pl-[76px]' : 'md:pl-64'">
       <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur md:px-8">
-        <NuxtLink to="/" class="mr-1 flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground md:hidden" aria-label="AirGap, accueil">
-          A
-        </NuxtLink>
-
         <button
             type="button"
             class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -139,6 +133,37 @@
           <span class="truncate">Rechercher…</span>
           <span class="kbd ml-auto hidden sm:inline-flex">⌘K</span>
         </button>
+
+        <details class="relative shrink-0 md:hidden">
+          <summary
+              class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden"
+              aria-label="Changer de compte"
+              title="Changer de compte"
+          >
+            <Wallet class="h-5 w-5" />
+          </summary>
+          <div class="absolute right-0 top-full z-50 mt-2 w-60 rounded-lg border border-border bg-popover p-1 shadow-xl">
+            <p class="px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Compte actif</p>
+            <button
+                type="button"
+                class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+                :class="selectedAccount === 'all' ? 'font-medium text-foreground' : 'text-muted-foreground'"
+                @click="chooseMobileAccount('all', $event)"
+            >
+              Tous les comptes
+            </button>
+            <button
+                v-for="account in activeAccounts"
+                :key="account.id"
+                type="button"
+                class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+                :class="selectedAccount === account.id ? 'font-medium text-foreground' : 'text-muted-foreground'"
+                @click="chooseMobileAccount(account.id, $event)"
+            >
+              {{ account.accountName }}
+            </button>
+          </div>
+        </details>
 
         <button type="button" class="btn btn-primary h-9 shrink-0 px-3" @click="openQuickAdd">
           <Plus class="h-4 w-4" />
@@ -275,6 +300,12 @@ async function setAccount(value) {
     query.account = value
   }
   await router.replace({ query })
+}
+
+function chooseMobileAccount(value, event) {
+  setAccount(value)
+  const details = event?.currentTarget?.closest('details')
+  if (details) details.open = false
 }
 
 function toggleSidebar() {

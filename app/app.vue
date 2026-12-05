@@ -28,10 +28,17 @@ onMounted(() => {
     html.classList.toggle('dark', globalThis.matchMedia('(prefers-color-scheme: dark)').matches)
   }
 
-  const savedAccent = localStorage.getItem('accent')
-  if (savedAccent) {
-    html.dataset.accent = savedAccent
+  const legacyMapping = {
+    emerald: 'classic',
+    blue: 'ocean',
+    violet: 'aurora',
+    amber: 'earth',
+    rose: 'aurora',
   }
+  const storedPalette = localStorage.getItem('palette')
+  const legacyAccent = localStorage.getItem('accent')
+  const palette = storedPalette || (legacyAccent ? legacyMapping[legacyAccent] : null) || 'classic'
+  html.dataset.palette = palette
 
   const savedDensity = localStorage.getItem('density')
   if (savedDensity) {

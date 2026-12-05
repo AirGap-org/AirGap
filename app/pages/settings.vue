@@ -41,10 +41,10 @@
 
             <div class="flex items-center justify-between gap-3 border-t border-border pt-4">
               <div>
-                <p class="text-[13px] font-medium text-foreground">Couleur d'accent</p>
-                <p class="text-xs text-muted-foreground">Émeraude par défaut.</p>
+                <p class="text-[13px] font-medium text-foreground">Palette</p>
+                <p class="text-xs text-muted-foreground">Deux couleurs : revenus et dépenses. Classique par défaut.</p>
               </div>
-              <AccentPicker />
+              <ThemePicker />
             </div>
 
             <div class="flex items-center justify-between gap-3 border-t border-border pt-4">

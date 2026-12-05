@@ -32,7 +32,13 @@ description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-héb
 
 - Source unique : `app/assets/css/styles.css`.
 - Sémantiques : `--color-background`, `--color-card`, `--color-border`, `--color-muted`, `--color-muted-foreground`, `--color-primary`, `--color-destructive`, `--color-positive`, `--color-negative`, `--color-warning`.
-- Accent personnalisable via `html[data-accent]` et `AccentPicker.vue`.
+- Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
+  - `classic` (défaut) : vert / rouge ;
+  - `ocean` : bleu / corail ;
+  - `aurora` : violet / rose ;
+  - `earth` : olive / terracotta.
+- La couleur A pilote l'accent et les revenus ; la couleur B pilote les dépenses et les graphiques.
+- Persistance : `localStorage.palette` (ne pas confondre avec `theme` pour clair/sombre).
 - Densité via `html[data-density="compact"]` (`--row-py`, `--section-gap`).
 - Aucune couleur hardcodée hors tokens.
 
@@ -51,6 +57,10 @@ description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-héb
 - `TransactionModal`, `AccountModal`, `BudgetModal`, `CategorieModal` : formulaires v3.
 - `CsvImportModal`, `TwoFactorSettings`, `TwoFactorVerify` : restylés.
 - `budgets/BudgetCard.vue` : progression + rythme (dans les temps / en avance / dépassé).
+- `charts/CashflowChart.vue` : barres divergentes revenus/dépenses + ligne de net.
+- `charts/CategoryBreakdown.vue` : barres horizontales par catégorie.
+- `charts/BalanceTrend.vue` : courbe de solde minimaliste.
+- `AnalyticsSection.vue` : agrégation, bascule 6 mois / année, layout.
 - Primitives `app/components/ui` conservées mais re-tokenisées ; `Card` sans ombre.
 
 ## 6. Écrans
