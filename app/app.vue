@@ -33,6 +33,16 @@ onMounted(() => {
     html.dataset.accent = savedAccent
   }
 
+  const savedDensity = localStorage.getItem('density')
+  if (savedDensity) {
+    html.dataset.density = savedDensity
+  }
+
+  const savedSidebar = localStorage.getItem('sidebar')
+  if (savedSidebar === 'collapsed') {
+    html.dataset.sidebar = 'collapsed'
+  }
+
   globalThis.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
     if (!localStorage.getItem('theme')) {
       html.classList.toggle('dark', event.matches)

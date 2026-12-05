@@ -1,123 +1,81 @@
 ---
-name: AirGap redesign
-description: Refonte UI/UX AirGap — système minimaliste orienté données (typo, couleur, espacement, navigation, composants) et plan de migration.
+name: AirGap redesign v3
+description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-hébergée, transactions en vue scindée, palette de commandes, densité et tokens sobres.
 ---
 
-# AirGap — refonte design
+# AirGap — refonte v3
 
 ## Quand l'utiliser
 
-- Refonte d'une page ou du shell de navigation.
-- Décision de design-system (tokens, composants, layout).
-- Migration progressive des écrans vers le nouveau système.
+- Modifier le shell, la navigation ou le design system v3.
+- Ajouter ou refondre un écran.
+- Vérifier la cohérence UX/UI avant MR.
 
 ## 1. Direction
 
 « Finance calme » : l'interface s'efface devant les données.
 
-- Neutres dominants (pierre chaude), une seule couleur d'accent.
-- Bordures plutôt qu'ombres.
+- Neutres pierre chaude, une seule couleur d'accent.
+- Bordures plutôt qu'ombres ; ombre réservée aux overlays.
 - Chiffres tabulaires, alignements stricts.
 - Densité élevée mais respiration généreuse.
-- Aucune décoration sans fonction.
 
 ## 2. Typographie
 
-- UI : Inter. Chiffres : `tabular-nums`.
-- Échelle : 12 / 13 / 14 / 16 / 20 / 24 / 28 / 36.
-- Graisses : 400 (texte), 500 (labels), 600 (titres, montants).
-- Interdits : `font-black`, `tracking-tighter` sur du texte courant.
-- Montants : 600, tabulaire, à droite.
+- `InterVariable` auto-hébergée : `public/fonts/InterVariable.woff2`.
+- `@font-face` dans `app/assets/css/styles.css` (poids 100–900, `font-display: swap`).
+- Échelle 12 / 13 / 14 / 16 / 20 / 24 / 28 / 36.
+- Graisses 400 / 500 / 600 uniquement. Interdits : `font-black`, `tracking-tighter` sur du texte courant.
+- Montants : `tabular-nums`, 600.
 
-## 3. Couleur
+## 3. Tokens
 
-Base neutre, accent unique, sémantique finance séparée.
+- Source unique : `app/assets/css/styles.css`.
+- Sémantiques : `--color-background`, `--color-card`, `--color-border`, `--color-muted`, `--color-muted-foreground`, `--color-primary`, `--color-destructive`, `--color-positive`, `--color-negative`, `--color-warning`.
+- Accent personnalisable via `html[data-accent]` et `AccentPicker.vue`.
+- Densité via `html[data-density="compact"]` (`--row-py`, `--section-gap`).
+- Aucune couleur hardcodée hors tokens.
 
-- Tokens sémantiques : `--color-background`, `--color-card`, `--color-border`,
-  `--color-muted`, `--color-muted-foreground`, `--color-primary`,
-  `--color-destructive`, `--color-positive`, `--color-negative`.
-- Accent personnalisable via `html[data-accent]` (`AccentPicker.vue`).
-- Jamais plus d'une couleur d'accent visible par écran.
-- Le vert « positif » et l'accent restent distinguables.
+## 4. Shell
 
-## 4. Espacement et grille
+- `AppShell.vue` : sidebar rétractable (256 px / 76 px), top bar (recherche + Ajouter), bottom nav mobile.
+- Sidebar : compte actif, sections Vue d'ensemble / Mouvements / Planification / Compte, thème, accent, déconnexion.
+- Breakpoints : sidebar `md`, split transactions `md`.
+- `CommandPalette.vue` : `⌘/Ctrl + K`, `n` quick add, `/` recherche.
+- Le quick add global utilise `TransactionModal.vue` et incrémente `useState('data-version')`.
 
-- Base 4 px, rythme 8 px.
-- Contenu : `max-w-6xl`, gouttière 24 px desktop / 16 px mobile.
-- Grille 12 colonnes ; KPI en 3 ou 4 colonnes.
-- Padding carte : 20 px desktop / 16 px mobile.
-- Écart vertical entre sections : 24 à 32 px.
+## 5. Composants
 
-## 5. Navigation
+- `PageHeader.vue`, `EmptyState.vue`, `AppModal.vue`.
+- `TransactionDetail.vue` : panneau d'édition (vue scindée + sheet mobile).
+- `TransactionModal`, `AccountModal`, `BudgetModal`, `CategorieModal` : formulaires v3.
+- `CsvImportModal`, `TwoFactorSettings`, `TwoFactorVerify` : restylés.
+- `budgets/BudgetCard.vue` : progression + rythme (dans les temps / en avance / dépassé).
+- Primitives `app/components/ui` conservées mais re-tokenisées ; `Card` sans ombre.
 
-- Desktop : sidebar fixe 240 px (logo, nav, utilisateur, accent, déconnexion).
-- Mobile : topbar + bottom nav 5 entrées.
-- Header de page : titre 24-28 px, sous-titre 14 px muted, action primaire à droite.
-- Sélecteur de compte global persisté dans l'URL.
-- Breakpoint sidebar : `md` pour rester visible sur petits laptops.
+## 6. Écrans
 
-## 6. Composants
+- **Vue d'ensemble** : hero patrimoine + comptes, revenus/dépenses, dernières transactions, budgets en cours, analyse.
+- **Transactions** : recherche, filtres type, compte, vue scindée, groupement par date, sélection multiple, import CSV, catégorisation IA.
+- **Comptes** : patrimoine, cartes actives, archivés repliés.
+- **Budgets** : résumé, filtre mensuel/annuel, cartes.
+- **Catégories** : personnalisées / système.
+- **Paramètres** : apparence (thème, accent, densité, sidebar), compte, import, raccourcis.
+- **Profil** : identité, email, mot de passe, 2FA, session, suppression.
+- **Auth** : split-screen, OAuth sans requête externe (pas de favicon distant).
+- **À propos** : éditorial.
 
-| Composant | Spec |
-|---|---|
-| Button primary | accent, blanc, h-36, radius 8, 500 |
-| Button secondary | surface, bordure, texte, h-36 |
-| Button ghost | transparent, hover surface-2 |
-| Button destructive | rouge, confirmation obligatoire |
-| Input / Select | h-36, bordure, focus ring accent 2 px |
-| Card | surface, bordure 1 px, radius 12, **pas d'ombre** |
-| Stat | label 13 muted, valeur 24/600 tabulaire, delta 13 |
-| Table | en-tête 12 uppercase muted, lignes 48, hover surface-2 |
-| Badge | pill, 12, soft accent |
-| Modal | radius 16, overlay, ombre réservée, max 560 |
-| Toast | bas-centre, 4 s, action optionnelle |
-| Empty | icône 32 muted, titre 16, texte 14, action |
-| Skeleton | surface-2, pulse 1.5 s |
+## 7. États et UX
 
-## 7. Mouvement
+- Skeletons, empty states avec action, erreurs inline.
+- Confirmations destructives.
+- Focus visible, `prefers-reduced-motion`, cibles ≥ 44 px.
+- URL comme état (`account`, `q`).
+- Pas de spinner plein écran.
 
-- 150–200 ms, `ease-out`.
-- Transitions limitées à couleur, opacité, transform.
-- `prefers-reduced-motion` coupe les animations non essentielles.
+## 8. Vérifications
 
-## 8. UX
-
-- Ajout de transaction en 2 clics.
-- Édition inline dans les tableaux quand c'est sûr.
-- Feedback optimiste + rollback en cas d'erreur.
-- Erreurs inline, jamais de modale d'erreur bloquante.
-- Confirmation uniquement pour les actions irréversibles.
-- Dernières transactions visibles sur le tableau de bord.
-
-## 9. États
-
-- Loading : skeleton reproduisant la mise en page finale.
-- Empty : action directe, pas de texte seul.
-- Error : message + retry + support.
-- Focus visible systématique, cible ≥ 44 px sur mobile.
-
-## 10. Accessibilité
-
-- Contraste AA, focus ring accent 2 px + offset.
-- `aria-label` sur les icônes, `aria-current` sur la nav.
-- Focus trap et restitution du focus après modal.
-- `prefers-reduced-motion`.
-
-## 11. Plan de migration
-
-1. Tokens : `app/assets/css/styles.css`.
-2. Shell : `AppShell.vue` (sidebar + topbar + bottom nav).
-3. Header de page réutilisable (titre, sous-titre, action).
-4. Pages dans l'ordre : Tableau de bord → Transactions → Budgets → Comptes → Paramètres.
-5. Modals → composant commun.
-6. Tableaux → composant commun + cartes mobile.
-7. Supprimer les alias et classes obsolètes.
-
-## Critères de sortie
-
-- Aucune ombre hors overlay, aucune couleur hardcodée.
-- Un seul accent par écran, accent personnalisable.
-- Navigation identique et cohérente desktop/mobile.
-- Skeleton / empty / error sur chaque écran de données.
-- Accessibilité AA et clavier validés.
+- `npm run lint`, `npm run typecheck`, `npm run build`.
+- Vérifier desktop (sidebar + split) et mobile (bottom nav + sheet).
+- Thème clair/sombre, accents, densité, palette, raccourcis.
 - `airgap-checks` passe.

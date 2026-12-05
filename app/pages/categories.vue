@@ -1,187 +1,163 @@
 <template>
-  <div class="py-8">
-    <div class="w-full">
-
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
-        <h1 class="page-title">Catégories</h1>
-
-        <Button
-            class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
-            @click="openCategorieModal"
-        >
-          <PlusIcon class="h-4 w-4 mr-2 stroke-[3]"/>
+  <div>
+    <PageHeader title="Catégories" description="Organisez vos revenus et dépenses.">
+      <template #actions>
+        <button type="button" class="btn btn-primary h-9" @click="openCreate">
+          <Plus class="h-4 w-4" />
           Nouvelle catégorie
-        </Button>
-      </div>
+        </button>
+      </template>
+    </PageHeader>
 
-      <Card
-          class="bg-neutral-50 dark:bg-neutral-800 p-4 border rounded-lg border-neutral-200 dark:border-neutral-750">
+    <div v-if="loading" class="grid gap-4 lg:grid-cols-2">
+      <div class="card h-64 animate-pulse" />
+      <div class="card h-64 animate-pulse" />
+    </div>
 
-        <div v-if="loading" class="flex justify-center py-12">
-          <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-600"/>
+    <div v-else class="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <section class="card overflow-hidden">
+        <div class="flex items-center justify-between border-b border-border px-5 py-3">
+          <h2 class="section-title">Personnalisées</h2>
+          <span class="text-xs text-muted-foreground">{{ userCategories.length }}</span>
         </div>
 
-        <div v-else-if="categories.length === 0" class="text-center py-12 text-neutral-500 dark:text-neutral-400">
-          <p>Aucune catégorie trouvée. Créez votre première catégorie !</p>
+        <EmptyState
+            v-if="!userCategories.length"
+            :icon="Tag"
+            title="Aucune catégorie personnelle"
+            description="Créez une catégorie pour affiner votre suivi."
+        >
+          <button type="button" class="btn btn-primary mt-1" @click="openCreate">
+            <Plus class="h-4 w-4" />
+            Créer une catégorie
+          </button>
+        </EmptyState>
+
+        <ul v-else class="divide-y divide-border">
+          <li v-for="category in userCategories" :key="category.id" class="flex items-center justify-between gap-3 px-5" :style="{ paddingTop: 'var(--row-py)', paddingBottom: 'var(--row-py)' }">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span class="h-2 w-2 shrink-0 rounded-full" :class="category.typeTransaction === 'revenu' ? 'bg-positive' : 'bg-negative'" />
+              <span class="truncate text-sm text-foreground">{{ category.name }}</span>
+              <span class="badge shrink-0" :class="category.typeTransaction === 'revenu' ? 'border-positive/30 text-positive' : 'border-negative/30 text-negative'">
+                {{ category.typeTransaction === 'revenu' ? 'Revenu' : 'Dépense' }}
+              </span>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-1">
+              <button
+                  type="button"
+                  class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  aria-label="Modifier la catégorie"
+                  @click="openEdit(category)"
+              >
+                <SquarePen class="h-4 w-4" />
+              </button>
+              <button
+                  type="button"
+                  class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-negative"
+                  aria-label="Supprimer la catégorie"
+                  @click="remove(category)"
+              >
+                <Trash2 class="h-4 w-4" />
+              </button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card overflow-hidden">
+        <div class="flex items-center justify-between border-b border-border px-5 py-3">
+          <h2 class="section-title">Système</h2>
+          <span class="text-xs text-muted-foreground">{{ defaultCategories.length }}</span>
         </div>
-
-        <div v-else class="space-y-10">
-
-          <section>
-            <h2 class="text-xl font-semibold mb-4 text-neutral-900 dark:text-neutral-50">Mes catégories</h2>
-
-            <div
-v-if="userCategories.length > 0"
-                 class="shadow-sm rounded-lg border border-neutral-200 dark:border-neutral-700 divide-y divide-neutral-200 dark:divide-neutral-700">
-              <div
-v-for="category in userCategories" :key="category.id"
-                   class="flex items-center justify-between p-4 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors">
-
-                <div class="flex items-center gap-3">
-                  <span class="font-medium text-neutral-900 dark:text-neutral-100">{{ category.name }}</span>
-                  <span
-class="text-xs px-2 py-0.5 rounded-full border"
-                        :class="category.typeTransaction === 'revenu' ? 'bg-primary-550/15 text-primary-550 border-primary-550/40' : 'bg-red-500/15 text-red-500 border-red-500/40'">
-                    {{ category.typeTransaction === 'revenu' ? 'Revenu' : 'Dépense' }}
-                  </span>
-                </div>
-
-                <div class="flex items-center space-x-1">
-                  <Button
-variant="ghost" class="cursor-pointer p-2 h-auto text-neutral-500 hover:text-primary-550"
-                          @click="editCategorie(category)">
-                    <SquarePen class="h-4 w-4"/>
-                  </Button>
-                  <Button
-variant="ghost" class="cursor-pointer p-2 h-auto text-neutral-500 hover:text-red-500"
-                          @click="confirmDeleteCategorie(category)">
-                    <TrashIcon class="h-4 w-4"/>
-                  </Button>
-                </div>
-              </div>
+        <ul class="divide-y divide-border">
+          <li v-for="category in defaultCategories" :key="category.id" class="flex items-center justify-between gap-3 px-5 opacity-80" :style="{ paddingTop: 'var(--row-py)', paddingBottom: 'var(--row-py)' }">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span class="h-2 w-2 shrink-0 rounded-full" :class="category.typeTransaction === 'revenu' ? 'bg-positive' : category.typeTransaction === 'depense' ? 'bg-negative' : 'bg-muted-foreground'" />
+              <span class="truncate text-sm text-foreground">{{ category.name }}</span>
             </div>
+            <span class="shrink-0 text-xs text-muted-foreground">
+              {{ { revenu: 'Revenu', depense: 'Dépense', non_categorise: 'Non catégorisé' }[category.typeTransaction] }}
+            </span>
+          </li>
+        </ul>
+      </section>
+    </div>
 
-            <div
-v-else
-                 class="p-8 text-center border-2 border-dashed border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-500">
-              Vous n'avez pas encore de catégories personnelles.
-            </div>
-          </section>
-
-          <hr class="border-neutral-200 dark:border-neutral-800">
-
-          <section>
-            <h2 class="text-xl font-semibold mb-4 text-neutral-500 dark:text-neutral-400">Catégories par défauts</h2>
-
-            <div
-                class="shadow-sm rounded-lg border border-neutral-200 dark:border-neutral-700 divide-y divide-neutral-200 dark:divide-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/20">
-              <div
-v-for="category in defaultCategories" :key="category.id"
-                   class="flex items-center justify-between p-4 opacity-80">
-
-                <div class="flex items-center gap-3">
-                  <span class="font-medium text-neutral-700 dark:text-neutral-300">{{ category.name }}</span>
-                  <span
-                      class="text-xs px-2 py-0.5 rounded-full border border-neutral-300 dark:border-neutral-600 text-neutral-500">
-                    {{
-                      {
-                        revenu: 'Revenu',
-                        depense: 'Dépense',
-                        non_categorise: 'Non catégorisé'
-                      }[category.typeTransaction]
-                    }}
-                  </span>
-                </div>
-
-                <div class="text-xs text-neutral-400 italic">Système</div>
-              </div>
-            </div>
-          </section>
-
-        </div>
-      </Card>
+    <div v-if="notice" class="fixed bottom-24 right-4 z-50 max-w-xs rounded-lg border border-border bg-popover px-4 py-3 text-sm text-foreground shadow-xl md:bottom-6">
+      {{ notice }}
     </div>
 
     <CategorieModal
-        v-model="showCategorieModal"
-        :category="selectedCategorie"
-        @category-added="onCategorieSaved"
-        @category-updated="onCategorieSaved"
+        v-model="showModal"
+        :category="selectedCategory"
+        @category-added="onSaved"
+        @category-updated="onSaved"
     />
   </div>
 </template>
 
 <script setup>
-import {ref, onMounted} from 'vue';
-import {PlusIcon, SquarePen, TrashIcon} from "lucide-vue-next";
-import CategorieModal from '~/components/CategorieModal.vue';
+import { computed, onMounted, ref, watch } from 'vue'
+import { Plus, SquarePen, Tag, Trash2 } from 'lucide-vue-next'
 
-useHead({
-  title: 'AirGap | Catégories',
-})
+useHead({ title: 'AirGap | Catégories' })
+definePageMeta({ middleware: ['authenticated'] })
 
-definePageMeta({
-  middleware: ['authenticated']
-});
+const dataVersion = useState('data-version', () => 0)
+const loading = ref(true)
+const categories = ref([])
+const showModal = ref(false)
+const selectedCategory = ref(null)
+const notice = ref('')
 
-// --- ÉTATS ---
-const loading = ref(true);
-const categories = ref([]);
-const showCategorieModal = ref(false);
-const selectedCategorie = ref(null);
+const defaultCategories = computed(() => categories.value.filter((category) => category.isDefault))
+const userCategories = computed(() => categories.value.filter((category) => !category.isDefault))
 
-// --- CHARGEMENT DES DONNÉES ---
-const loadCategories = async () => {
+onMounted(loadCategories)
+watch(dataVersion, loadCategories)
+
+async function loadCategories() {
+  loading.value = true
   try {
-    loading.value = true;
-    const response = await $fetch('/api/categories');
-    categories.value = response.categories || response || [];
-  } catch (error) {
-    console.error("Erreur lors du chargement des catégories:", error);
+    const response = await $fetch('/api/categories')
+    categories.value = response.categories || response || []
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
-const defaultCategories = computed(() => {
-  return categories.value.filter(cat => cat.isDefault === true);
-});
+function openCreate() {
+  selectedCategory.value = null
+  showModal.value = true
+}
 
-const userCategories = computed(() => {
-  return categories.value.filter(cat => !cat.isDefault);
-});
+function openEdit(category) {
+  selectedCategory.value = { ...category }
+  showModal.value = true
+}
 
-onMounted(() => {
-  loadCategories();
-});
+async function onSaved() {
+  showModal.value = false
+  await loadCategories()
+  notify('Catégorie enregistrée.')
+}
 
-// --- ACTIONS MODAL ---
-const openCategorieModal = () => {
-  selectedCategorie.value = null;
-  showCategorieModal.value = true;
-};
-
-const editCategorie = (category) => {
-  selectedCategorie.value = {...category};
-  showCategorieModal.value = true;
-};
-
-const onCategorieSaved = () => {
-  loadCategories();
-  showCategorieModal.value = false;
-};
-
-// --- SUPPRESSION ---
-const confirmDeleteCategorie = async (category) => {
-  if (!confirm(`Êtes-vous sûr de vouloir supprimer la catégorie "${category.name}" ?`)) return;
-
+async function remove(category) {
+  if (!confirm(`Supprimer la catégorie « ${category.name} » ?`)) return
   try {
-    await $fetch(`/api/categories/${category.id}`, {method: 'DELETE'});
-
-    categories.value = categories.value.filter(c => c.id !== category.id);
-  } catch (error) {
-    console.error('Erreur lors de la suppression de la catégorie:', error);
-    alert("Impossible de supprimer cette catégorie. Elle est peut-être utilisée par des transactions ou des budgets.");
+    await $fetch(`/api/categories/${category.id}`, { method: 'DELETE' })
+    categories.value = categories.value.filter((item) => item.id !== category.id)
+    notify('Catégorie supprimée.')
+  } catch {
+    notify('Impossible de supprimer : elle est peut-être utilisée.')
   }
-};
+}
+
+function notify(message) {
+  notice.value = message
+  setTimeout(() => {
+    if (notice.value === message) notice.value = ''
+  }, 4000)
+}
 </script>

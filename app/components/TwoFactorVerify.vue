@@ -1,45 +1,38 @@
 <template>
-  <div class="flex justify-center py-12">
-    <Card class="w-full dark:bg-neutral-900 shadow-sm border border-gray-500 max-w-md">
-      <CardHeader>
-        <CardTitle>Vérification en deux étapes</CardTitle>
-        <CardDescription>Entrez le code à 6 chiffres généré par votre application d'authentification</CardDescription>
-      </CardHeader>
+  <div class="flex min-h-screen items-center justify-center bg-background px-6 py-10">
+    <div class="w-full max-w-sm">
+      <p class="mb-8 text-lg font-semibold tracking-tight text-foreground">AirGap</p>
 
-      <form @submit.prevent="handleVerify">
-        <CardContent class="space-y-6">
-          <div v-if="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-            {{ errorMessage }}
-          </div>
+      <h1 class="text-2xl font-semibold tracking-tight text-foreground">Vérification en deux étapes</h1>
+      <p class="mt-1 text-sm text-muted-foreground">
+        Saisissez le code à 6 chiffres généré par votre application d'authentification.
+      </p>
 
-          <div>
-            <Label for="code" class="block mb-1">Code de vérification</Label>
-            <Input
-                id="code"
-                v-model="code"
-                type="text"
-                inputmode="numeric"
-                maxlength="6"
-                required
-                class="w-full px-3 py-2 dark:border-button-1 focus:outline-none focus:ring-2 focus:ring-button-3 transition-colors text-center text-2xl tracking-widest"
-                placeholder="000000"
-                autofocus
-            />
-          </div>
-        </CardContent>
+      <p v-if="errorMessage" role="alert" class="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        {{ errorMessage }}
+      </p>
 
-        <CardFooter class="flex flex-col">
-          <Separator class="mt-5 mb-4 dark:bg-primary-50 bg-neutral-900" />
-          <Button
-              type="submit"
-              :disabled="loading"
-              class="w-full cursor-pointer text-primary-50 bg-primary-500 hover:bg-primary-600 focus:ring-primary-300 transition-colors"
+      <form class="mt-6 space-y-4" @submit.prevent="handleVerify">
+        <div>
+          <label for="code" class="mb-1.5 block text-[13px] font-medium text-foreground">Code de vérification</label>
+          <input
+              id="code"
+              v-model="code"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              required
+              autofocus
+              autocomplete="one-time-code"
+              class="input-base text-center text-lg tracking-[0.35em]"
+              placeholder="000000"
           >
-            {{ loading ? 'Vérification...' : 'Vérifier' }}
-          </Button>
-        </CardFooter>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" :disabled="loading">
+          {{ loading ? 'Vérification…' : 'Vérifier' }}
+        </button>
       </form>
-    </Card>
+    </div>
   </div>
 </template>
 

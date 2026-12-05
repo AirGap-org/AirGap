@@ -1,82 +1,197 @@
 <template>
-  <div class="py-6 sm:py-8">
-    <div class="mx-auto w-full">
-      <div class="mb-8">
-        <h1 class="page-title">Paramètres</h1>
-        <p class="page-subtitle mt-1">Personnalisez AirGap selon vos préférences.</p>
-      </div>
+  <div>
+    <PageHeader title="Paramètres" description="Adaptez AirGap à votre façon de travailler." />
+
+    <div class="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
+      <nav class="card sticky top-20 hidden p-2 lg:block" aria-label="Sections des paramètres">
+        <a
+            v-for="section in sections"
+            :key="section.id"
+            :href="`#${section.id}`"
+            class="nav-link text-[13px]"
+        >
+          {{ section.label }}
+        </a>
+      </nav>
 
       <div class="space-y-4">
-        <!-- Apparence -->
-        <Item variant="outline" class="rounded-xl border-border bg-card">
-          <ItemContent class="flex w-full flex-row items-center justify-between gap-4">
-            <div>
-              <ItemTitle>Couleur d'accent</ItemTitle>
-              <ItemDescription>Émeraude par défaut. Choisissez la teinte qui vous convient.</ItemDescription>
-            </div>
-            <AccentPicker />
-          </ItemContent>
-        </Item>
+        <section id="apparence" class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Apparence</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">Thème, accent et densité de l'interface.</p>
 
-        <!-- Gestion des catégories -->
-        <Item variant="outline" class="rounded-xl border-border bg-card">
-          <ItemContent class="flex w-full flex-row items-center justify-between gap-4">
-            <div>
-              <ItemTitle>Gestion des catégories</ItemTitle>
-              <ItemDescription>Ajoutez, supprimez ou modifiez vos catégories.</ItemDescription>
+          <div class="mt-4 space-y-4">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p class="text-[13px] font-medium text-foreground">Thème</p>
+                <p class="text-xs text-muted-foreground">Clair, sombre ou selon le système.</p>
+              </div>
+              <div class="flex gap-1 rounded-lg border border-border bg-muted p-1">
+                <button
+                    v-for="option in themeOptions"
+                    :key="option.value"
+                    type="button"
+                    class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
+                    :class="theme === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                    @click="setTheme(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
             </div>
-            <ItemActions class="flex-row-reverse">
-              <Button
-                  variant="outline"
-                  size="sm"
-                  @click="() => navigateTo('/categories')"
-              >
-                Gérer les catégories
-              </Button>
-            </ItemActions>
-          </ItemContent>
-        </Item>
 
-        <!-- Importation CSV -->
-        <Item variant="outline" class="rounded-xl border-border bg-card">
-          <ItemContent class="flex w-full flex-row items-center justify-between gap-4">
-            <div>
-              <ItemTitle>Options des CSV</ItemTitle>
-              <ItemDescription>Les options pour importer vos fichiers CSV de la banque.</ItemDescription>
+            <div class="flex items-center justify-between gap-3 border-t border-border pt-4">
+              <div>
+                <p class="text-[13px] font-medium text-foreground">Couleur d'accent</p>
+                <p class="text-xs text-muted-foreground">Émeraude par défaut.</p>
+              </div>
+              <AccentPicker />
             </div>
-            <ItemActions class="flex-row-reverse">
-              <Button
-                  variant="outline"
-                  size="sm"
-                  @click="openCsvImportModal"
-              >
-                Paramètres d'importation
-              </Button>
-            </ItemActions>
-          </ItemContent>
-        </Item>
 
-        <CsvImportModal :is-open="csvImportModalOpen" @update:isOpen="setCsvImportModalOpen" />
+            <div class="flex items-center justify-between gap-3 border-t border-border pt-4">
+              <div>
+                <p class="text-[13px] font-medium text-foreground">Densité</p>
+                <p class="text-xs text-muted-foreground">Compacte pour afficher plus de lignes.</p>
+              </div>
+              <div class="flex gap-1 rounded-lg border border-border bg-muted p-1">
+                <button
+                    v-for="option in densityOptions"
+                    :key="option.value"
+                    type="button"
+                    class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
+                    :class="density === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                    @click="setDensity(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 border-t border-border pt-4">
+              <div>
+                <p class="text-[13px] font-medium text-foreground">Barre latérale</p>
+                <p class="text-xs text-muted-foreground">Réduite en mode icônes.</p>
+              </div>
+              <button type="button" class="btn btn-outline h-8 px-3 text-[13px]" @click="toggleSidebar">
+                {{ sidebarCollapsed ? 'Déployer' : 'Réduire' }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="compte" class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Compte</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">Identité, sécurité et catégories.</p>
+
+          <div class="mt-4 divide-y divide-border">
+            <NuxtLink to="/profile" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
+              <span class="flex items-center gap-2"><User class="h-4 w-4 text-muted-foreground" /> Profil et mot de passe</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" />
+            </NuxtLink>
+            <NuxtLink to="/categories" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
+              <span class="flex items-center gap-2"><Tag class="h-4 w-4 text-muted-foreground" /> Gérer les catégories</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" />
+            </NuxtLink>
+            <NuxtLink to="/profile" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
+              <span class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-muted-foreground" /> Authentification à deux facteurs</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" />
+            </NuxtLink>
+          </div>
+        </section>
+
+        <section id="import" class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Import CSV</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">Réglez le format de vos relevés bancaires.</p>
+          <button type="button" class="btn btn-outline mt-4 h-9" @click="csvImportModalOpen = true">
+            <FileUp class="h-4 w-4" />
+            Paramètres d'importation
+          </button>
+        </section>
+
+        <section id="raccourcis" class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Raccourcis</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">Pour aller plus vite au clavier.</p>
+          <dl class="mt-4 space-y-2 text-sm">
+            <div class="flex items-center justify-between">
+              <dt class="text-muted-foreground">Ouvrir la palette de commandes</dt>
+              <dd class="flex gap-1"><span class="kbd">⌘</span><span class="kbd">K</span></dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="text-muted-foreground">Nouvelle transaction</dt>
+              <dd><span class="kbd">N</span></dd>
+            </div>
+            <div class="flex items-center justify-between">
+              <dt class="text-muted-foreground">Rechercher</dt>
+              <dd><span class="kbd">/</span></dd>
+            </div>
+          </dl>
+        </section>
       </div>
     </div>
+
+    <CsvImportModal :is-open="csvImportModalOpen" @update:isOpen="csvImportModalOpen = $event" />
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import CsvImportModal from '~/components/CsvImportModal.vue';
+import { onMounted, ref } from 'vue'
+import { ChevronRight, FileUp, ShieldCheck, Tag, User } from 'lucide-vue-next'
 
-definePageMeta({
-  middleware: ['authenticated']
-});
+useHead({ title: 'AirGap | Paramètres' })
+definePageMeta({ middleware: ['authenticated'] })
 
-const csvImportModalOpen = ref(false);
+const csvImportModalOpen = ref(false)
+const theme = ref('system')
+const density = ref('comfortable')
+const sidebarCollapsed = ref(false)
 
-const openCsvImportModal = () => {
-  csvImportModalOpen.value = true;
-};
+const sections = [
+  { id: 'apparence', label: 'Apparence' },
+  { id: 'compte', label: 'Compte' },
+  { id: 'import', label: 'Import CSV' },
+  { id: 'raccourcis', label: 'Raccourcis' },
+]
 
-const setCsvImportModalOpen = (value) => {
-  csvImportModalOpen.value = value;
-};
+const themeOptions = [
+  { value: 'light', label: 'Clair' },
+  { value: 'dark', label: 'Sombre' },
+  { value: 'system', label: 'Système' },
+]
+
+const densityOptions = [
+  { value: 'comfortable', label: 'Confortable' },
+  { value: 'compact', label: 'Compacte' },
+]
+
+onMounted(() => {
+  const savedTheme = localStorage.getItem('theme')
+  theme.value = savedTheme === 'dark' ? 'dark' : savedTheme === 'light' ? 'light' : 'system'
+  density.value = document.documentElement.dataset.density === 'compact' ? 'compact' : 'comfortable'
+  sidebarCollapsed.value = document.documentElement.dataset.sidebar === 'collapsed'
+})
+
+function setTheme(value) {
+  theme.value = value
+  const html = document.documentElement
+  if (value === 'system') {
+    localStorage.removeItem('theme')
+    html.classList.toggle('dark', globalThis.matchMedia('(prefers-color-scheme: dark)').matches)
+  } else {
+    localStorage.setItem('theme', value)
+    html.classList.toggle('dark', value === 'dark')
+  }
+  window.dispatchEvent(new CustomEvent('airgap:theme'))
+}
+
+function setDensity(value) {
+  density.value = value
+  document.documentElement.dataset.density = value
+  localStorage.setItem('density', value)
+}
+
+function toggleSidebar() {
+  sidebarCollapsed.value = !sidebarCollapsed.value
+  document.documentElement.dataset.sidebar = sidebarCollapsed.value ? 'collapsed' : 'expanded'
+  localStorage.setItem('sidebar', sidebarCollapsed.value ? 'collapsed' : 'expanded')
+  window.dispatchEvent(new CustomEvent('airgap:sidebar'))
+}
 </script>

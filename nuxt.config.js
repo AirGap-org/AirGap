@@ -1,6 +1,6 @@
 export default defineNuxtConfig({
     compatibilityDate: "2026-03-05",
-    devtools: {enabled: process.env.NODE_ENV !== "production"},
+    devtools: {enabled: false},
     css: ["~/assets/css/styles.css"],
     modules: ["@nuxt/ui", "nuxt-auth-utils", "@nuxt/eslint", "shadcn-nuxt", "@vite-pwa/nuxt"],
 
@@ -63,7 +63,7 @@ export default defineNuxtConfig({
             script: [
                 {
                     tagPosition: 'head',
-                    innerHTML: "(function(){try{var h=document.documentElement;var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)h.classList.add('dark');var a=localStorage.getItem('accent');if(a)h.dataset.accent=a;}catch(e){}})();",
+                    innerHTML: "(function(){try{var h=document.documentElement;var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)h.classList.add('dark');var a=localStorage.getItem('accent');if(a)h.dataset.accent=a;var de=localStorage.getItem('density');if(de)h.dataset.density=de;var s=localStorage.getItem('sidebar');if(s==='collapsed')h.dataset.sidebar='collapsed';}catch(e){}})();",
                 },
             ],
              link: [

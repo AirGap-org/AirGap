@@ -1,262 +1,154 @@
 <template>
-  <div class="py-8">
-    <div class="w-full">
-      <h1 class="text-3xl font-bold mb-6 text-neutral-900 dark:text-neutral-50">Profil utilisateur</h1>
-      <Alert v-if="error" class="p-3 bg-red-100 border border-red-200 text-red-700 rounded-lg text-sm mb-4">
-        {{ error }}
-      </Alert>
-      <Alert v-if="success" class="p-3 bg-green-100 border border-green-200 text-primary-550 rounded-lg text-sm mb-4">
-        {{ success }}
-      </Alert>
+  <div>
+    <PageHeader title="Profil" description="Votre identité et la sécurité du compte." />
 
-      <form @submit.prevent="updateProfile">
-        <Card
-            class="mb-3 bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-100 dark:border-neutral-800 hover:shadow-md transition-shadow duration-300">
-          <CardHeader>
-            <CardTitle>Profil</CardTitle>
-            <CardDescription>Gérez votre identité sur la plateforme.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Field>
-              <FieldLabel class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                Nom
-                <Input
-                    id="name"
-                    v-model="profileForm.name"
-                    type="text"
-                    class="w-full mt-1 px-3 py-2 bg-white dark:bg-neutral-800 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-600"
-                />
-              </FieldLabel>
-            </Field>
+    <div v-if="error" role="alert" class="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+      {{ error }}
+    </div>
+    <div v-if="success" role="status" class="mb-4 rounded-lg border border-positive/30 bg-positive/5 px-4 py-3 text-sm text-positive">
+      {{ success }}
+    </div>
 
-          </CardContent>
-          <CardFooter>
-            <Button
-type="button"
-                    class="cursor-pointer border hover:text-neutral-600 text-neutral-700 dark:text-neutral-300 mr-2"
-                    @click="resetProfileForm">Annuler
-            </Button>
-            <Button
-type="submit" class="cursor-pointer border hover:text-primary-600 text-primary-550"
-                    :disabled="!isProfileValid || isLoading">
-              <span v-if="isLoading">Chargement...</span>
-              <span v-else>Enregistrer</span>
-            </Button>
-          </CardFooter>
-        </Card>
-      </form>
+    <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div class="space-y-4">
+        <section class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Identité</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">Le nom affiché dans l'application.</p>
+          <form class="mt-4 space-y-3" @submit.prevent="updateProfile">
+            <div>
+              <label for="profile-name" class="mb-1.5 block text-[13px] font-medium text-foreground">Nom</label>
+              <input id="profile-name" v-model="profileForm.name" type="text" class="input-base" autocomplete="name">
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="btn btn-ghost" @click="resetProfileForm">Annuler</button>
+              <button type="submit" class="btn btn-primary" :disabled="!isProfileValid || isLoading">
+                {{ isLoading ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+            </div>
+          </form>
+        </section>
 
-      <div v-if="authProvider === 'local'">
-        <form @submit.prevent="updateEmail">
-          <Card
-              class="mb-3 bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-100 dark:border-neutral-800 hover:shadow-md transition-shadow duration-300">
-            <CardHeader>
-              <CardTitle>Email</CardTitle>
-              <CardDescription>Mettez à jour l'adresse email de votre compte.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Field>
-                <FieldLabel class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                  Email
-                  <Input
-                      v-model="emailForm.email"
-                      type="email"
-                      class="w-full mt-1 px-3 py-2 bg-white dark:bg-neutral-800 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-600"
-                      placeholder="nom@domaine.com"
-                  />
-                </FieldLabel>
-              </Field>
-              <Field>
-                <FieldLabel class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                  Mot de passe actuel
-                  <Input
-                      v-model="emailForm.currentPassword"
-                      type="password"
-                      autocomplete="current-password"
-                      class="w-full mt-1 px-3 py-2 bg-white dark:bg-neutral-800 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-600"
-                      placeholder="Requis pour changer l'email"
-                  />
-                </FieldLabel>
-              </Field>
-            </CardContent>
-            <CardFooter>
-              <Button
-type="button"
-                      class="cursor-pointer border hover:text-neutral-600 text-neutral-700 dark:text-neutral-300 mr-2"
-                      @click="resetEmailForm">Annuler
-              </Button>
-              <Button
-type="submit" class="cursor-pointer border hover:text-primary-600 text-primary-550"
-                      :disabled="!isEmailValid || isLoading">
-                <span v-if="isLoading">Chargement...</span>
-                <span v-else>Enregistrer</span>
-              </Button>
-            </CardFooter>
-          </Card>
-        </form>
+        <section v-if="authProvider === 'local'" class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Email</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">L'adresse utilisée pour vous connecter.</p>
+          <form class="mt-4 space-y-3" @submit.prevent="updateEmail">
+            <div>
+              <label for="profile-email" class="mb-1.5 block text-[13px] font-medium text-foreground">Email</label>
+              <input id="profile-email" v-model="emailForm.email" type="email" class="input-base" autocomplete="email" placeholder="nom@domaine.com">
+            </div>
+            <div>
+              <label for="profile-email-password" class="mb-1.5 block text-[13px] font-medium text-foreground">Mot de passe actuel</label>
+              <input id="profile-email-password" v-model="emailForm.currentPassword" type="password" class="input-base" autocomplete="current-password" placeholder="Requis pour changer l'email">
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="btn btn-ghost" @click="resetEmailForm">Annuler</button>
+              <button type="submit" class="btn btn-primary" :disabled="!isEmailValid || isLoading">
+                {{ isLoading ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+            </div>
+          </form>
+        </section>
 
-        <form @submit.prevent="updatePassword">
-          <Card
-              class="mb-3 bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-100 dark:border-neutral-800 hover:shadow-md transition-shadow duration-300">
-            <CardHeader>
-              <CardTitle>Mot de passe</CardTitle>
-              <CardDescription>Mettez à jour votre mot de passe pour sécuriser votre compte.</CardDescription>
-            </CardHeader>
-
-            <CardContent>
-              <Field>
-                <FieldLabel class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                  Mot de passe actuel
-                  <Input
-                      v-model="passwordForm.currentPassword"
-                      type="password"
-                      class="w-full mt-1 px-3 py-2 bg-white dark:bg-neutral-800 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-600"
-                      placeholder="Requis pour changer le mot de passe"
-                  />
-                </FieldLabel>
-              </Field>
-              <Field>
-                <FieldLabel class="block text-sm font-medium  text-neutral-700 dark:text-neutral-300 mb-1">
-                  Nouveau mot de passe
-                  <Input
-                      v-model="passwordForm.newPassword"
-                      type="password"
-                      class="w-full mt-1 px-3 py-2 bg-white dark:bg-neutral-800 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-600"
-                      placeholder="Min. 8 caractères"
-                  />
-                </FieldLabel>
-              </Field>
-              <Field>
-                <FieldLabel class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                  Confirmer le mot de passe
-                  <Input
-                      v-model="passwordForm.confirmPassword"
-                      type="password"
-                      class="w-full mt-1 px-3 py-2 bg-white dark:bg-neutral-800 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-primary-600"
-                      :class="{'border-red-500': passwordForm.newPassword !== passwordForm.confirmPassword && passwordForm.confirmPassword}"
-                  />
-                </FieldLabel>
-              </Field>
-            </CardContent>
-            <CardFooter>
-              <Button
-type="button"
-                      class="cursor-pointer border hover:text-neutral-600 text-neutral-700 dark:text-neutral-300 mr-2"
-                      @click="resetPasswordForm">Annuler
-              </Button>
-              <Button
-type="submit" class="cursor-pointer border rounded hover:text-primary-600 text-primary-550"
-                      :disabled="!isPasswordValid || isLoading">
-                <span v-if="isLoading">Chargement...</span>
-                <span v-else>Enregistrer</span>
-              </Button>
-            </CardFooter>
-          </Card>
-        </form>
+        <section v-if="authProvider === 'local'" class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Mot de passe</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">8 caractères minimum.</p>
+          <form class="mt-4 space-y-3" @submit.prevent="updatePassword">
+            <div>
+              <label for="profile-current-password" class="mb-1.5 block text-[13px] font-medium text-foreground">Mot de passe actuel</label>
+              <input id="profile-current-password" v-model="passwordForm.currentPassword" type="password" class="input-base" autocomplete="current-password">
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label for="profile-new-password" class="mb-1.5 block text-[13px] font-medium text-foreground">Nouveau</label>
+                <input id="profile-new-password" v-model="passwordForm.newPassword" type="password" class="input-base" autocomplete="new-password" placeholder="Min. 8 caractères">
+              </div>
+              <div>
+                <label for="profile-confirm-password" class="mb-1.5 block text-[13px] font-medium text-foreground">Confirmer</label>
+                <input
+                    id="profile-confirm-password"
+                    v-model="passwordForm.confirmPassword"
+                    type="password"
+                    class="input-base"
+                    :class="passwordForm.confirmPassword && passwordForm.newPassword !== passwordForm.confirmPassword ? 'border-negative' : ''"
+                    autocomplete="new-password"
+                >
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="btn btn-ghost" @click="resetPasswordForm">Annuler</button>
+              <button type="submit" class="btn btn-primary" :disabled="!isPasswordValid || isLoading">
+                {{ isLoading ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+            </div>
+          </form>
+        </section>
       </div>
 
-      <TwoFactorSettings v-if="authProvider === 'local'" class="mb-3"/>
+      <div class="space-y-4">
+        <TwoFactorSettings v-if="authProvider === 'local'" />
 
-      <Card
-          class="bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-100 dark:border-neutral-800 hover:shadow-md transition-shadow duration-300">
-        <CardHeader>
-          <CardTitle>Gestion du compte</CardTitle>
-        </CardHeader>
-        <CardContent class="flex flex-col gap-4">
-          <Button
-              class="w-full md:hidden cursor-pointer border hover:text-neutral-600 text-neutral-700 dark:text-neutral-300"
-              :disabled="isLoading"
-              @click="logout"
+        <section class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Session</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">Déconnectez-vous de cet appareil.</p>
+          <button type="button" class="btn btn-outline mt-4" :disabled="isLoading" @click="logout">
+            <LogOut class="h-4 w-4" />
+            Se déconnecter
+          </button>
+        </section>
+
+        <section class="card border-destructive/30 p-5">
+          <h2 class="text-sm font-semibold text-negative">Zone sensible</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">La suppression du compte est définitive.</p>
+          <button
+              type="button"
+              class="btn mt-4 border border-destructive/30 bg-destructive/5 text-negative hover:bg-destructive/10"
+              @click="isDeleteDialogOpen = true"
           >
-            <span v-if="isLoading">Déconnexion...</span>
-            <span v-else>Se déconnecter</span>
-          </Button>
-
-          <Separator class="my-2 md:hidden dark:bg-primary-50 bg-neutral-900" />
-
-          <div class="flex flex-col gap-2">
-            <p class="text-sm font-medium text-red-600 dark:text-red-400">Zone dangereuse</p>
-            <AlertDialog v-model:open="isDeleteDialogOpen">
-              <AlertDialogTrigger as-child>
-                <Button class="w-full cursor-pointer bg-red-600 hover:bg-red-700 text-white border border-red-700" variant="destructive">
-                  Supprimer mon compte
-                </Button>
-              </AlertDialogTrigger>
-
-            <!-- Compte local : demande le mot de passe -->
-            <AlertDialogContent
-v-if="authProvider === 'local'"
-                                class="bg-white dark:bg-neutral-900/60 backdrop-blur-sm">
-              <AlertDialogHeader>
-                <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Pour confirmer, veuillez saisir votre mot de passe actuel.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-
-              <div class="my-4">
-                <Input
-                    v-model="passwordForDeletion"
-                    type="password"
-                    placeholder="Votre mot de passe actuel"
-                />
-              </div>
-
-              <AlertDialogFooter>
-                <AlertDialogCancel
-class="border cursor-pointer hover:text-neutral-600"
-                                   @click="passwordForDeletion = ''">
-                  Annuler
-                </AlertDialogCancel>
-                <Button
-                    variant="destructive"
-                    class="border cursor-pointer hover:text-primary-600 text-primary-550"
-                    :disabled="!passwordForDeletion || isLoading"
-                    @click="confirmDeleteAccount"
-                >
-                  <span v-if="isLoading">Suppression...</span>
-                  <span v-else>Confirmer la suppression</span>
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-
-            <!-- Compte OAuth : simple confirmation -->
-            <AlertDialogContent v-else class="bg-white dark:bg-neutral-900/60 backdrop-blur-sm">
-              <AlertDialogHeader>
-                <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Cette action est irréversible. Votre compte sera définitivement supprimé.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-
-              <AlertDialogFooter>
-                <AlertDialogCancel class="border cursor-pointer hover:text-neutral-600">
-                  Annuler
-                </AlertDialogCancel>
-                <Button
-                    variant="destructive"
-                    class="border cursor-pointer hover:text-primary-600 text-primary-550"
-                    :disabled="isLoading"
-                    @click="confirmDeleteAccount"
-                >
-                  <span v-if="isLoading">Suppression...</span>
-                  <span v-else>Oui, supprimer mon compte</span>
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-          </div>
-        </CardContent>
-      </Card>
+            <Trash2 class="h-4 w-4" />
+            Supprimer mon compte
+          </button>
+        </section>
+      </div>
     </div>
+
+    <AppModal
+        v-model="isDeleteDialogOpen"
+        title="Supprimer le compte"
+        description="Cette action est irréversible et supprime toutes vos données."
+    >
+      <div class="space-y-3">
+        <p v-if="authProvider === 'local'" class="text-sm text-muted-foreground">
+          Saisissez votre mot de passe actuel pour confirmer.
+        </p>
+        <input
+            v-if="authProvider === 'local'"
+            v-model="passwordForDeletion"
+            type="password"
+            class="input-base"
+            placeholder="Votre mot de passe actuel"
+            aria-label="Mot de passe pour confirmer la suppression"
+        >
+      </div>
+
+      <template #footer>
+        <button type="button" class="btn btn-ghost" @click="isDeleteDialogOpen = false; passwordForDeletion = ''">Annuler</button>
+        <button
+            type="button"
+            class="btn bg-destructive text-destructive-foreground"
+            :disabled="(authProvider === 'local' && !passwordForDeletion) || isLoading"
+            @click="confirmDeleteAccount"
+        >
+          {{ isLoading ? 'Suppression…' : 'Confirmer la suppression' }}
+        </button>
+      </template>
+    </AppModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import {z} from 'zod'
-import {Alert} from "~/components/ui/alert";
-import {AlertDialog, AlertDialogFooter, AlertDialogHeader} from "~/components/ui/alert-dialog";
-import TwoFactorSettings from "~/components/TwoFactorSettings.vue";
+import { z } from 'zod'
+import { LogOut, Trash2 } from 'lucide-vue-next'
+import TwoFactorSettings from '~/components/TwoFactorSettings.vue'
 
 const getErrorMessage = (err: unknown, fallback: string) => {
   if (typeof err === 'object' && err !== null && 'data' in err) {
@@ -266,36 +158,20 @@ const getErrorMessage = (err: unknown, fallback: string) => {
   return fallback
 }
 
-useHead({
-  title: 'AirGap | Profil',
-})
+useHead({ title: 'AirGap | Profil' })
+definePageMeta({ middleware: ['authenticated'] })
 
-definePageMeta({
-  middleware: ['authenticated'],
-})
-
-const {user, clear, fetch: refreshSession} = useUserSession()
+const { user, clear, fetch: refreshSession } = useUserSession()
 const isLoading = ref(false)
 const error = ref('')
 const success = ref('')
 const isDeleteDialogOpen = ref(false)
 const passwordForDeletion = ref('')
-const authProvider = ref("")
+const authProvider = ref('')
 
-const profileForm = ref({
-  name: '',
-})
-
-const emailForm = ref({
-  email: '',
-  currentPassword: ''
-})
-
-const passwordForm = ref({
-  currentPassword: '',
-  newPassword: '',
-  confirmPassword: '',
-})
+const profileForm = ref({ name: '' })
+const emailForm = ref({ email: '', currentPassword: '' })
+const passwordForm = ref({ currentPassword: '', newPassword: '', confirmPassword: '' })
 
 watchEffect(() => {
   if (user.value) {
@@ -306,13 +182,9 @@ watchEffect(() => {
 })
 
 const isPasswordValid = computed(() => {
-  const {currentPassword, newPassword, confirmPassword} = passwordForm.value
+  const { currentPassword, newPassword, confirmPassword } = passwordForm.value
   if (currentPassword || newPassword || confirmPassword) {
-    return (
-        !!currentPassword &&
-        newPassword.length >= 8 &&
-        newPassword === confirmPassword
-    )
+    return Boolean(currentPassword) && newPassword.length >= 8 && newPassword === confirmPassword
   }
   return false
 })
@@ -320,8 +192,7 @@ const isPasswordValid = computed(() => {
 const isProfileValid = computed(() => {
   const newName = profileForm.value.name?.trim()
   const currentName = user.value?.name || ''
-
-  return !!newName && newName !== currentName
+  return Boolean(newName) && newName !== currentName
 })
 
 const emailClientSchema = z.email()
@@ -329,53 +200,36 @@ const emailClientSchema = z.email()
 const isEmailValid = computed(() => {
   const newEmail = emailForm.value.email?.trim()
   const currentEmail = user.value?.email || ''
-
-  if (!newEmail || newEmail === currentEmail) {
-    return false
-  }
-
-  if (!emailForm.value.currentPassword) {
-    return false
-  }
-
+  if (!newEmail || newEmail === currentEmail) return false
+  if (!emailForm.value.currentPassword) return false
   return emailClientSchema.safeParse(newEmail).success
 })
 
-const resetProfileForm = () => {
+function resetProfileForm() {
   error.value = ''
   success.value = ''
-  profileForm.value.name = ''
-  if (user.value) profileForm.value.name = user.value.name || ''
+  profileForm.value.name = user.value?.name || ''
 }
 
-const resetPasswordForm = () => {
+function resetPasswordForm() {
   error.value = ''
   success.value = ''
-  passwordForm.value.currentPassword = ''
-  passwordForm.value.newPassword = ''
-  passwordForm.value.confirmPassword = ''
+  passwordForm.value = { currentPassword: '', newPassword: '', confirmPassword: '' }
 }
 
-const resetEmailForm = () => {
+function resetEmailForm() {
   error.value = ''
   success.value = ''
-  emailForm.value.email = user.value?.email || ''
-  emailForm.value.currentPassword = ''
+  emailForm.value = { email: user.value?.email || '', currentPassword: '' }
 }
 
 async function updateProfile() {
   error.value = ''
   success.value = ''
   isLoading.value = true
-
   try {
-    await $fetch('/api/user/profile', {
-      method: 'PATCH',
-      body: {name: profileForm.value.name}
-    })
-
+    await $fetch('/api/user/profile', { method: 'PATCH', body: { name: profileForm.value.name } })
     await refreshSession()
-
     success.value = 'Profil mis à jour avec succès !'
   } catch (err) {
     error.value = getErrorMessage(err, 'Erreur lors de la mise à jour.')
@@ -388,20 +242,13 @@ async function updateEmail() {
   error.value = ''
   success.value = ''
   isLoading.value = true
-
   try {
     await $fetch('/api/user/email', {
       method: 'PATCH',
-      body: {
-        email: emailForm.value.email,
-        currentPassword: emailForm.value.currentPassword
-      }
+      body: { email: emailForm.value.email, currentPassword: emailForm.value.currentPassword }
     })
-
     emailForm.value.currentPassword = ''
-
     await refreshSession()
-
     success.value = 'Email mis à jour avec succès !'
   } catch (err) {
     error.value = getErrorMessage(err, "Erreur lors de la mise à jour de l'email.")
@@ -411,7 +258,8 @@ async function updateEmail() {
 }
 
 async function updatePassword() {
-  if (passwordForm.value.currentPassword) {
+  if (!passwordForm.value.currentPassword) return
+  try {
     await $fetch('/api/user/password', {
       method: 'PATCH',
       body: {
@@ -421,9 +269,9 @@ async function updatePassword() {
       },
     })
     success.value = 'Mot de passe mis à jour avec succès !'
-    passwordForm.value.currentPassword = ''
-    passwordForm.value.newPassword = ''
-    passwordForm.value.confirmPassword = ''
+    passwordForm.value = { currentPassword: '', newPassword: '', confirmPassword: '' }
+  } catch (err) {
+    error.value = getErrorMessage(err, 'Erreur lors de la mise à jour du mot de passe.')
   }
 }
 
@@ -440,15 +288,11 @@ async function logout() {
 async function confirmDeleteAccount() {
   isLoading.value = true
   error.value = ''
-
   try {
     await $fetch('/api/user/account', {
       method: 'DELETE',
-      body: authProvider.value === 'local'
-          ? {password: passwordForDeletion.value}
-          : {}
+      body: authProvider.value === 'local' ? { password: passwordForDeletion.value } : {}
     })
-
     isDeleteDialogOpen.value = false
     await clear()
     await navigateTo('/login')

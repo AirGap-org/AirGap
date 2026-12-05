@@ -1,7 +1,7 @@
 <template>
   <div>
 
-      <div class="flex justify-center mb-10 w-full">
+      <div class="mb-6 flex w-full justify-center">
         <div
             class="z-20 flex w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-muted p-1 sm:w-auto">
           <Button
@@ -17,7 +17,7 @@ v-for="p in ['month', 'quarter', 'year']"
             {{ p === 'month' ? 'Mois' : p === 'quarter' ? 'Trimestre' : 'Année' }}
           </Button>
           <template v-for="type in activePeriodSelectors" :key="type.key">
-            <div class="hidden sm:block h-4 w-px bg-gray-300 dark:bg-neutral-600 mx-1"/>
+            <div class="mx-1 hidden h-4 w-px bg-border sm:block"/>
             <div class="relative mt-2 w-full sm:mt-0 sm:w-auto">
               <Button
 variant="ghost"
@@ -54,7 +54,7 @@ v-for="option in type.options"
       </div>
 
       <Card
-          class="mb-6 rounded-xl border border-border bg-card p-6 transition-colors">
+          class="mb-4 rounded-xl border border-border bg-card p-6 transition-colors">
         <CardHeader>
           <CardTitle class="text-foreground">Cashflow</CardTitle>
           <CardDescription class="mt-1 text-muted-foreground">Visualisation des mouvements

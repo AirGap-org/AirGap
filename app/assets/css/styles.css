@@ -1,9 +1,17 @@
 @import "tailwindcss";
 
-@theme {
-    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+@font-face {
+    font-family: "InterVariable";
+    src: url("/fonts/InterVariable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
 
-    /* Accent sobre — émeraude par défaut, surchargeable. */
+@theme {
+    --font-sans: "InterVariable", Inter, ui-sans-serif, system-ui, sans-serif;
+
+    /* Accent — émeraude par défaut, surchargeable. */
     --accent-50: #ecfdf5;
     --accent-100: #d1fae5;
     --accent-200: #a7f3d0;
@@ -29,7 +37,7 @@
     --color-primary-900: var(--accent-900);
     --color-primary-950: var(--accent-950);
 
-    /* Base neutre chaude « finance calme ». */
+    /* Base neutre chaude. */
     --color-background: #fafaf9;
     --color-foreground: #1c1917;
     --color-card: #ffffff;
@@ -56,6 +64,10 @@
     --color-info: #2563eb;
 
     --radius: 0.5rem;
+
+    /* Densité (surchargée par data-density). */
+    --row-py: 0.75rem;
+    --section-gap: 1.5rem;
 }
 
 html.dark {
@@ -76,6 +88,11 @@ html.dark {
     --color-ring: var(--accent-500);
     --color-positive: #34d399;
     --color-negative: #f87171;
+}
+
+html[data-density="compact"] {
+    --row-py: 0.5rem;
+    --section-gap: 1rem;
 }
 
 html[data-accent="blue"] {
@@ -137,10 +154,13 @@ html[data-accent="rose"] {
 @variant dark (&:where(.dark, .dark *));
 
 @layer base {
+    html {
+        font-feature-settings: "cv11", "ss01";
+    }
+
     body {
-        @apply bg-background text-foreground transition-colors duration-300;
-        font-family: 'Inter', sans-serif;
-        -webkit-font-smoothing: antialiased;
+        @apply bg-background text-foreground antialiased transition-colors duration-300;
+        font-family: var(--font-sans);
     }
 
     h1, h2, h3, h4 {
@@ -148,12 +168,17 @@ html[data-accent="rose"] {
     }
 
     .tabular-nums,
-    .currency {
+    .amount {
         font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum", "cv11", "ss01";
     }
 
     :focus-visible {
         @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+    }
+
+    ::selection {
+        background: color-mix(in oklab, var(--accent-500) 25%, transparent);
     }
 }
 
@@ -163,11 +188,15 @@ html[data-accent="rose"] {
     }
 
     .page-title {
-        @apply text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem];
+        @apply text-2xl font-semibold tracking-tight text-foreground;
     }
 
     .page-subtitle {
         @apply text-sm text-muted-foreground;
+    }
+
+    .section-title {
+        @apply text-sm font-medium text-foreground;
     }
 
     .stat-label {
@@ -183,7 +212,7 @@ html[data-accent="rose"] {
     }
 
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors;
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50;
     }
 
     .btn-primary {
@@ -192,5 +221,59 @@ html[data-accent="rose"] {
 
     .btn-outline {
         @apply border border-border bg-card hover:bg-accent;
+    }
+
+    .btn-ghost {
+        @apply text-muted-foreground hover:bg-accent hover:text-foreground;
+    }
+
+    .row {
+        @apply flex items-center gap-3 px-4 transition-colors hover:bg-muted/60;
+        padding-top: var(--row-py);
+        padding-bottom: var(--row-py);
+    }
+
+    .kbd {
+        @apply inline-flex min-w-5 items-center justify-center rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground;
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+    }
+
+    .nav-link-active {
+        @apply bg-accent font-medium text-foreground;
+    }
+
+    .input-base {
+        @apply flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring;
+    }
+
+    .badge {
+        @apply inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground;
+    }
+
+    .skeleton {
+        @apply animate-pulse rounded-md bg-muted;
+    }
+
+    .no-scrollbar {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

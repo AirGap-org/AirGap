@@ -1,162 +1,187 @@
 <template>
-  <div class="py-8">
-    <div class="w-full">
-      <div class="flex items-center justify-between mb-8 gap-4">
-        <div>
-          <h1 class="page-title">Budgets</h1>
-        </div>
+  <div>
+    <PageHeader title="Budgets" description="Des enveloppes claires, un rythme maîtrisé.">
+      <template #actions>
+        <button type="button" class="btn btn-primary h-9" @click="openCreate">
+          <Plus class="h-4 w-4" />
+          Nouveau budget
+        </button>
+      </template>
+    </PageHeader>
 
-        <div class="flex items-center space-x-3">
-          <Button
-              class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
-              @click="openAddBudgetModal()"
-          >
-            <svg
-xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24"
-                 stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            Nouveau budget
-          </Button>
-        </div>
+    <section class="card mb-4 grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div class="p-5">
+        <p class="stat-label">Total alloué</p>
+        <p class="stat-value mt-1">{{ formatCurrency(totals.amount) }}</p>
       </div>
-
-      <div class="card p-6 bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-750">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="text-xl font-medium text-neutral-900 dark:text-neutral-50">Mes Budgets</h2>
-        </div>
-
-        <div v-if="loading" class="flex justify-center my-8">
-          <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-600"/>
-        </div>
-
-        <div v-else-if="budgets.length === 0" class="text-center py-8">
-          <p class="text-neutral-600 dark:text-neutral-400">Aucun budget défini. Cliquez sur "Nouveau budget" pour
-            commencer.</p>
-        </div>
-
-        <div v-else class="space-y-6">
-           <BudgetCard
-               v-for="budget in sortedBudgets"
-               :key="budget.id"
-               :budget="budget"
-               :spent="getBudgetSpent(budget)"
-               :animate="animateBars"
-               @edit="editBudget"
-               @delete="confirmDeleteBudget"
-           />
-        </div>
+      <div class="p-5">
+        <p class="stat-label">Dépensé</p>
+        <p class="stat-value mt-1">{{ formatCurrency(totals.spent) }}</p>
       </div>
+      <div class="p-5">
+        <p class="stat-label">Reste</p>
+        <p class="stat-value mt-1" :class="totals.remaining < 0 ? 'text-negative' : 'text-positive'">
+          {{ formatCurrency(totals.remaining) }}
+        </p>
+      </div>
+    </section>
+
+    <div class="mb-4 flex items-center justify-between gap-3">
+      <div class="flex gap-1 rounded-lg border border-border bg-muted p-1">
+        <button
+            v-for="filter in periodFilters"
+            :key="filter.value"
+            type="button"
+            class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
+            :class="periodFilter === filter.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+            @click="periodFilter = filter.value"
+        >
+          {{ filter.label }}
+        </button>
+      </div>
+      <p class="text-sm text-muted-foreground">{{ visibleBudgets.length }} budget{{ visibleBudgets.length > 1 ? 's' : '' }}</p>
+    </div>
+
+    <div v-if="loading" class="grid gap-3 lg:grid-cols-2">
+      <div v-for="i in 4" :key="i" class="card h-40 animate-pulse" />
+    </div>
+
+    <EmptyState
+        v-else-if="!visibleBudgets.length"
+        :icon="PieChart"
+        title="Aucun budget"
+        description="Créez une enveloppe pour suivre une catégorie de dépenses."
+    >
+      <button type="button" class="btn btn-primary mt-1" @click="openCreate">
+        <Plus class="h-4 w-4" />
+        Créer un budget
+      </button>
+    </EmptyState>
+
+    <div v-else class="grid gap-3 lg:grid-cols-2">
+      <BudgetCard
+          v-for="budget in visibleBudgets"
+          :key="budget.id"
+          :budget="budget"
+          :spent="spentFor(budget)"
+          @edit="openEdit"
+          @delete="remove"
+      />
+    </div>
+
+    <div v-if="notice" class="fixed bottom-24 right-4 z-50 max-w-xs rounded-lg border border-border bg-popover px-4 py-3 text-sm text-foreground shadow-xl md:bottom-6">
+      {{ notice }}
     </div>
 
     <BudgetModal
-        v-model="showBudgetModal"
+        v-model="showModal"
         :budget="editingBudget"
-        @budget-added="onBudgetSaved"
-        @budget-updated="onBudgetSaved"
+        @budget-added="onSaved"
+        @budget-updated="onSaved"
     />
-
   </div>
 </template>
 
 <script setup>
-import {ref, computed, onMounted} from 'vue';
-import BudgetCard from '~/components/budgets/BudgetCard.vue';
-import {computeBudgetSpent} from '~/lib/budgetSpent';
+import { computed, onMounted, ref, watch } from 'vue'
+import { PieChart, Plus } from 'lucide-vue-next'
+import BudgetCard from '~/components/budgets/BudgetCard.vue'
+import { computeBudgetSpent } from '~/lib/budgetSpent'
 
-useHead({
-  title: 'AirGap | Budgets',
+useHead({ title: 'AirGap | Budgets' })
+definePageMeta({ middleware: ['authenticated'] })
+
+const dataVersion = useState('data-version', () => 0)
+const loading = ref(true)
+const budgets = ref([])
+const transactions = ref([])
+const showModal = ref(false)
+const editingBudget = ref(null)
+const notice = ref('')
+const periodFilter = ref('all')
+
+const periodFilters = [
+  { value: 'all', label: 'Tous' },
+  { value: 'monthly', label: 'Mensuels' },
+  { value: 'yearly', label: 'Annuels' },
+]
+
+const visibleBudgets = computed(() => {
+  const sorted = [...budgets.value].sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
+  if (periodFilter.value === 'all') return sorted
+  return sorted.filter((budget) => budgetPeriod(budget) === periodFilter.value)
 })
 
-definePageMeta({
-  middleware: ['authenticated']
-});
+const totals = computed(() => {
+  const amount = visibleBudgets.value.reduce((sum, budget) => sum + Number(budget.amount || 0), 0)
+  const spent = visibleBudgets.value.reduce((sum, budget) => sum + spentFor(budget), 0)
+  return { amount, spent, remaining: amount - spent }
+})
 
-const loading = ref(true);
-const budgets = ref([]);
-const transactions = ref([]);
-const showBudgetModal = ref(false);
-const editingBudget = ref(null);
-const animateBars = ref(false);
+onMounted(loadData)
+watch(dataVersion, loadData)
 
-// --- Computed ---
-const sortedBudgets = computed(() => {
-  return [...budgets.value].sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
-});
-
-// --- Chargement des données ---
-
-const loadInitialData = async () => {
-  loading.value = true;
-  animateBars.value = false;
-
+async function loadData() {
+  loading.value = true
   try {
-    const results = await Promise.allSettled([
+    const [budgetsResult, transactionsResult] = await Promise.allSettled([
       $fetch('/api/budgets'),
       $fetch('/api/transactions'),
-    ]);
-
-    const [budgetsResult, transResult] = results;
-
-    if (budgetsResult.status === 'fulfilled') {
-      budgets.value = budgetsResult.value.budgets || [];
-    } else {
-      console.error("Erreur chargement budgets:", budgetsResult.reason);
-      budgets.value = [];
-    }
-
-    if (transResult.status === 'fulfilled') {
-      transactions.value = transResult.value.transactions || [];
-    } else {
-      transactions.value = [];
-    }
-
-  } catch (err) {
-    console.error('Erreur critique chargement:', err);
+    ])
+    budgets.value = budgetsResult.status === 'fulfilled' ? (budgetsResult.value.budgets || []) : []
+    transactions.value = transactionsResult.status === 'fulfilled' ? (transactionsResult.value.transactions || []) : []
   } finally {
-    loading.value = false;
-
-    setTimeout(() => {
-      animateBars.value = true;
-    }, 50);
+    loading.value = false
   }
-};
-// --- Logique Métier ---
+}
 
-const getBudgetSpent = (budget) => computeBudgetSpent(budget, transactions.value);
+function spentFor(budget) {
+  return computeBudgetSpent(budget, transactions.value)
+}
 
-// --- Gestion du Modal ---
+function budgetPeriod(budget) {
+  const start = new Date(budget.startDate)
+  const end = new Date(budget.endDate)
+  const days = Math.ceil(Math.abs(end - start) / (1000 * 60 * 60 * 24))
+  return days > 32 ? 'yearly' : 'monthly'
+}
 
-const openAddBudgetModal = () => {
-  editingBudget.value = null;
-  showBudgetModal.value = true;
-};
+function openCreate() {
+  editingBudget.value = null
+  showModal.value = true
+}
 
-const editBudget = (budget) => {
-  editingBudget.value = budget;
-  showBudgetModal.value = true;
-};
+function openEdit(budget) {
+  editingBudget.value = budget
+  showModal.value = true
+}
 
-const onBudgetSaved = () => {
-  loadInitialData();
-};
+async function onSaved() {
+  showModal.value = false
+  await loadData()
+  notify('Budget enregistré.')
+}
 
-// --- Suppression ---
-
-const confirmDeleteBudget = async (budget) => {
-  if (!confirm(`Supprimer le budget "${budget.name}" ?`)) return;
-
+async function remove(budget) {
+  if (!confirm(`Supprimer le budget « ${budget.name} » ?`)) return
   try {
-    await $fetch(`/api/budgets/${budget.id}`, {method: 'DELETE'});
-    budgets.value = budgets.value.filter(b => b.id !== budget.id);
-  } catch (err) {
-    console.error('Erreur suppression:', err);
-    alert("Impossible de supprimer");
+    await $fetch(`/api/budgets/${budget.id}`, { method: 'DELETE' })
+    budgets.value = budgets.value.filter((item) => item.id !== budget.id)
+    notify('Budget supprimé.')
+  } catch {
+    notify('Impossible de supprimer ce budget.')
   }
-};
+}
 
-// Init
-onMounted(() => {
-  loadInitialData();
-});
+function notify(message) {
+  notice.value = message
+  setTimeout(() => {
+    if (notice.value === message) notice.value = ''
+  }, 4000)
+}
+
+const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: 'EUR'
+}).format(Number(value) || 0)
 </script>

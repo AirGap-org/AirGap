@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 const accents = [
   { id: 'emerald', label: 'Émeraude', color: '#059669' },
@@ -30,7 +30,16 @@ const current = ref('emerald')
 
 onMounted(() => {
   current.value = document.documentElement.dataset.accent || 'emerald'
+  window.addEventListener('airgap:accent', onAccentChange)
 })
+
+onUnmounted(() => {
+  window.removeEventListener('airgap:accent', onAccentChange)
+})
+
+function onAccentChange(event) {
+  current.value = event.detail
+}
 
 function select(id) {
   current.value = id
@@ -40,5 +49,6 @@ function select(id) {
   } catch {
     /* stockage indisponible */
   }
+  window.dispatchEvent(new CustomEvent('airgap:accent', { detail: id }))
 }
 </script>

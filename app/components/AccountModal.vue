@@ -1,96 +1,80 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center">
-    <div class="fixed inset-0 dark:bg-neutral-900/60 backdrop-blur-sm" @click="closeModal"/>
-    <Card class="w-full max-w-md mx-auto relative bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-500 dark:border-neutral-700">
-      <CardHeader>
-        <CardTitle>{{ isEditing ? 'Modifier le compte' : 'Nouveau compte' }}</CardTitle>
-        <CardDescription>
-          {{ isEditing ? 'Le solde initial ne peut plus être modifié.' : 'Le solde initial est définitif après création.' }}
-        </CardDescription>
-      </CardHeader>
+  <AppModal
+      :model-value="modelValue"
+      :title="isEditing ? 'Modifier le compte' : 'Nouveau compte'"
+      :description="isEditing ? 'Le solde initial ne peut plus être modifié.' : 'Le solde initial est définitif après création.'"
+      @update:model-value="$emit('update:modelValue', $event)"
+  >
+    <form id="account-form" class="space-y-4" @submit.prevent="submitForm">
+      <p v-if="errorMessage" role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        {{ errorMessage }}
+      </p>
 
-      <form class="space-y-4" @submit.prevent="submitForm">
-        <CardContent class="space-y-4">
-          <div v-if="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded text-sm">
-            {{ errorMessage }}
-          </div>
+      <div>
+        <label for="account-name" class="mb-1.5 block text-[13px] font-medium text-foreground">Nom du compte</label>
+        <input
+            id="account-name"
+            v-model="form.accountName"
+            type="text"
+            required
+            maxlength="255"
+            class="input-base"
+            placeholder="Ex. Compte courant, Livret A, PEA…"
+        >
+      </div>
 
-          <Field>
-            <FieldLabel for="accountName" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-              Nom du compte
-            </FieldLabel>
-            <Input
-                id="accountName"
-                v-model="form.accountName"
-                type="text"
-                required
-                maxlength="255"
-                placeholder="Ex: Compte courant, Livret A, PEA..."
-                class="w-full px-3 py-2"
-            />
-          </Field>
+      <div>
+        <label for="account-type" class="mb-1.5 block text-[13px] font-medium text-foreground">Type de compte</label>
+        <Select v-model="form.accountType">
+          <SelectTrigger id="account-type" class="w-full" aria-label="Type de compte">
+            <SelectValue placeholder="Sélectionnez un type" />
+          </SelectTrigger>
+          <SelectContent class="bg-popover">
+            <SelectItem v-for="type in ACCOUNT_TYPES" :key="type" :value="type" class="cursor-pointer">
+              {{ ACCOUNT_TYPE_LABELS[type] }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <input
+            v-if="form.accountType === 'autre'"
+            v-model="form.accountTypeLabel"
+            type="text"
+            maxlength="255"
+            required
+            class="input-base mt-2"
+            placeholder="Ex. Bourso, Caisse d'épargne…"
+            aria-label="Libellé du type de compte"
+        >
+      </div>
 
-          <Field>
-            <FieldLabel for="accountType" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-              Type de compte
-            </FieldLabel>
-            <Select v-model="form.accountType">
-              <SelectTrigger id="accountType" class="w-full">
-                <SelectValue placeholder="Sélectionnez un type"/>
-              </SelectTrigger>
-              <SelectContent class="bg-white dark:bg-neutral-900">
-                <SelectItem
-                    v-for="type in ACCOUNT_TYPES"
-                    :key="type"
-                    :value="type"
-                    class="cursor-pointer"
-                >
-                  {{ ACCOUNT_TYPE_LABELS[type] }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+      <div v-if="!isEditing">
+        <label for="opening-balance" class="mb-1.5 block text-[13px] font-medium text-foreground">Solde initial (optionnel)</label>
+        <div class="relative">
+          <input
+              id="opening-balance"
+              v-model.number="form.openingBalance"
+              type="number"
+              step="0.01"
+              class="input-base pr-9 tabular-nums"
+              placeholder="0,00"
+          >
+          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">€</span>
+        </div>
+      </div>
 
-            <Input
-                v-if="form.accountType === 'autre'"
-                v-model="form.accountTypeLabel"
-                type="text"
-                maxlength="255"
-                required
-                placeholder="Ex: Bourso, Caisse d'épargne..."
-                class="w-full px-3 py-2 mt-2"
-            />
-          </Field>
+      <p v-else class="text-sm text-muted-foreground">
+        Solde initial : <span class="font-medium tabular-nums text-foreground">{{ formatCurrency(account?.openingBalance ?? 0) }}</span>
+        (non modifiable)
+      </p>
+    </form>
 
-          <Field v-if="!isEditing">
-            <FieldLabel for="openingBalance" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-              Solde initial (optionnel)
-            </FieldLabel>
-            <Input
-                id="openingBalance"
-                v-model.number="form.openingBalance"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                class="w-full px-3 py-2"
-            />
-          </Field>
-
-          <p v-else class="text-sm text-neutral-500">
-            Solde initial : {{ formatCurrency(account?.openingBalance ?? 0) }} (non modifiable)
-          </p>
-        </CardContent>
-
-        <CardFooter class="gap-3">
-          <Button type="button" class="w-full cursor-pointer" variant="outline" @click="closeModal">
-            Annuler
-          </Button>
-          <Button type="submit" class="w-full cursor-pointer bg-primary-700 hover:bg-primary-500" :disabled="isLoading">
-            {{ isLoading ? 'En cours...' : (isEditing ? 'Enregistrer' : 'Créer le compte') }}
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
-  </div>
+    <template #footer>
+      <button type="button" class="btn btn-ghost" @click="closeModal">Annuler</button>
+      <button type="submit" form="account-form" class="btn btn-primary" :disabled="isLoading">
+        {{ isLoading ? 'Enregistrement…' : (isEditing ? 'Enregistrer' : 'Créer le compte') }}
+      </button>
+    </template>
+  </AppModal>
 </template>
 
 <script setup>
@@ -99,21 +83,14 @@ import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from '~~/shared/accountTypes'
 
 const props = defineProps({
   modelValue: Boolean,
-  account: {
-    type: Object,
-    default: null
-  }
+  account: { type: Object, default: null }
 })
 
-const emits = defineEmits(['update:modelValue', 'account-added', 'account-updated'])
+const emit = defineEmits(['update:modelValue', 'account-added', 'account-updated'])
 
 const isLoading = ref(false)
 const errorMessage = ref('')
 const isEditing = computed(() => Boolean(props.account?.id))
-const isOpen = computed({
-  get: () => props.modelValue,
-  set: (value) => emits('update:modelValue', value)
-})
 
 const form = ref({
   accountName: '',
@@ -122,34 +99,30 @@ const form = ref({
   openingBalance: 0
 })
 
-watch(
-    () => props.account,
-    (account) => {
-      if (account) {
-        form.value = {
-          accountName: account.accountName || '',
-          accountType: account.accountType || 'courant',
-          accountTypeLabel: account.accountTypeLabel || '',
-          openingBalance: Number(account.openingBalance ?? 0)
-        }
-      } else {
-        form.value = { accountName: '', accountType: 'courant', accountTypeLabel: '', openingBalance: 0 }
-      }
-      errorMessage.value = ''
-    },
-    { immediate: true }
-)
+watch(() => props.account, (account) => {
+  if (account) {
+    form.value = {
+      accountName: account.accountName || '',
+      accountType: account.accountType || 'courant',
+      accountTypeLabel: account.accountTypeLabel || '',
+      openingBalance: Number(account.openingBalance ?? 0)
+    }
+  } else {
+    form.value = { accountName: '', accountType: 'courant', accountTypeLabel: '', openingBalance: 0 }
+  }
+  errorMessage.value = ''
+}, { immediate: true })
 
 const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
   style: 'currency',
   currency: 'EUR'
 }).format(Number(value) || 0)
 
-const closeModal = () => {
-  isOpen.value = false
+function closeModal() {
+  emit('update:modelValue', false)
 }
 
-const submitForm = async () => {
+async function submitForm() {
   errorMessage.value = ''
 
   if (form.value.accountType === 'autre' && !form.value.accountTypeLabel.trim()) {
@@ -168,13 +141,13 @@ const submitForm = async () => {
 
     if (isEditing.value) {
       await $fetch(`/api/accounts/${props.account.id}`, { method: 'PATCH', body })
-      emits('account-updated')
+      emit('account-updated')
     } else {
       await $fetch('/api/accounts', {
         method: 'POST',
         body: { ...body, openingBalance: Number(form.value.openingBalance) || 0 }
       })
-      emits('account-added')
+      emit('account-added')
     }
 
     closeModal()

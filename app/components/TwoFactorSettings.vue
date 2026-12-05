@@ -1,112 +1,95 @@
 <template>
-  <Card class="mb-3 bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-100 dark:border-neutral-800 hover:shadow-md transition-shadow duration-300">
-    <CardHeader>
-      <CardTitle>Authentification à deux facteurs</CardTitle>
-      <CardDescription>
-        {{ twoFactorEnabled ? 'La 2FA est activée sur votre compte.' : 'Renforcez la sécurité de votre compte.' }}
-      </CardDescription>
-    </CardHeader>
+  <section class="card p-5">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-semibold text-foreground">Authentification à deux facteurs</h2>
+        <p class="mt-0.5 text-sm text-muted-foreground">
+          {{ twoFactorEnabled ? 'La 2FA est activée.' : 'Renforcez la sécurité de votre compte.' }}
+        </p>
+      </div>
+      <span class="badge shrink-0" :class="twoFactorEnabled ? 'border-positive/30 text-positive' : ''">
+        {{ twoFactorEnabled ? 'Activée' : 'Désactivée' }}
+      </span>
+    </div>
 
-    <CardContent class="space-y-6">
-      <div v-if="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+    <div class="mt-4 space-y-4">
+      <p v-if="errorMessage" role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
         {{ errorMessage }}
-      </div>
-      <div v-if="successMessage" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+      </p>
+      <p v-if="successMessage" role="status" class="rounded-lg border border-positive/30 bg-positive/5 px-3 py-2 text-sm text-positive">
         {{ successMessage }}
-      </div>
+      </p>
 
       <div v-if="step === 'setup'" class="space-y-4">
-        <p class="text-sm text-gray-500">Scannez ce QR code avec votre application (Google Authenticator, Authy...)</p>
+        <p class="text-sm text-muted-foreground">Scannez ce QR code avec votre application d'authentification.</p>
         <div class="flex justify-center">
-          <img :src="qrCode" alt="QR Code 2FA" class="w-48 h-48" >
+          <img :src="qrCode" alt="QR Code 2FA" class="h-44 w-44 rounded-lg border border-border bg-white p-2">
         </div>
-        <p class="text-sm text-center text-gray-500">
-          Ou entrez ce code manuellement :
-          <span class="font-mono font-bold text-xs block mt-1 break-all">{{ secret }}</span>
+        <p class="text-center text-sm text-muted-foreground">
+          Ou saisissez ce code manuellement :
+          <span class="mt-1 block break-all font-mono text-xs font-semibold text-foreground">{{ secret }}</span>
         </p>
         <div>
-          <Label for="code" class="block mb-1">Entrez le code pour confirmer</Label>
-          <Input
+          <label for="code" class="mb-1.5 block text-[13px] font-medium text-foreground">Code de confirmation</label>
+          <input
               id="code"
               v-model="code"
               type="text"
               inputmode="numeric"
               maxlength="6"
-              class="w-full px-3 py-2 dark:border-button-1 focus:outline-none focus:ring-2 focus:ring-button-3 transition-colors text-center text-xl tracking-widest"
-              placeholder="000000"
               autofocus
-          />
+              class="input-base text-center text-lg tracking-[0.35em]"
+              placeholder="000000"
+          >
         </div>
       </div>
 
       <div v-if="step === 'disable'" class="space-y-4">
-        <p class="text-sm text-gray-500">Entrez votre code 2FA pour désactiver la vérification en deux étapes.</p>
+        <p class="text-sm text-muted-foreground">Saisissez votre code 2FA pour désactiver la vérification.</p>
         <div>
-          <Label for="code-disable" class="block mb-1">Code de vérification</Label>
-          <Input
+          <label for="code-disable" class="mb-1.5 block text-[13px] font-medium text-foreground">Code de vérification</label>
+          <input
               id="code-disable"
               v-model="code"
               type="text"
               inputmode="numeric"
               maxlength="6"
-              class="w-full px-3 py-2 dark:border-button-1 focus:outline-none focus:ring-2 focus:ring-button-3 transition-colors text-center text-xl tracking-widest"
-              placeholder="000000"
               autofocus
-          />
+              class="input-base text-center text-lg tracking-[0.35em]"
+              placeholder="000000"
+          >
         </div>
       </div>
-    </CardContent>
+    </div>
 
-    <CardFooter class="flex flex-col gap-2">
-      <Separator class="mt-2 mb-4 dark:bg-primary-50 bg-neutral-900" />
-
+    <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
       <template v-if="!twoFactorEnabled && step === 'idle'">
-        <Button
-            class="w-full cursor-pointer text-primary-50 bg-primary-500 hover:bg-primary-600 transition-colors"
-            :disabled="loading"
-            @click="startSetup"
-        >
-          {{ loading ? 'Chargement...' : 'Activer la 2FA' }}
-        </Button>
+        <button type="button" class="btn btn-primary" :disabled="loading" @click="startSetup">
+          {{ loading ? 'Chargement…' : 'Activer la 2FA' }}
+        </button>
       </template>
 
       <template v-if="step === 'setup'">
-        <Button
-            class="w-full cursor-pointer text-primary-50 bg-primary-500 hover:bg-primary-600 transition-colors"
-            :disabled="loading"
-            @click="handleEnable"
-        >
-          {{ loading ? 'Vérification...' : 'Confirmer l\'activation' }}
-        </Button>
-        <Button variant="outline" class="w-full cursor-pointer" @click="step = 'idle'">
-          Annuler
-        </Button>
+        <button type="button" class="btn btn-ghost" @click="step = 'idle'">Annuler</button>
+        <button type="button" class="btn btn-primary" :disabled="loading" @click="handleEnable">
+          {{ loading ? 'Vérification…' : 'Confirmer l’activation' }}
+        </button>
       </template>
 
       <template v-if="twoFactorEnabled && step === 'idle'">
-        <Button
-            variant="outline"
-            class="w-full cursor-pointer border-red-400 text-red-500 hover:bg-red-50"
-            @click="step = 'disable'"
-        >
+        <button type="button" class="btn btn-outline text-negative hover:bg-destructive/10" @click="step = 'disable'">
           Désactiver la 2FA
-        </Button>
+        </button>
       </template>
 
       <template v-if="step === 'disable'">
-        <Button
-            class="w-full cursor-pointer border-red-400 bg-red-500 hover:bg-red-600 text-white transition-colors"
-            :disabled="loading"
-            @click="handleDisable"
-        >
-          {{ loading ? 'Vérification...' : 'Confirmer la désactivation' }}
-        </Button>
-        <Button variant="outline" class="w-full cursor-pointer" @click="step = 'idle'">
-          Annuler
-        </Button>
+        <button type="button" class="btn btn-ghost" @click="step = 'idle'">Annuler</button>
+        <button type="button" class="btn bg-destructive text-destructive-foreground" :disabled="loading" @click="handleDisable">
+          {{ loading ? 'Vérification…' : 'Confirmer la désactivation' }}
+        </button>
       </template>
-    </CardFooter>
-  </Card>
+    </div>
+  </section>
 </template>
 
 <script setup lang="ts">
