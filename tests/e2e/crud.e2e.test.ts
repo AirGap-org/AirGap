@@ -582,6 +582,48 @@ describe('E2E CRUD', () => {
         expect((await alice.json('/api/transactions?accountId=pas-un-uuid')).status).toBe(400)
     })
 
+    it('pagine les transactions de façon optionnelle', async () => {
+        const full = await alice.json<{
+            transactions: Array<{ id: string }>
+            count: number
+            total: number
+            hasMore: boolean
+            limit: number | null
+        }>('/api/transactions')
+        expect(full.status).toBe(200)
+        expect(full.body.limit).toBeNull()
+        expect(full.body.hasMore).toBe(false)
+        expect(full.body.total).toBe(full.body.transactions.length)
+        expect(full.body.transactions.length).toBeGreaterThan(1)
+
+        const firstPage = await alice.json<{
+            transactions: Array<{ id: string }>
+            count: number
+            total: number
+            hasMore: boolean
+            limit: number
+            offset: number
+        }>('/api/transactions?limit=1&offset=0')
+        expect(firstPage.status).toBe(200)
+        expect(firstPage.body.count).toBe(1)
+        expect(firstPage.body.transactions).toHaveLength(1)
+        expect(firstPage.body.total).toBe(full.body.total)
+        expect(firstPage.body.hasMore).toBe(true)
+
+        const secondPage = await alice.json<{ transactions: Array<{ id: string }> }>('/api/transactions?limit=1&offset=1')
+        expect(secondPage.status).toBe(200)
+        expect(secondPage.body.transactions).toHaveLength(1)
+        expect(secondPage.body.transactions[0]?.id).not.toBe(firstPage.body.transactions[0]?.id)
+
+        const lastPage = await alice.json<{ hasMore: boolean }>(`/api/transactions?limit=2&offset=${full.body.total - 1}`)
+        expect(lastPage.status).toBe(200)
+        expect(lastPage.body.hasMore).toBe(false)
+
+        expect((await alice.json('/api/transactions?limit=0')).status).toBe(400)
+        expect((await alice.json('/api/transactions?limit=501')).status).toBe(400)
+        expect((await alice.json('/api/transactions?offset=-1')).status).toBe(400)
+    })
+
     it('filtre le dashboard et le calendrier par compte', async () => {
         const current = new Date()
         const currentMonthDate = new Date(current.getFullYear(), current.getMonth(), 10).toISOString()

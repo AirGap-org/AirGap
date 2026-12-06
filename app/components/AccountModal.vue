@@ -63,7 +63,7 @@
       </div>
 
       <p v-else class="text-sm text-muted-foreground">
-        Solde initial : <span class="font-medium tabular-nums text-foreground">{{ formatCurrency(account?.openingBalance ?? 0) }}</span>
+        Solde initial : <Amount :value="account?.openingBalance ?? 0" class="font-medium text-foreground" />
         (non modifiable)
       </p>
     </form>
@@ -79,6 +79,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import Amount from '~/components/Amount.vue'
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from '~~/shared/accountTypes'
 
 const props = defineProps({
@@ -112,11 +113,6 @@ watch(() => props.account, (account) => {
   }
   errorMessage.value = ''
 }, { immediate: true })
-
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR'
-}).format(Number(value) || 0)
 
 function closeModal() {
   emit('update:modelValue', false)

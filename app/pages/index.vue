@@ -5,19 +5,7 @@
         description="Votre situation financière, sans bruit."
     >
       <template #actions>
-        <div class="flex gap-1 rounded-lg border border-border bg-muted p-1" role="group" aria-label="Période d’analyse">
-          <button
-              v-for="option in periodOptions"
-              :key="option.value"
-              type="button"
-              class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
-              :class="period === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-              :aria-pressed="period === option.value"
-              @click="period = option.value"
-          >
-            {{ option.label }}
-          </button>
-        </div>
+        <SegmentedControl v-model="period" :options="periodOptions" aria-label="Période d’analyse" />
       </template>
     </PageHeader>
 
@@ -25,9 +13,7 @@
       <section class="card p-6 lg:col-span-2">
         <p class="stat-label">{{ netWorthLabel }}</p>
         <div v-if="loading" class="mt-2 h-10 w-48 animate-pulse rounded-md bg-muted" />
-        <p v-else class="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-foreground">
-          {{ formatCurrency(balance) }}
-        </p>
+        <Amount v-else :value="balance" class="mt-1 block text-4xl font-semibold tracking-tight text-foreground" />
 
         <div v-if="!loading && balanceChange !== null" class="mt-2 flex items-center gap-2 text-[13px] text-muted-foreground">
           <span class="delta" :class="balanceChange >= 0 ? 'text-positive' : 'text-negative'">
@@ -49,7 +35,7 @@
               <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="accountId === account.id ? 'bg-primary' : 'bg-border'" />
               <span class="truncate text-sm">{{ account.name }}</span>
             </span>
-            <span class="shrink-0 text-sm font-medium tabular-nums">{{ formatCurrency(account.currentBalance) }}</span>
+            <Amount :value="account.currentBalance" class="shrink-0 text-sm font-medium" />
           </button>
         </div>
       </section>
@@ -57,7 +43,7 @@
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <section class="card p-5">
           <p class="stat-label">Revenus {{ periodLabel }}</p>
-          <p class="stat-value mt-1">{{ formatCurrency(periodIncome) }}</p>
+          <Amount :value="periodIncome" class="stat-value mt-1 block" />
           <p v-if="incomeChange !== null" class="mt-1 text-[13px] text-muted-foreground">
             <span class="delta" :class="incomeChange >= 0 ? 'text-positive' : 'text-negative'">{{ formatPercent(incomeChange) }}</span>
             <span class="ml-1">{{ previousPeriodLabel }}</span>
@@ -66,7 +52,7 @@
 
         <section class="card p-5">
           <p class="stat-label">Dépenses {{ periodLabel }}</p>
-          <p class="stat-value mt-1 text-negative">{{ formatCurrency(periodExpense) }}</p>
+          <Amount :value="periodExpense" tone="negative" class="stat-value mt-1 block" />
           <p v-if="expenseChange !== null" class="mt-1 text-[13px] text-muted-foreground">
             <span class="delta" :class="expenseChange <= 0 ? 'text-positive' : 'text-negative'">{{ formatPercent(expenseChange) }}</span>
             <span class="ml-1">{{ previousPeriodLabel }}</span>
@@ -89,9 +75,12 @@
                 {{ transaction.categoryName || 'Sans catégorie' }} · {{ formatDate(transaction.date) }}
               </p>
             </div>
-            <span class="shrink-0 text-sm font-medium tabular-nums" :class="transaction.typeTransaction === 'revenu' ? 'text-positive' : 'text-negative'">
-              {{ transaction.typeTransaction === 'revenu' ? '+' : '-' }} {{ formatCurrency(transaction.amount) }}
-            </span>
+            <Amount
+                :value="transaction.typeTransaction === 'revenu' ? transaction.amount : -transaction.amount"
+                signed
+                tone="auto"
+                class="shrink-0 text-sm font-medium"
+            />
           </li>
         </ul>
         <EmptyState v-else :icon="ReceiptText" title="Aucune transaction" description="Vos mouvements récents apparaîtront ici." />
@@ -106,8 +95,10 @@
           <li v-for="budget in budgetSnapshot" :key="budget.id" class="px-5" :style="{ paddingTop: 'var(--row-py)', paddingBottom: 'var(--row-py)' }">
             <div class="flex items-center justify-between gap-3">
               <p class="truncate text-sm font-medium text-foreground">{{ budget.name }}</p>
-              <p class="shrink-0 text-sm tabular-nums" :class="budget.over ? 'text-negative' : 'text-muted-foreground'">
-                {{ formatCurrency(budget.spent) }} / {{ formatCurrency(budget.amount) }}
+              <p class="shrink-0 text-sm">
+                <Amount :value="budget.spent" :class="budget.over ? 'text-negative' : 'text-muted-foreground'" />
+                /
+                <Amount :value="budget.amount" :class="budget.over ? 'text-negative' : 'text-muted-foreground'" />
               </p>
             </div>
             <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -123,14 +114,28 @@
       </section>
     </div>
 
-    <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" :period="period" />
+    <ClientOnly>
+      <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" :period="period" />
+      <template #fallback>
+        <div class="mt-8 space-y-4">
+          <div class="card h-96 animate-pulse" />
+          <div class="grid gap-4 lg:grid-cols-2">
+            <div class="card h-72 animate-pulse" />
+            <div class="card h-72 animate-pulse" />
+          </div>
+        </div>
+      </template>
+    </ClientOnly>
   </div>
 </template>
 
 <script setup>
 import { computed, watch } from 'vue'
 import { PieChart, ReceiptText } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import SegmentedControl from '~/components/SegmentedControl.vue'
 import { computeBudgetSpent } from '~/lib/budgetSpent'
+import { formatPercent } from '~/lib/format'
 
 useHead({ title: 'AirGap | Vue d\'ensemble' })
 definePageMeta({ middleware: ['authenticated'] })
@@ -250,11 +255,5 @@ const budgetSnapshot = computed(() => {
       })
 })
 
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0)
-const formatPercent = (value) => {
-  if (value === null) return '-'
-  const formatted = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(value)
-  return `${value > 0 ? '+' : ''}${formatted}%`
-}
 const formatDate = (value) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(new Date(value))
 </script>

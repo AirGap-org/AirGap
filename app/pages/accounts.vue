@@ -3,7 +3,7 @@
     <PageHeader title="Comptes" description="Tous vos soldes au même endroit.">
       <template #actions>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
-          <Plus class="h-4 w-4" />
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Ajouter un compte
         </button>
       </template>
@@ -12,7 +12,7 @@
     <section class="card mb-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="stat-label">Patrimoine total</p>
-        <p class="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-foreground">{{ formatCurrency(totalBalance) }}</p>
+        <Amount :value="totalBalance" class="mt-1 block text-3xl font-semibold tracking-tight text-foreground" />
       </div>
       <p class="text-sm text-muted-foreground">
         {{ activeAccounts.length }} compte{{ activeAccounts.length > 1 ? 's' : '' }} actif{{ activeAccounts.length > 1 ? 's' : '' }}
@@ -30,7 +30,7 @@
         description="Créez votre premier compte pour commencer à suivre vos finances."
     >
       <button type="button" class="btn btn-primary mt-1" @click="openCreate">
-        <Plus class="h-4 w-4" />
+        <Plus class="h-4 w-4" aria-hidden="true" />
         Créer un compte
       </button>
     </EmptyState>
@@ -48,12 +48,14 @@
               <p class="truncate text-xs text-muted-foreground">{{ getAccountTypeLabel(account.accountType, account.accountTypeLabel) }}</p>
             </div>
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <Wallet class="h-4 w-4" />
+              <Wallet class="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
 
-          <p class="mt-4 text-2xl font-semibold tabular-nums text-foreground">{{ formatCurrency(account.currentBalance) }}</p>
-          <p class="mt-0.5 text-xs text-muted-foreground">Solde initial {{ formatCurrency(account.openingBalance) }}</p>
+          <Amount :value="account.currentBalance" class="mt-4 block text-2xl font-semibold text-foreground" />
+          <p class="mt-0.5 text-xs text-muted-foreground">
+            Solde initial <Amount :value="account.openingBalance" />
+          </p>
 
           <div class="mt-4 flex flex-wrap gap-1.5">
             <button type="button" class="btn btn-outline h-8 px-2 text-[13px]" @click="openEdit(account)">Modifier</button>
@@ -74,9 +76,9 @@
                 <p class="truncate text-sm font-medium text-foreground">{{ account.accountName }}</p>
                 <p class="truncate text-xs text-muted-foreground">{{ getAccountTypeLabel(account.accountType, account.accountTypeLabel) }}</p>
               </div>
-              <span class="badge shrink-0">Archivé</span>
+              <Badge class="shrink-0">Archivé</Badge>
             </div>
-            <p class="mt-3 text-xl font-semibold tabular-nums text-foreground">{{ formatCurrency(account.currentBalance) }}</p>
+            <Amount :value="account.currentBalance" class="mt-3 block text-xl font-semibold text-foreground" />
             <div class="mt-3 flex gap-1.5">
               <button type="button" class="btn btn-outline h-8 px-2 text-[13px]" @click="toggleArchive(account)">Désarchiver</button>
               <button type="button" class="btn btn-ghost h-8 px-2 text-[13px] text-negative hover:bg-destructive/10" @click="remove(account)">Supprimer</button>
@@ -96,8 +98,10 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { Plus, Wallet } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import Badge from '~/components/Badge.vue'
 import { getAccountTypeLabel } from '~~/shared/accountTypes'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'
@@ -105,19 +109,15 @@ import { useConfirm } from '~/composables/useConfirm'
 useHead({ title: 'AirGap | Comptes' })
 definePageMeta({ middleware: ['authenticated'] })
 
-const dataVersion = useState('data-version', () => 0)
 const { show } = useToast()
 const { confirm } = useConfirm()
 const showModal = ref(false)
 const selectedAccount = ref(null)
 
-const { data, pending, refresh } = await useFetch('/api/accounts', { key: 'accounts-page' })
-const accounts = computed(() => data.value?.accounts ?? [])
+const { accounts, pending, refresh } = await useAccounts()
 const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
 const archivedAccounts = computed(() => accounts.value.filter((account) => account.isArchived))
 const totalBalance = computed(() => activeAccounts.value.reduce((sum, account) => sum + Number(account.currentBalance || 0), 0))
-
-watch(dataVersion, () => refresh())
 
 function openCreate() {
   selectedAccount.value = null
@@ -168,9 +168,4 @@ async function remove(account) {
 function notify(message, tone = 'default') {
   show(message, { tone })
 }
-
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR'
-}).format(Number(value) || 0)
 </script>

@@ -91,7 +91,7 @@
           <h2 class="text-sm font-semibold text-foreground">Session</h2>
           <p class="mt-0.5 text-sm text-muted-foreground">Déconnectez-vous de cet appareil.</p>
           <button type="button" class="btn btn-outline mt-4" :disabled="isLoading" @click="logout">
-            <LogOut class="h-4 w-4" />
+            <LogOut class="h-4 w-4" aria-hidden="true" />
             Se déconnecter
           </button>
         </section>
@@ -104,7 +104,7 @@
               class="btn mt-4 border border-destructive/30 bg-destructive/5 text-negative hover:bg-destructive/10"
               @click="isDeleteDialogOpen = true"
           >
-            <Trash2 class="h-4 w-4" />
+            <Trash2 class="h-4 w-4" aria-hidden="true" />
             Supprimer mon compte
           </button>
         </section>

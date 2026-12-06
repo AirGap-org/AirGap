@@ -36,6 +36,7 @@
 
 <script setup>
 import { Tags } from 'lucide-vue-next'
+import { formatCurrency as formatCurrencyFull } from '~/lib/format'
 
 defineProps({
   data: { type: Array, default: () => [] },
@@ -43,9 +44,5 @@ defineProps({
   monthLabel: { type: String, default: '' },
 })
 
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-}).format(Number(value) || 0)
+const formatCurrency = (value) => formatCurrencyFull(value, { maximumFractionDigits: 0 })
 </script>

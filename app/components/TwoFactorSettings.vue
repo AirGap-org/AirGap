@@ -7,9 +7,9 @@
           {{ twoFactorEnabled ? 'La 2FA est activée.' : 'Renforcez la sécurité de votre compte.' }}
         </p>
       </div>
-      <span class="badge shrink-0" :class="twoFactorEnabled ? 'border-positive/30 text-positive' : ''">
+      <Badge class="shrink-0" :tone="twoFactorEnabled ? 'positive' : 'neutral'">
         {{ twoFactorEnabled ? 'Activée' : 'Désactivée' }}
-      </span>
+      </Badge>
     </div>
 
     <div class="mt-4 space-y-4">
@@ -93,6 +93,8 @@
 </template>
 
 <script setup lang="ts">
+import Badge from '~/components/Badge.vue'
+
 const { user, fetch: refreshSession } = useUserSession()
 
 const step = ref<'idle' | 'setup' | 'disable'>('idle')

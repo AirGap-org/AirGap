@@ -5,12 +5,9 @@
         <h3 class="text-sm font-semibold text-foreground">Cashflow</h3>
         <p class="mt-0.5 text-xs text-muted-foreground">Des revenus vers les dépenses.</p>
       </div>
-      <span
-          class="badge"
-          :class="savings >= 0 ? 'border-positive/30 text-positive' : 'border-negative/30 text-negative'"
-      >
+      <Badge :tone="savings >= 0 ? 'positive' : 'negative'">
         Taux d'épargne {{ formatRate(savingsRate) }}
-      </span>
+      </Badge>
     </div>
 
     <div class="mt-2 flex h-5 items-center gap-2 truncate text-xs text-muted-foreground">
@@ -192,12 +189,12 @@
 
       <div v-if="savings > 0" class="flex items-center justify-between text-[13px]">
         <span class="text-muted-foreground">Épargne</span>
-        <span class="font-medium tabular-nums" :style="{ color: 'var(--accent-500)' }">+ {{ formatCurrency(savings) }}</span>
+        <span class="font-medium tabular-nums" :style="{ color: 'var(--color-primary-600)' }">+ {{ formatCurrency(savings) }}</span>
       </div>
     </div>
 
     <div v-else class="mt-4 flex flex-col items-center justify-center gap-2 py-10 text-center">
-      <ArrowRightLeft class="h-6 w-6 text-muted-foreground" />
+      <ArrowRightLeft class="h-6 w-6 text-muted-foreground" aria-hidden="true" />
       <p class="text-sm font-medium text-foreground">Aucun flux</p>
       <p class="text-sm text-muted-foreground">Ajoutez des revenus et des dépenses pour voir le cashflow.</p>
     </div>
@@ -207,6 +204,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { ArrowRightLeft } from 'lucide-vue-next'
+import Badge from '~/components/Badge.vue'
+import { formatCurrency as formatCurrencyFull, formatRate } from '~/lib/format'
 
 const props = defineProps({
   sources: { type: Array, default: () => [] },
@@ -362,11 +361,5 @@ function truncate(name) {
   return name.length > 20 ? `${name.slice(0, 19)}…` : name
 }
 
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-}).format(Number(value) || 0)
-
-const formatRate = (value) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value)} %`
+const formatCurrency = (value) => formatCurrencyFull(value, { maximumFractionDigits: 0 })
 </script>

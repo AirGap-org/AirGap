@@ -27,7 +27,7 @@ const forwardedProps = useForwardProps(delegatedProps);
     "
   >
     <slot>
-      <ChevronUp class="h-4 w-4" />
+      <ChevronUp class="h-4 w-4" aria-hidden="true" />
     </slot>
   </SelectScrollUpButton>
 </template>

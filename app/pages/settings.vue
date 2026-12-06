@@ -84,16 +84,16 @@
 
           <div class="mt-4 divide-y divide-border">
             <NuxtLink to="/profile" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
-              <span class="flex items-center gap-2"><User class="h-4 w-4 text-muted-foreground" /> Profil et mot de passe</span>
-              <ChevronRight class="h-4 w-4 text-muted-foreground" />
+              <span class="flex items-center gap-2"><User class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Profil et mot de passe</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </NuxtLink>
             <NuxtLink to="/categories" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
-              <span class="flex items-center gap-2"><Tag class="h-4 w-4 text-muted-foreground" /> Gérer les catégories</span>
-              <ChevronRight class="h-4 w-4 text-muted-foreground" />
+              <span class="flex items-center gap-2"><Tag class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Gérer les catégories</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </NuxtLink>
             <NuxtLink to="/profile" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
-              <span class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-muted-foreground" /> Authentification à deux facteurs</span>
-              <ChevronRight class="h-4 w-4 text-muted-foreground" />
+              <span class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Authentification à deux facteurs</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </NuxtLink>
           </div>
         </section>
@@ -102,7 +102,7 @@
           <h2 class="text-sm font-semibold text-foreground">Import CSV</h2>
           <p class="mt-0.5 text-sm text-muted-foreground">Réglez le format de vos relevés bancaires.</p>
           <button type="button" class="btn btn-outline mt-4 h-9" @click="csvImportModalOpen = true">
-            <FileUp class="h-4 w-4" />
+            <FileUp class="h-4 w-4" aria-hidden="true" />
             Paramètres d'importation
           </button>
         </section>

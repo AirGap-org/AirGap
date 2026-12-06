@@ -57,6 +57,15 @@ export default defineNuxtConfig({
 
     app: {
         head: {
+            htmlAttrs: {
+                lang: "fr",
+            },
+            meta: [
+                {
+                    name: "description",
+                    content: "AirGap — gérez vos finances personnelles en local, chiffrées et sans bruit.",
+                },
+            ],
             bodyAttrs: {
                 class: "font-sans",
             },

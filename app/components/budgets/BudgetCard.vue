@@ -14,7 +14,7 @@
             aria-label="Modifier le budget"
             @click="$emit('edit', budget)"
         >
-          <SquarePen class="h-4 w-4" />
+          <SquarePen class="h-4 w-4" aria-hidden="true" />
         </button>
         <button
             type="button"
@@ -22,17 +22,17 @@
             aria-label="Supprimer le budget"
             @click="$emit('delete', budget)"
         >
-          <Trash2 class="h-4 w-4" />
+          <Trash2 class="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>
 
     <div class="mt-4 flex items-end justify-between gap-3">
-      <p class="text-xl font-semibold tabular-nums text-foreground">
-        {{ formatCurrency(spent) }}
-        <span class="text-sm font-normal text-muted-foreground">/ {{ formatCurrency(budget.amount) }}</span>
+      <p class="text-xl font-semibold text-foreground">
+        <Amount :value="spent" />
+        <span class="text-sm font-normal text-muted-foreground">/ <Amount :value="budget.amount" /></span>
       </p>
-      <span class="badge shrink-0" :class="statusClass">{{ statusLabel }}</span>
+      <Badge class="shrink-0" :tone="statusTone">{{ statusLabel }}</Badge>
     </div>
 
     <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -42,7 +42,7 @@
     <div class="mt-2 flex items-center justify-between text-xs text-muted-foreground">
       <span>{{ formatDateRange(budget.startDate, budget.endDate) }}</span>
       <span :class="over ? 'text-negative' : 'text-muted-foreground'">
-        {{ over ? 'Dépassé de' : 'Reste' }} {{ formatCurrency(Math.abs(remaining)) }}
+        {{ over ? 'Dépassé de' : 'Reste' }} <Amount :value="Math.abs(remaining)" />
       </span>
     </div>
   </article>
@@ -51,6 +51,8 @@
 <script setup>
 import { computed } from 'vue'
 import { SquarePen, Trash2 } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import Badge from '~/components/Badge.vue'
 
 const props = defineProps({
   budget: { type: Object, required: true },
@@ -90,10 +92,10 @@ const statusLabel = computed(() => ({
   ahead: 'En avance',
 }[status.value]))
 
-const statusClass = computed(() => ({
-  over: 'border-negative/30 text-negative',
-  'on-track': 'border-positive/30 text-positive',
-  ahead: 'border-warning/30 text-warning',
+const statusTone = computed(() => ({
+  over: 'negative',
+  'on-track': 'positive',
+  ahead: 'warning',
 }[status.value]))
 
 const barClass = computed(() => ({
@@ -101,11 +103,6 @@ const barClass = computed(() => ({
   'on-track': 'bg-primary',
   ahead: 'bg-warning',
 }[status.value]))
-
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR'
-}).format(Number(value) || 0)
 
 const formatDateRange = (startDate, endDate) => {
   const formatter = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' })

@@ -1,8 +1,8 @@
 <template>
-  <div class="mb-4 space-y-3">
-    <div class="flex flex-wrap items-center gap-2">
+  <div class="contents md:block md:mb-4">
+    <div class="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-2 bg-background/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
       <div class="relative min-w-[200px] flex-1">
-        <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <input
             :value="search"
             type="search"
@@ -13,19 +13,13 @@
         >
       </div>
 
-      <div class="flex shrink-0 gap-1 rounded-lg border border-border bg-muted p-1" role="group" aria-label="Type de transaction">
-        <button
-            v-for="filter in typeFilters"
-            :key="filter.value"
-            type="button"
-            class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
-            :class="filters.type === filter.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-            :aria-pressed="filters.type === filter.value"
-            @click="update({ type: filter.value })"
-        >
-          {{ filter.label }}
-        </button>
-      </div>
+      <SegmentedControl
+          class="shrink-0"
+          :model-value="filters.type"
+          :options="typeFilters"
+          aria-label="Type de transaction"
+          @update:model-value="update({ type: $event })"
+      />
 
       <button
           type="button"
@@ -35,9 +29,9 @@
           aria-controls="transaction-advanced-filters"
           @click="advancedOpen = !advancedOpen"
       >
-        <SlidersHorizontal class="h-4 w-4" />
+        <SlidersHorizontal class="h-4 w-4" aria-hidden="true" />
         Filtres
-        <span v-if="activeCount" class="badge border-primary/30 bg-primary/10 text-primary-700">{{ activeCount }}</span>
+        <Badge v-if="activeCount" tone="primary">{{ activeCount }}</Badge>
       </button>
 
       <span class="shrink-0 text-[13px] tabular-nums text-muted-foreground" aria-live="polite">
@@ -45,6 +39,7 @@
       </span>
     </div>
 
+    <div class="space-y-3 pb-4 md:mt-3 md:pb-0">
     <div
         v-if="advancedOpen"
         id="transaction-advanced-filters"
@@ -52,19 +47,12 @@
     >
       <div class="sm:col-span-2">
         <span class="mb-1.5 block text-[13px] font-medium text-foreground">Période</span>
-        <div class="flex flex-wrap gap-1 rounded-lg border border-border bg-muted p-1" role="group" aria-label="Période">
-          <button
-              v-for="option in periodOptions"
-              :key="option.value"
-              type="button"
-              class="cursor-pointer rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors"
-              :class="filters.period === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-              :aria-pressed="filters.period === option.value"
-              @click="setPeriod(option.value)"
-          >
-            {{ option.label }}
-          </button>
-        </div>
+        <SegmentedControl
+            :model-value="filters.period"
+            :options="periodOptions"
+            aria-label="Période"
+            @update:model-value="setPeriod"
+        />
       </div>
 
       <div class="grid grid-cols-2 gap-3 sm:col-span-2">
@@ -125,7 +113,7 @@
           <PopoverTrigger as-child>
             <button type="button" class="input-base justify-between text-left" aria-label="Filtrer par catégories">
               <span class="truncate">{{ categoryLabel }}</span>
-              <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground" />
+              <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>
           </PopoverTrigger>
           <PopoverContent class="w-64 bg-popover p-2" align="start">
@@ -165,7 +153,7 @@
 
       <div class="flex items-end">
         <button type="button" class="btn btn-ghost h-9 w-full" @click="clearAll">
-          <RotateCcw class="h-4 w-4" />
+          <RotateCcw class="h-4 w-4" aria-hidden="true" />
           Réinitialiser
         </button>
       </div>
@@ -191,11 +179,11 @@
             @click.stop="emit('delete-view', view)"
             @keydown.enter.stop="emit('delete-view', view)"
         >
-          <X class="h-3 w-3" />
+          <X class="h-3 w-3" aria-hidden="true" />
         </span>
       </button>
       <button type="button" class="btn btn-ghost h-7 px-2 text-[13px]" @click="openSave">
-        <Plus class="h-3.5 w-3.5" />
+        <Plus class="h-3.5 w-3.5" aria-hidden="true" />
         Enregistrer la vue
       </button>
 
@@ -209,7 +197,7 @@
             @click="removeChip(chip)"
         >
           {{ chip.label }}
-          <X class="h-3 w-3" />
+          <X class="h-3 w-3" aria-hidden="true" />
         </button>
         <button type="button" class="text-[12px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" @click="clearAll">
           Tout effacer
@@ -236,12 +224,16 @@
         </button>
       </template>
     </AppModal>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { ChevronDown, Plus, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-vue-next'
+import Badge from '~/components/Badge.vue'
+import SegmentedControl from '~/components/SegmentedControl.vue'
+import { formatCurrency } from '~/lib/format'
 import { createDefaultFilters, countActiveFilters, UNCATEGORIZED_FILTER } from '~/lib/transactionFilters'
 
 const props = defineProps({
@@ -315,11 +307,11 @@ const activeChips = computed(() => {
     }
 
     if (props.filters.minAmount !== null) {
-        chips.push({ key: 'min', kind: 'min', label: `≥ ${formatCurrency(props.filters.minAmount)}` })
+        chips.push({ key: 'min', kind: 'min', label: `≥ ${formatCurrency(props.filters.minAmount, { maximumFractionDigits: 0 })}` })
     }
 
     if (props.filters.maxAmount !== null) {
-        chips.push({ key: 'max', kind: 'max', label: `≤ ${formatCurrency(props.filters.maxAmount)}` })
+        chips.push({ key: 'max', kind: 'max', label: `≤ ${formatCurrency(props.filters.maxAmount, { maximumFractionDigits: 0 })}` })
     }
 
     return chips
@@ -380,9 +372,5 @@ function formatDate(value) {
     const date = new Date(`${value}T00:00:00`)
     if (Number.isNaN(date.getTime())) return value
     return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(date)
-}
-
-function formatCurrency(value) {
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value)
 }
 </script>

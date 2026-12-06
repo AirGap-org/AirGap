@@ -1,4 +1,4 @@
-import {and, desc, eq, inArray, isNull, or} from 'drizzle-orm'
+import {and, desc, eq, inArray, isNull, or, sql} from 'drizzle-orm'
 import {accounts, assoTransactionsCategories, categories, transactions} from "~~/drizzle/schema";
 import type {TransactionType} from "~~/drizzle/schema";
 import {db} from "#server/db";
@@ -155,13 +155,27 @@ export const updateTransaction = async (
     });
 }
 
-export const getUserTransactions = async (userId: string, accountId?: string) => {
+export type TransactionPagination = {
+    limit?: number
+    offset?: number
+}
+
+const transactionConditions = (userId: string, accountId?: string) => {
     const conditions = [eq(transactions.userId, userId)]
     if (accountId) {
         conditions.push(eq(transactions.accountId, accountId))
     }
+    return conditions
+}
 
-    const rows = await db.select({
+export const getUserTransactions = async (
+    userId: string,
+    accountId?: string,
+    pagination: TransactionPagination = {}
+) => {
+    const conditions = transactionConditions(userId, accountId)
+
+    const query = db.select({
         id: transactions.id,
         amount: transactions.amount,
         description: transactions.description,
@@ -177,13 +191,27 @@ export const getUserTransactions = async (userId: string, accountId?: string) =>
         .leftJoin(assoTransactionsCategories, eq(transactions.id, assoTransactionsCategories.transactionId))
         .leftJoin(categories, eq(assoTransactionsCategories.categoryId, categories.id))
         .where(and(...conditions))
-        .orderBy(desc(transactions.date));
+        .orderBy(desc(transactions.date))
+
+    if (pagination.limit !== undefined) {
+        query.limit(pagination.limit).offset(pagination.offset ?? 0)
+    }
+
+    const rows = await query
 
     return rows.map(row => ({
         ...row,
         description: decryptText(row.description || ''),
         category: row.categoryName ? {id: row.categoryId, name: row.categoryName} : null
     }));
+}
+
+export const countUserTransactions = async (userId: string, accountId?: string): Promise<number> => {
+    const [row] = await db.select({count: sql<number>`count(*)::int`})
+        .from(transactions)
+        .where(and(...transactionConditions(userId, accountId)))
+
+    return row?.count ?? 0
 }
 
 export type BulkTransactionUpdate =

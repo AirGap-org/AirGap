@@ -10,7 +10,7 @@
             aria-label="Aide des raccourcis clavier"
             @click="helpOpen = true"
         >
-          <Keyboard class="h-4 w-4" />
+          <Keyboard class="h-4 w-4" aria-hidden="true" />
         </button>
         <button
             type="button"
@@ -20,14 +20,14 @@
             aria-label="Catégoriser toutes les transactions avec l'IA"
             @click="predictAllTransactions"
         >
-          <Sparkles class="h-4 w-4" />
+          <Sparkles class="h-4 w-4" aria-hidden="true" />
         </button>
         <button type="button" class="btn btn-outline h-9" :disabled="isParsing" @click="fileInput?.click()">
-          <Upload class="h-4 w-4" />
+          <Upload class="h-4 w-4" aria-hidden="true" />
           <span class="hidden sm:inline">{{ isParsing ? 'Import…' : 'Importer' }}</span>
         </button>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
-          <Plus class="h-4 w-4" />
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Nouvelle transaction
         </button>
       </template>
@@ -39,7 +39,7 @@
         :categories="categories"
         :views="allViews"
         :result-count="filteredTransactions.length"
-        :total-count="transactions.length"
+        :total-count="totalTransactions"
         @update:search="searchQuery = $event"
         @update:filters="filters = $event"
         @apply-view="applyView"
@@ -64,14 +64,14 @@
             description="Ajoutez un mouvement ou ajustez vos filtres."
         >
           <button type="button" class="btn btn-primary mt-1" @click="openCreate">
-            <Plus class="h-4 w-4" />
+            <Plus class="h-4 w-4" aria-hidden="true" />
             Nouvelle transaction
           </button>
         </EmptyState>
 
         <div v-else>
           <div v-for="group in groupedTransactions" :key="group.key">
-            <div class="sticky top-14 z-10 flex items-center justify-between border-b border-border bg-card/95 px-4 py-2 backdrop-blur">
+            <div class="z-10 flex items-center justify-between border-b border-border bg-card/95 px-4 py-2 backdrop-blur md:sticky md:top-14">
               <span class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{{ group.label }}</span>
               <span class="text-[11px] tabular-nums text-muted-foreground">{{ formatSignedCurrency(group.total) }}</span>
             </div>
@@ -86,14 +86,16 @@
                   activeRowId === transaction.id ? 'ring-1 ring-inset ring-primary/50' : '',
                 ]"
             >
-              <input
-                  type="checkbox"
-                  class="h-4 w-4 shrink-0 cursor-pointer appearance-none rounded border border-border bg-card transition-colors checked:border-primary checked:bg-primary"
-                  :checked="selectedIds.includes(transaction.id)"
-                  :aria-label="`Sélectionner ${transaction.description}`"
-                  @click.stop
-                  @change="toggleSelection(transaction.id)"
-              >
+              <label class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center" @click.stop>
+                <input
+                    type="checkbox"
+                    class="h-5 w-5 shrink-0 cursor-pointer appearance-none rounded border border-border bg-card transition-colors checked:border-primary checked:bg-primary"
+                    :checked="selectedIds.includes(transaction.id)"
+                    :aria-label="`Sélectionner ${transaction.description}`"
+                    @click.stop
+                    @change="toggleSelection(transaction.id)"
+                >
+              </label>
 
               <button
                   type="button"
@@ -113,6 +115,12 @@
               </button>
             </div>
           </div>
+
+          <div v-if="hasMore" class="border-t border-border p-4 text-center">
+            <button type="button" class="btn btn-outline h-9" :disabled="loadingMore" @click="loadMore">
+              {{ loadingMore ? 'Chargement…' : `Charger plus (${loadedOffset} sur ${totalTransactions})` }}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -129,37 +137,31 @@
       </aside>
     </div>
 
-    <!-- Detail mobile -->
-    <div v-if="mobileDetailOpen && selectedTransaction" class="fixed inset-0 z-50 flex items-end bg-black/40 backdrop-blur-sm min-[1120px]:hidden" @click.self="mobileDetailOpen = false">
-      <div class="max-h-[88vh] w-full overflow-hidden rounded-t-2xl border-t border-border bg-card">
-        <div class="flex items-center justify-between border-b border-border px-4 py-3">
-          <span class="text-sm font-medium">Détail</span>
-          <button type="button" class="btn btn-ghost h-8 px-2" @click="mobileDetailOpen = false">Fermer</button>
-        </div>
-        <div class="max-h-[76vh] overflow-hidden">
-          <TransactionDetail
-              :transaction="selectedTransaction"
-              :categories="categories"
-              :accounts="accounts"
-              :saving="isSavingDetail"
-              @save="saveDetail"
-              @delete="deleteTransaction"
-              @magic="magicTransaction"
-          />
-        </div>
+    <!-- Détail mobile -->
+    <BottomSheet v-model="mobileSheetOpen" title="Détail">
+      <div v-if="selectedTransaction" class="max-h-[76dvh] overflow-hidden">
+        <TransactionDetail
+            :transaction="selectedTransaction"
+            :categories="categories"
+            :accounts="accounts"
+            :saving="isSavingDetail"
+            @save="saveDetail"
+            @delete="deleteTransaction"
+            @magic="magicTransaction"
+        />
       </div>
-    </div>
+    </BottomSheet>
 
     <!-- Bulk bar -->
     <div
         v-if="selectedIds.length"
-        class="fixed bottom-20 left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-border bg-popover px-3 py-2 shadow-xl md:bottom-6"
+        class="bottom-safe fixed left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-border bg-popover px-3 py-2 shadow-xl md:bottom-6"
     >
       <span class="whitespace-nowrap text-sm text-foreground">{{ selectedIds.length }} sélectionnée{{ selectedIds.length > 1 ? 's' : '' }}</span>
       <span class="hidden h-4 w-px bg-border sm:block" />
 
       <select
-          class="input-base h-8 w-auto min-w-[130px] py-0 text-[13px]"
+          class="input-base h-11 w-auto min-w-[130px] py-0 text-[13px] sm:h-8"
           :value="''"
           :disabled="isBulkUpdating"
           aria-label="Assigner une catégorie à la sélection"
@@ -171,7 +173,7 @@
       </select>
 
       <select
-          class="input-base h-8 w-auto min-w-[130px] py-0 text-[13px]"
+          class="input-base h-11 w-auto min-w-[130px] py-0 text-[13px] sm:h-8"
           :value="''"
           :disabled="isBulkUpdating"
           aria-label="Déplacer la sélection vers un compte"
@@ -183,24 +185,24 @@
 
       <span class="hidden h-4 w-px bg-border sm:block" />
 
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" @click="setBulkType('revenu')">
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" @click="setBulkType('revenu')">
         Revenus
       </button>
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" @click="setBulkType('depense')">
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" @click="setBulkType('depense')">
         Dépenses
       </button>
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" title="Catégoriser avec l'IA" @click="bulkCategorize">
-        <Sparkles class="h-4 w-4" />
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" title="Catégoriser avec l'IA" @click="bulkCategorize">
+        <Sparkles class="h-4 w-4" aria-hidden="true" />
         IA
       </button>
 
       <span class="hidden h-4 w-px bg-border sm:block" />
 
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px] text-negative hover:bg-destructive/10" :disabled="isBulkUpdating" @click="bulkDelete">
-        <Trash2 class="h-4 w-4" />
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] text-negative hover:bg-destructive/10 sm:h-8" :disabled="isBulkUpdating" @click="bulkDelete">
+        <Trash2 class="h-4 w-4" aria-hidden="true" />
         Supprimer
       </button>
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" @click="clearSelection">Annuler</button>
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" @click="clearSelection">Annuler</button>
 
       <span v-if="isBulkUpdating" class="ml-auto text-[12px] text-muted-foreground">Mise à jour…</span>
     </div>
@@ -230,14 +232,17 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { refDebounced } from '@vueuse/core'
+import { refDebounced, useMediaQuery } from '@vueuse/core'
 import Papa from 'papaparse'
 import { Keyboard, Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
+import BottomSheet from '~/components/BottomSheet.vue'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'
+import { formatCurrency, formatSignedCurrency } from '~/lib/format'
 import {
   applyViewFilters,
   BUILTIN_TRANSACTION_VIEWS,
+  countActiveFilters,
   filtersToQuery,
   filterTransactions,
   parseFiltersFromQuery,
@@ -254,9 +259,12 @@ const { confirm } = useConfirm()
 const pendingDeletes = new Map()
 
 const transactions = ref([])
-const accounts = ref([])
-const categories = ref([])
+const { accounts } = await useAccounts()
+const { categories } = await useCategories()
+const totalTransactions = ref(0)
+const loadedOffset = ref(0)
 const loading = ref(true)
+const loadingMore = ref(false)
 const isParsing = ref(false)
 const isPredictingAll = ref(false)
 const isBulkUpdating = ref(false)
@@ -272,14 +280,25 @@ const selectedIds = ref([])
 const activeIndex = ref(-1)
 const helpOpen = ref(false)
 const mobileDetailOpen = ref(false)
+const isSplitView = useMediaQuery('(min-width: 1120px)')
+const mobileSheetOpen = computed({
+  get: () => mobileDetailOpen.value && !isSplitView.value,
+  set: (value) => {
+    mobileDetailOpen.value = value
+  },
+})
 const showTransactionModal = ref(false)
 const editingTransaction = ref(null)
 const fileInput = ref(null)
 
 const VIEWS_STORAGE_KEY = 'airgap.transactionViews'
+const PAGE_SIZE = 100
+const ALL_PAGES_SIZE = 500
+const MAX_ALL_PAGES = 20
 
 const allViews = computed(() => [...BUILTIN_TRANSACTION_VIEWS, ...customViews.value])
 const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
+const hasMore = computed(() => loadedOffset.value < totalTransactions.value)
 const selectedTransaction = computed(() => transactions.value.find((transaction) => transaction.id === selectedId.value) ?? null)
 
 const filteredTransactions = computed(() => filterTransactions(transactions.value, filters.value, debouncedSearch.value))
@@ -317,6 +336,9 @@ watch(accountFilter, async () => {
   else query.account = accountFilter.value
   await router.replace({ query })
   await loadTransactions()
+  if (hasMore.value && (debouncedSearch.value.trim() || countActiveFilters(filters.value) > 0)) {
+    await loadAllPages()
+  }
 })
 
 watch(() => route.query.account, (value) => {
@@ -324,9 +346,13 @@ watch(() => route.query.account, (value) => {
   if (next !== accountFilter.value) accountFilter.value = next
 })
 
-watch(() => route.query.tx, (value) => {
+watch(() => route.query.tx, async (value) => {
   if (typeof value !== 'string' || !value) return
-  const transaction = transactions.value.find((item) => item.id === value)
+  let transaction = transactions.value.find((item) => item.id === value)
+  if (!transaction && hasMore.value) {
+    await loadAllPages()
+    transaction = transactions.value.find((item) => item.id === value)
+  }
   if (transaction) selectTransaction(transaction)
 })
 
@@ -341,6 +367,12 @@ watch([filters, debouncedSearch], () => {
   if (selectedId.value && !visible.has(selectedId.value)) {
     selectedId.value = null
     mobileDetailOpen.value = false
+  }
+
+  // La recherche et les filtres s'appliquent côté client (descriptions chiffrées),
+  // il faut donc charger les pages restantes pour ne pas ignorer de résultats.
+  if (hasMore.value && (debouncedSearch.value.trim() || countActiveFilters(filters.value) > 0)) {
+    void loadAllPages()
   }
 }, { deep: true })
 
@@ -408,12 +440,19 @@ function loadViews() {
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   loadViews()
-  await Promise.all([loadAccounts(), loadCategories()])
   await loadTransactions()
+
+  if (hasMore.value && (debouncedSearch.value.trim() || countActiveFilters(filters.value) > 0)) {
+    await loadAllPages()
+  }
 
   const requested = typeof route.query.tx === 'string' ? route.query.tx : null
   if (requested) {
-    const transaction = transactions.value.find((item) => item.id === requested)
+    let transaction = transactions.value.find((item) => item.id === requested)
+    if (!transaction && hasMore.value) {
+      await loadAllPages()
+      transaction = transactions.value.find((item) => item.id === requested)
+    }
     if (transaction) selectTransaction(transaction)
   }
 })
@@ -422,29 +461,55 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
 })
 
-async function loadAccounts() {
-  const response = await $fetch('/api/accounts')
-  accounts.value = response.accounts || []
-}
+async function loadTransactions({ append = false, pageSize = PAGE_SIZE } = {}) {
+  const offset = append ? loadedOffset.value : 0
+  const limit = append
+      ? pageSize
+      : Math.max(PAGE_SIZE, Math.min(loadedOffset.value, ALL_PAGES_SIZE))
 
-async function loadCategories() {
-  const response = await $fetch('/api/categories')
-  categories.value = response.categories || response || []
-}
-
-async function loadTransactions() {
   try {
-    loading.value = true
-    const query = accountFilter.value !== 'all' ? `?accountId=${encodeURIComponent(accountFilter.value)}` : ''
-    const response = await $fetch(`/api/transactions${query}`)
-    transactions.value = (response.transactions || []).map((transaction) => ({
+    if (append) loadingMore.value = true
+    else loading.value = true
+
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (offset) params.set('offset', String(offset))
+    if (accountFilter.value !== 'all') params.set('accountId', accountFilter.value)
+
+    const response = await $fetch(`/api/transactions?${params.toString()}`)
+    const rows = (response.transactions || []).map((transaction) => ({
       ...transaction,
       category: transaction.category?.name || '',
       categoryId: transaction.category?.id ?? null,
       amount: Number(transaction.amount),
     }))
+
+    transactions.value = append ? [...transactions.value, ...rows] : rows
+    loadedOffset.value = offset + rows.length
+    totalTransactions.value = typeof response.total === 'number' ? response.total : transactions.value.length
   } finally {
     loading.value = false
+    loadingMore.value = false
+  }
+}
+
+async function loadMore() {
+  if (loadingMore.value || !hasMore.value) return
+  await loadTransactions({ append: true })
+}
+
+let loadingAllPages = false
+
+async function loadAllPages() {
+  if (loadingAllPages) return
+  loadingAllPages = true
+  try {
+    let guard = 0
+    while (hasMore.value && guard < MAX_ALL_PAGES) {
+      await loadTransactions({ append: true, pageSize: ALL_PAGES_SIZE })
+      guard++
+    }
+  } finally {
+    loadingAllPages = false
   }
 }
 
@@ -905,8 +970,6 @@ function notify(message, tone = 'default') {
 }
 
 const isIncome = (transaction) => transaction.typeTransaction === 'revenu'
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0)
-const formatSignedCurrency = (value) => `${value >= 0 ? '+' : '-'} ${formatCurrency(Math.abs(value))}`
 
 function formatDayLabel(value) {
   const date = new Date(value)
