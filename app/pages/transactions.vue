@@ -26,6 +26,17 @@
           <Upload class="h-4 w-4" aria-hidden="true" />
           <span class="hidden sm:inline">{{ isParsing ? 'Import…' : 'Importer' }}</span>
         </button>
+        <button
+            type="button"
+            class="btn btn-outline h-9"
+            :class="selectionMode ? 'border-primary/40 bg-primary/5 text-foreground' : ''"
+            :aria-pressed="selectionMode"
+            :aria-label="selectionMode ? 'Terminer la sélection' : 'Sélectionner des transactions'"
+            @click="toggleSelectionMode"
+        >
+          <ListChecks class="h-4 w-4" aria-hidden="true" />
+          <span class="hidden sm:inline">{{ selectionMode ? 'Terminer' : 'Sélectionner' }}</span>
+        </button>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
           <Plus class="h-4 w-4" aria-hidden="true" />
           Nouvelle transaction
@@ -86,7 +97,7 @@
                   activeRowId === transaction.id ? 'ring-1 ring-inset ring-primary/50' : '',
                 ]"
             >
-              <label class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center" @click.stop>
+              <label v-if="selectionMode" class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center" @click.stop>
                 <input
                     type="checkbox"
                     class="h-5 w-5 shrink-0 cursor-pointer appearance-none rounded border border-border bg-card transition-colors checked:border-primary checked:bg-primary"
@@ -101,7 +112,7 @@
                   type="button"
                   class="flex min-w-0 flex-1 items-center gap-3 text-left"
                   :aria-current="activeRowId === transaction.id ? 'true' : undefined"
-                  @click="selectTransaction(transaction)"
+                  @click="onRowClick(transaction)"
               >
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-medium text-foreground">{{ transaction.description }}</p>
@@ -158,53 +169,13 @@
         class="bottom-safe fixed left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-border bg-popover px-3 py-2 shadow-xl md:bottom-6"
     >
       <span class="whitespace-nowrap text-sm text-foreground">{{ selectedIds.length }} sélectionnée{{ selectedIds.length > 1 ? 's' : '' }}</span>
-      <span class="hidden h-4 w-px bg-border sm:block" />
-
-      <select
-          class="input-base h-11 w-auto min-w-[130px] py-0 text-[13px] sm:h-8"
-          :value="''"
-          :disabled="isBulkUpdating"
-          aria-label="Assigner une catégorie à la sélection"
-          @change="assignBulkCategory"
-      >
-        <option value="" disabled>Catégorie…</option>
-        <option value="none">Sans catégorie</option>
-        <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
-      </select>
-
-      <select
-          class="input-base h-11 w-auto min-w-[130px] py-0 text-[13px] sm:h-8"
-          :value="''"
-          :disabled="isBulkUpdating"
-          aria-label="Déplacer la sélection vers un compte"
-          @change="assignBulkAccount"
-      >
-        <option value="" disabled>Compte…</option>
-        <option v-for="account in activeAccounts" :key="account.id" :value="account.id">{{ account.accountName }}</option>
-      </select>
-
-      <span class="hidden h-4 w-px bg-border sm:block" />
-
-      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" @click="setBulkType('revenu')">
-        Revenus
-      </button>
-      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" @click="setBulkType('depense')">
-        Dépenses
-      </button>
-      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" title="Catégoriser avec l'IA" @click="bulkCategorize">
-        <Sparkles class="h-4 w-4" aria-hidden="true" />
-        IA
-      </button>
-
-      <span class="hidden h-4 w-px bg-border sm:block" />
-
-      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] text-negative hover:bg-destructive/10 sm:h-8" :disabled="isBulkUpdating" @click="bulkDelete">
-        <Trash2 class="h-4 w-4" aria-hidden="true" />
-        Supprimer
-      </button>
-      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" @click="clearSelection">Annuler</button>
-
-      <span v-if="isBulkUpdating" class="ml-auto text-[12px] text-muted-foreground">Mise à jour…</span>
+      <span class="ml-auto flex items-center gap-1">
+        <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] text-negative hover:bg-destructive/10 sm:h-8" @click="bulkDelete">
+          <Trash2 class="h-4 w-4" aria-hidden="true" />
+          Supprimer
+        </button>
+        <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" @click="clearSelection">Annuler</button>
+      </span>
     </div>
 
     <AppModal v-model="helpOpen" title="Raccourcis clavier" description="Parcourez et modifiez vos transactions sans quitter le clavier.">
@@ -234,10 +205,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { refDebounced, useMediaQuery } from '@vueuse/core'
 import Papa from 'papaparse'
-import { Keyboard, Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
+import { Keyboard, ListChecks, Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
 import BottomSheet from '~/components/BottomSheet.vue'
 import { useToast } from '~/composables/useToast'
-import { useConfirm } from '~/composables/useConfirm'
 import { formatCurrency, formatSignedCurrency } from '~/lib/format'
 import {
   applyViewFilters,
@@ -255,7 +225,6 @@ const route = useRoute()
 const router = useRouter()
 const dataVersion = useState('data-version', () => 0)
 const { show } = useToast()
-const { confirm } = useConfirm()
 const pendingDeletes = new Map()
 
 const transactions = ref([])
@@ -267,8 +236,8 @@ const loading = ref(true)
 const loadingMore = ref(false)
 const isParsing = ref(false)
 const isPredictingAll = ref(false)
-const isBulkUpdating = ref(false)
 const isSavingDetail = ref(false)
+const selectionMode = ref(false)
 
 const searchQuery = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const debouncedSearch = refDebounced(searchQuery, 300)
@@ -323,7 +292,7 @@ const shortcuts = [
   { keys: '↓ ↑', description: 'Transaction suivante / précédente' },
   { keys: 'Entrée', description: 'Ouvrir le détail' },
   { keys: 'e', description: 'Éditer le détail' },
-  { keys: 'x', description: 'Sélectionner pour les actions groupées' },
+  { keys: 'x', description: 'Sélectionner pour supprimer' },
   { keys: 'Échap', description: 'Fermer le détail mobile' },
   { keys: '?', description: 'Afficher cette aide' },
   { keys: 'n', description: 'Nouvelle transaction' },
@@ -397,7 +366,7 @@ async function syncQuery() {
 function applyView(view) {
   filters.value = applyViewFilters(view)
   searchQuery.value = ''
-  selectedIds.value = []
+  clearSelection()
 }
 
 function saveView(name) {
@@ -526,6 +495,22 @@ function selectTransaction(transaction) {
   }
 }
 
+function onRowClick(transaction) {
+  if (selectionMode.value) {
+    toggleSelection(transaction.id)
+    return
+  }
+  selectTransaction(transaction)
+}
+
+function toggleSelectionMode() {
+  if (selectionMode.value) {
+    clearSelection()
+    return
+  }
+  selectionMode.value = true
+}
+
 function scrollActiveIntoView() {
   nextTick(() => {
     const id = activeRowId.value
@@ -565,7 +550,9 @@ async function editActive() {
 
 function toggleActiveSelection() {
   const transaction = navigableTransactions.value[activeIndex.value]
-  if (transaction) toggleSelection(transaction.id)
+  if (!transaction) return
+  selectionMode.value = true
+  toggleSelection(transaction.id)
 }
 
 function isTypingTarget(target) {
@@ -581,6 +568,12 @@ function onKeydown(event) {
   if (isTypingTarget(event.target)) return
   if (showTransactionModal.value || helpOpen.value) return
   if (document.querySelector('[role="dialog"]')) return
+
+  if (event.key === 'Escape' && selectionMode.value) {
+    clearSelection()
+    event.preventDefault()
+    return
+  }
 
   if (event.key === 'Escape' && mobileDetailOpen.value) {
     mobileDetailOpen.value = false
@@ -616,6 +609,7 @@ function toggleSelection(id) {
 
 function clearSelection() {
   selectedIds.value = []
+  selectionMode.value = false
 }
 
 function openCreate() {
@@ -716,84 +710,6 @@ function bulkDelete() {
       },
     },
   })
-}
-
-async function assignBulkCategory(event) {
-  const value = event.target.value
-  event.target.value = ''
-  if (!value) return
-
-  await runBulkUpdate({
-    action: 'category',
-    ids: [...selectedIds.value],
-    categoryId: value === 'none' ? null : value,
-  })
-}
-
-async function assignBulkAccount(event) {
-  const accountId = event.target.value
-  event.target.value = ''
-  if (!accountId) return
-
-  const account = accounts.value.find((item) => item.id === accountId)
-  const accepted = await confirm({
-    title: 'Déplacer les transactions ?',
-    description: `${selectedIds.value.length} transaction(s) seront rattachées à « ${account?.accountName ?? 'ce compte'} ». Les budgets liés à l’ancien compte peuvent être impactés.`,
-    confirmLabel: 'Déplacer',
-  })
-  if (!accepted) return
-
-  await runBulkUpdate({ action: 'account', ids: [...selectedIds.value], accountId })
-}
-
-async function setBulkType(typeTransaction) {
-  await runBulkUpdate({ action: 'type', ids: [...selectedIds.value], typeTransaction })
-}
-
-async function runBulkUpdate(payload) {
-  if (!payload.ids.length || isBulkUpdating.value) return
-
-  try {
-    isBulkUpdating.value = true
-    const response = await $fetch('/api/transactions/bulk', { method: 'PATCH', body: payload })
-    clearSelection()
-    await loadTransactions()
-    refreshNuxtData('overview-transactions')
-    refreshNuxtData('dashboard')
-    show(`${response.count} transaction(s) mise(s) à jour.`, { tone: 'positive' })
-  } catch (error) {
-    show(error?.data?.message || 'Impossible de mettre à jour la sélection.', { tone: 'negative' })
-  } finally {
-    isBulkUpdating.value = false
-  }
-}
-
-async function bulkCategorize() {
-  if (!selectedIds.value.length || isBulkUpdating.value) return
-
-  const selection = transactions.value.filter((transaction) => selectedIds.value.includes(transaction.id))
-  isBulkUpdating.value = true
-  let updated = 0
-
-  try {
-    for (let index = 0; index < selection.length; index += 3) {
-      const batch = selection.slice(index, index + 3)
-      await Promise.all(batch.map(async (transaction) => {
-        if (await categorize(transaction)) updated++
-      }))
-    }
-
-    clearSelection()
-    await loadTransactions()
-    refreshNuxtData('overview-transactions')
-    refreshNuxtData('dashboard')
-    show(
-        updated ? `${updated} transaction(s) catégorisée(s).` : 'Aucune catégorie n’a pu être déduite.',
-        updated ? { tone: 'positive' } : {}
-    )
-  } finally {
-    isBulkUpdating.value = false
-  }
 }
 
 function onFileSelected(event) {

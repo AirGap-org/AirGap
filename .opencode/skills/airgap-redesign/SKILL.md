@@ -92,6 +92,7 @@ Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
 
 - **Vue d'ensemble** : hero patrimoine + comptes, revenus/dépenses, dernières transactions, budgets en cours, Sankey + catégories + solde.
 - **Transactions** : recherche, filtres type, **filtre de compte global**, vue scindée, groupement par date, sélection multiple, import CSV, catégorisation IA, `?tx` pour sélectionner un détail.
+  - Sélection explicite : bouton « Sélectionner », cases visibles uniquement dans ce mode ; la barre flottante ne propose que **Supprimer** (avec annulation) et **Annuler**.
   - Détail : carte unique, à droite ≥ 1024 px ; en dessous, la même carte s'ouvre en sheet (clic extérieur ou glissement vers le bas pour fermer).
   - Liste paginée : première page de 100, bouton « Charger plus » ; l'API `GET /api/transactions?limit=&offset=` renvoie `total` et `hasMore`.
   - Recherche et filtres s'appliquent côté client ; les pages restantes sont chargées à la demande quand un filtre est actif.
