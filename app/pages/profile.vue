@@ -87,6 +87,17 @@
       <div class="space-y-4">
         <TwoFactorSettings v-if="authProvider === 'local'" />
 
+        <section id="export" class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Vos données</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">
+            Téléchargez un fichier JSON contenant vos comptes, budgets, transactions et catégories.
+          </p>
+          <button type="button" class="btn btn-outline mt-4" @click="isExportDialogOpen = true">
+            <Download class="h-4 w-4" aria-hidden="true" />
+            Exporter mes données
+          </button>
+        </section>
+
         <section class="card p-5">
           <h2 class="text-sm font-semibold text-foreground">Session</h2>
           <p class="mt-0.5 text-sm text-muted-foreground">Déconnectez-vous de cet appareil.</p>
@@ -110,6 +121,41 @@
         </section>
       </div>
     </div>
+
+    <AppModal
+        v-model="isExportDialogOpen"
+        title="Exporter mes données"
+        description="Le fichier est généré à la demande et contient vos données personnelles."
+    >
+      <div class="space-y-3">
+        <p class="text-sm text-muted-foreground">
+          Vous pourrez l'ouvrir avec n'importe quel éditeur de texte ou l'importer dans un tableur.
+        </p>
+        <div v-if="authProvider === 'local'">
+          <label for="export-password" class="mb-1.5 block text-[13px] font-medium text-foreground">Mot de passe actuel</label>
+          <input
+              id="export-password"
+              v-model="exportPassword"
+              type="password"
+              class="input-base"
+              autocomplete="current-password"
+              placeholder="Requis pour exporter"
+          >
+        </div>
+      </div>
+
+      <template #footer>
+        <button type="button" class="btn btn-ghost" @click="isExportDialogOpen = false; exportPassword = ''">Annuler</button>
+        <button
+            type="button"
+            class="btn btn-primary"
+            :disabled="exportLoading || (authProvider === 'local' && !exportPassword)"
+            @click="downloadExport"
+        >
+          {{ exportLoading ? 'Préparation…' : 'Télécharger le JSON' }}
+        </button>
+      </template>
+    </AppModal>
 
     <AppModal
         v-model="isDeleteDialogOpen"
@@ -147,7 +193,7 @@
 
 <script setup lang="ts">
 import { z } from 'zod'
-import { LogOut, Trash2 } from 'lucide-vue-next'
+import { Download, LogOut, Trash2 } from 'lucide-vue-next'
 import TwoFactorSettings from '~/components/TwoFactorSettings.vue'
 import { useToast } from '~/composables/useToast'
 
@@ -170,6 +216,9 @@ const success = ref('')
 const isDeleteDialogOpen = ref(false)
 const passwordForDeletion = ref('')
 const authProvider = ref('')
+const isExportDialogOpen = ref(false)
+const exportPassword = ref('')
+const exportLoading = ref(false)
 
 const profileForm = ref({ name: '' })
 const emailForm = ref({ email: '', currentPassword: '' })
@@ -256,6 +305,39 @@ async function updateEmail() {
     error.value = getErrorMessage(err, "Erreur lors de la mise à jour de l'email.")
   } finally {
     isLoading.value = false
+  }
+}
+
+async function downloadExport() {
+  error.value = ''
+  exportLoading.value = true
+
+  try {
+    const response = await $fetch.raw<Blob>('/api/user/export', {
+      method: 'POST',
+      body: { password: exportPassword.value || undefined },
+      responseType: 'blob',
+    })
+
+    const blob = response._data
+    if (!blob) throw new Error('Réponse vide')
+
+    const disposition = response.headers.get('content-disposition') || ''
+    const filename = /filename="([^"]+)"/.exec(disposition)?.[1] || 'airgap-export.json'
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename
+    anchor.click()
+    URL.revokeObjectURL(url)
+
+    isExportDialogOpen.value = false
+    exportPassword.value = ''
+    show('Export généré avec succès.', { tone: 'positive' })
+  } catch (err) {
+    show(getErrorMessage(err, "Erreur lors de l'export des données."), { tone: 'negative' })
+  } finally {
+    exportLoading.value = false
   }
 }
 

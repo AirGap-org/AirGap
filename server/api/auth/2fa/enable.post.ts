@@ -4,6 +4,7 @@ import { decodeBase32 } from '@oslojs/encoding'
 import { getUserTwoFactorSecret, updateUserTwoFactor } from '#server/services/user.service'
 import { checkRateLimit, consumeRateLimitAttempt, resetRateLimit } from '#server/utils/rateLimit'
 import { updateUserSession } from '#server/utils/auth'
+import { generateTwoFactorRecoveryCodes } from '#server/services/twoFactorRecovery.service'
 
 const schema = z.object({
     code: z.string().length(6)
@@ -49,5 +50,7 @@ export default defineEventHandler(async (event) => {
         ...(updated ? { sessionVersion: updated.sessionVersion } : {})
     })
 
-    return { success: true }
+    const recoveryCodes = await generateTwoFactorRecoveryCodes(session.id)
+
+    return { success: true, recoveryCodes }
 })

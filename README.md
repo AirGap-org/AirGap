@@ -69,8 +69,9 @@ optionnelle. Les données restent dans votre propre base PostgreSQL.
 
 - Authentification locale par email et mot de passe.
 - OAuth Google et GitHub (optionnel, activé par configuration).
-- Authentification à deux facteurs TOTP.
+- Authentification à deux facteurs TOTP avec codes de secours à usage unique.
 - Invalidation des sessions après changement sensible.
+- Export JSON complet des données personnelles.
 - Suppression du compte et des données associées.
 
 ### Interface

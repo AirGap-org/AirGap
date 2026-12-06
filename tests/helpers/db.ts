@@ -21,6 +21,7 @@ const TABLES = [
     'accounts',
     'senderRecipient',
     'recurrences',
+    'twoFactorRecoveryCodes',
     'users'
 ]
 

@@ -4,6 +4,7 @@ import { decodeBase32 } from '@oslojs/encoding'
 import { getUserTwoFactorSecret, updateUserTwoFactor } from '#server/services/user.service'
 import { checkRateLimit, consumeRateLimitAttempt, resetRateLimit } from '#server/utils/rateLimit'
 import { updateUserSession } from '#server/utils/auth'
+import { deleteTwoFactorRecoveryCodes } from '#server/services/twoFactorRecovery.service'
 
 const schema = z.object({
     code: z.string().length(6)
@@ -42,6 +43,7 @@ export default defineEventHandler(async (event) => {
     await resetRateLimit('2fa-disable', session.id)
 
     const [updated] = await updateUserTwoFactor(session.id, false, null)
+    await deleteTwoFactorRecoveryCodes(session.id)
 
     await updateUserSession(event, {
         twoFactorEnabled: false,

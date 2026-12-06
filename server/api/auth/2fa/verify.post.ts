@@ -2,12 +2,16 @@ import { z } from 'zod'
 import { verifyTOTP } from '@oslojs/otp'
 import { decodeBase32 } from '@oslojs/encoding'
 import { getUserSessionMeta, getUserTwoFactorSecret } from '#server/services/user.service'
+import { consumeTwoFactorRecoveryCode } from '#server/services/twoFactorRecovery.service'
 import { isSessionVersionValid, isUserActive } from '#server/utils/userStatus'
 import { checkRateLimit, consumeRateLimitAttempt, resetRateLimit } from '#server/utils/rateLimit'
 import { requirePendingTwoFactor } from '#server/utils/auth'
 
 const schema = z.object({
-    code: z.string().length(6)
+    code: z.string().length(6).optional(),
+    recoveryCode: z.string().min(1).max(32).optional(),
+}).refine(data => Boolean(data.code) !== Boolean(data.recoveryCode), {
+    message: 'Fournissez soit un code TOTP, soit un code de secours',
 })
 
 export default defineEventHandler(async (event) => {
@@ -37,24 +41,34 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 400, message: '2FA non configurée' })
     }
 
-    // Protection contre le brute-force du code TOTP
-    const rl = await checkRateLimit('2fa', session.user.id)
+    const isRecoveryCode = Boolean(result.data.recoveryCode)
+    const scope = isRecoveryCode ? '2fa-recovery' : '2fa'
+
+    // Protection contre le brute-force du code TOTP ou du code de secours.
+    const rl = await checkRateLimit(scope, session.user.id)
     if (!rl.allowed) {
         throw createError({ statusCode: 429, message: `Trop de tentatives. Réessayez dans ${rl.retryAfterSec}s.` })
     }
 
-    const secretBytes = decodeBase32(user.twoFactorSecret)
-    const isValid = verifyTOTP(secretBytes, 30, 6, result.data.code)
+    const isValid = isRecoveryCode
+        ? await consumeTwoFactorRecoveryCode(session.user.id, result.data.recoveryCode!)
+        : verifyTOTP(decodeBase32(user.twoFactorSecret), 30, 6, result.data.code!)
 
     if (!isValid) {
-        const result = await consumeRateLimitAttempt('2fa', session.user.id)
-        if (!result.allowed) {
-            throw createError({ statusCode: 429, message: `Trop de tentatives. Compte verrouillé ${result.retryAfterSec}s.` })
+        const attempt = await consumeRateLimitAttempt(scope, session.user.id)
+        if (!attempt.allowed) {
+            throw createError({ statusCode: 429, message: `Trop de tentatives. Compte verrouillé ${attempt.retryAfterSec}s.` })
         }
-        throw createError({ statusCode: 400, message: `Code incorrect. ${result.remaining} tentative(s) restante(s).` })
+        throw createError({
+            statusCode: 400,
+            message: isRecoveryCode
+                ? `Code de secours incorrect ou déjà utilisé. ${attempt.remaining} tentative(s) restante(s).`
+                : `Code incorrect. ${attempt.remaining} tentative(s) restante(s).`
+        })
     }
 
     await resetRateLimit('2fa', session.user.id)
+    await resetRateLimit('2fa-recovery', session.user.id)
 
     await setUserSession(event, {
         user: {
@@ -65,5 +79,5 @@ export default defineEventHandler(async (event) => {
         loggedInAt: new Date()
     })
 
-    return { success: true }
+    return { success: true, usedRecoveryCode: isRecoveryCode }
 })
