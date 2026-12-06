@@ -24,7 +24,7 @@
             <span class="h-1.5 w-10 rounded-full bg-border" />
           </div>
 
-          <div class="flex items-center justify-between gap-3 px-5 pb-3">
+          <div v-if="!hideHeader" class="flex items-center justify-between gap-3 px-5 pb-3">
             <h2 class="text-base font-semibold tracking-tight text-foreground">{{ title }}</h2>
             <button
                 type="button"
@@ -53,6 +53,7 @@ import { useDialogFocus } from '~/composables/useDialogFocus'
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   title: { type: String, default: 'Détail' },
+  hideHeader: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])

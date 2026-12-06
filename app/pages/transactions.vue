@@ -47,7 +47,7 @@
         @delete-view="deleteView"
     />
 
-    <div class="grid gap-4 min-[1120px]:grid-cols-[minmax(0,1fr)_340px] min-[1120px]:items-start">
+    <div class="grid gap-4 min-[1024px]:grid-cols-[minmax(0,1fr)_340px] min-[1024px]:items-start">
       <section class="card">
         <div v-if="loading" class="divide-y divide-border">
           <div v-for="i in 7" :key="i" class="flex items-center gap-4 px-4 py-3">
@@ -124,7 +124,7 @@
         </div>
       </section>
 
-      <aside class="card sticky top-20 hidden max-h-[calc(100vh-6rem)] overflow-hidden min-[1120px]:block">
+      <aside class="card sticky top-20 hidden max-h-[calc(100vh-6rem)] overflow-hidden min-[1024px]:block">
         <TransactionDetail
             :transaction="selectedTransaction"
             :categories="categories"
@@ -138,7 +138,7 @@
     </div>
 
     <!-- Détail mobile -->
-    <BottomSheet v-model="mobileSheetOpen" title="Détail">
+    <BottomSheet v-model="mobileSheetOpen" title="Détail" hide-header>
       <div v-if="selectedTransaction" class="max-h-[76dvh] overflow-hidden">
         <TransactionDetail
             :transaction="selectedTransaction"
@@ -280,7 +280,7 @@ const selectedIds = ref([])
 const activeIndex = ref(-1)
 const helpOpen = ref(false)
 const mobileDetailOpen = ref(false)
-const isSplitView = useMediaQuery('(min-width: 1120px)')
+const isSplitView = useMediaQuery('(min-width: 1024px)')
 const mobileSheetOpen = computed({
   get: () => mobileDetailOpen.value && !isSplitView.value,
   set: (value) => {
