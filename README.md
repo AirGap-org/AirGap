@@ -2,361 +2,397 @@
 
 [![pipeline status](https://gitlab.com/airgap-app/AirGap/badges/master/pipeline.svg)](https://gitlab.com/airgap-app/AirGap/-/commits/master)
 
-Une application web open-source et complète pour gérer vos finances personnelles, développée avec NuxtJs, DrizzleORM, PostgreSQL.
+AirGap est une application web open-source de gestion de finances personnelles :
+comptes multiples, transactions, budgets, tableau de bord et catégorisation IA
+optionnelle. Les données restent dans votre propre base PostgreSQL.
 
 > **Dépôt officiel : [GitLab/airgap-app/AirGap](https://gitlab.com/airgap-app/AirGap).**
 > GitHub n'est conservé que comme archive historique. Les issues, merge requests
 > et pipelines se font exclusivement sur GitLab.
 
-## 🚀 Fonctionnalités
+## Sommaire
 
-### Gestion Financière Complète
-- **Tableau de bord interactif** avec visualisations en temps réel
-- **Gestion budgétaire** avec suivi des dépenses par catégorie, chaque budget étant lié à un compte
-- **Suivi des transactions** avec catégorisation automatique
+- [Fonctionnalités](#-fonctionnalités)
+- [Stack technique](#-stack-technique)
+- [Démarrage local](#-démarrage-local)
+- [Docker et production](#-docker-et-production)
+- [Configuration](#-configuration)
+- [Architecture](#-architecture)
+- [Base de données](#-base-de-données)
+- [Tests](#-tests)
+- [CI/CD et déploiement](#-cicd-et-déploiement)
+- [Sécurité](#-sécurité)
+- [Contribuer](#-contribuer)
 
-> **Budgets et comptes** : seules les transactions du compte rattaché au budget
-> sont comptées. Déplacer une transaction vers un autre compte la retire du
-> budget d'origine ; l'interface en avertit avant l'enregistrement.
+## ✨ Fonctionnalités
 
-### Technologies Utilisées
-- **Frontend**: NuxtJs, Vue 3, TailwindCSS, Shadcn
-- **Backend**: DrizzleORM, PostgreSQL
-- **Visualisations**: Unovis
-- **Conteneurisation**: Docker & Docker Compose
+### Comptes et patrimoine
 
-### Interface Moderne
-- Design épuré et professionnel
-- Tableau de bord interactif avec graphiques
-- Modales pour l'ajout rapide de données
-- Responsive design
-- Animations fluides
+- Comptes multiples : compte courant, livrets (A, Jeune, LDDS, LEP, PEL, CEL),
+  PEA, compte-titres, assurance-vie, crypto ou type personnalisé.
+- Solde initial saisi à la création, solde courant calculé à partir des mouvements.
+- Archivage des comptes inactifs sans perdre l'historique.
+- Sélecteur de compte global dans la navigation et filtre par compte sur le
+  tableau de bord.
+- Espace Épargne : taux annuel, intérêts estimés sur 12 mois, projection,
+  versements/retraits et évolution du solde.
 
-## 📦 Installation
+### Transactions
+
+- Création, modification et suppression de transactions.
+- Recherche, filtres avancés (type, période, montant, catégories) et vues de
+  filtres enregistrées localement.
+- Actions groupées sur une sélection : catégorie, compte et type.
+- Vue scindée liste / détail et navigation clavier.
+- Import CSV de relevés bancaires avec détection des doublons.
+- Catégorisation IA optionnelle, transaction par transaction ou en masse.
+- Virements entre comptes : deux écritures liées, exclues des totaux de revenus
+  et de dépenses.
+
+### Budgets et catégories
+
+- Budgets récurrents avec suivi des dépenses en temps réel.
+- Chaque budget est rattaché à un compte : seules les transactions de ce compte
+  sont comptées. Déplacer une transaction vers un autre compte la retire du
+  budget d'origine.
+- Catégories système fournies par défaut et catégories personnalisées.
+- Catégories par type : dépense, revenu ou non catégorisé.
+
+### Tableau de bord
+
+- Patrimoine total, revenus et dépenses sur le mois, le trimestre ou l'année.
+- Comparaison avec la période précédente.
+- Graphique Sankey du cashflow, répartition par catégorie et évolution du solde.
+- Filtrage de l'ensemble des indicateurs par compte.
+
+### Compte et sécurité
+
+- Authentification locale par email et mot de passe.
+- OAuth Google et GitHub (optionnel, activé par configuration).
+- Authentification à deux facteurs TOTP.
+- Invalidation des sessions après changement sensible.
+- Suppression du compte et des données associées.
+
+### Interface
+
+- Shell avec barre latérale repliable et palette de commandes (`Ctrl`/`⌘` + `K`).
+- Thème clair, sombre ou système, palettes bicolores et densité réglable.
+- Notifications avec annulation, confirmations accessibles et raccourcis clavier.
+- Interface responsive, du mobile au desktop.
+- PWA installable avec mise à jour automatique.
+
+## 🧱 Stack technique
+
+| Domaine | Technologie |
+|---|---|
+| Framework | Nuxt 4 / Vue 3 |
+| UI | Nuxt UI 4, shadcn-nuxt, Tailwind CSS 4 |
+| Base de données | PostgreSQL 18, Drizzle ORM |
+| Authentification | Nuxt Auth Utils, bcrypt, TOTP |
+| Graphiques | Unovis |
+| Validation | Zod |
+| Tests | Vitest, tests E2E HTTP |
+| Déploiement | Docker, Docker Compose, GitLab CI/CD |
+| PWA | `@vite-pwa/nuxt` |
+
+## 🚀 Démarrage local
 
 ### Prérequis
-- Docker et Docker Compose
-- Node.js 22+ (pour le développement local)
-- PostgreSQL 15+
 
-### Installation Rapide avec Docker
+- **Node.js >= 22.22.3**
+- **npm**
+- **Docker et Docker Compose** pour la base de données locale (ou un
+  PostgreSQL 18 accessible)
 
-1. **Cloner le repository**
+### Installation
+
 ```bash
 git clone https://gitlab.com/airgap-app/AirGap.git
 cd AirGap
-```
-
-2. **Configurer les variables d'environnement**
-```bash
+npm ci
 cp .env.example .env
-# Éditer .env avec vos configurations
 ```
 
-⚠️ `NUXT_APP_SECRET` et `ENCRYPTION_KEY` doivent être générés avant le premier
-lancement. Les valeurs à zéro de `.env.example` sont refusées au démarrage :
+Générez les secrets obligatoires :
 
 ```bash
 openssl rand -base64 32
 ```
 
-3. **Lancer l'application avec Docker Compose**
+Renseignez `NUXT_APP_SECRET` et `ENCRYPTION_KEY` dans `.env`. Les valeurs
+d'exemple (zéros, mot de passe documenté, secret trop court) sont refusées au
+démarrage.
+
+Démarrez la base de données locale :
+
 ```bash
-docker compose up -d
+docker compose up -d db
 ```
 
-4. **Accéder à l'application**
-- Application principale: http://localhost:3000
-- Base de données: localhost:5432
+Le fichier `docker-compose.yml` contient PostgreSQL (port `5432`) et Adminer
+(port `8080`) ; `docker compose up -d db` ne démarre que la base. L'application
+tourne avec `npm run dev`.
 
-### Installation pour le Développement
+> En développement local, `NUXT_DATABASE_URL` doit pointer vers `localhost`.
+> L'URL `postgres:5432` de `.env.example` ne fonctionne que depuis un conteneur
+> du réseau Compose.
 
-1. **Installer les dépendances**
-```bash
-npm install
+```env
+NUXT_DATABASE_URL="postgresql://airgap:airgap123@localhost:5432/airgap_db"
 ```
 
-2. **Configurer la base de données**
-
-**Nécessite la variable NUXT_DATABASE_URL dans .env**
+Appliquez les migrations puis lancez le serveur :
 
 ```bash
 npx drizzle-kit migrate
-```
-
-3. **Lancer le serveur de développement**
-```bash
 npm run dev
 ```
 
-## 🏗️ Architecture du Projet
+L'application est disponible sur <http://localhost:3000>.
 
-```
-airgap/
-├── server/             # API côté serveur
-├── app/                # Fichiers de l'app
-      ├── pages/        # Pages de l'app
-      ├── assets/       # Fichiers styles
-      └── components/   # Composants Vue réutilisables
-├── public/             # Fichiers statiques
-├── docker-compose.yml  # Configuration Docker
-├── Dockerfile          # Composants Vue réutilisables
-├── package.json        # Dépendances du projet
-├── package-lock.json   # Dépendances du projet
-├── nuxt.config.js      # Configuration de Nuxt
-├── drizzle.config.ts   # Configuration de Drizzle
-└── README.md           # Documentation
-```
-
-## 🔧 Configuration
-
-### Variables d'Environnement
-
-Créez un fichier `.env` à la racine du projet :
-
-```env
-# Database
-NUXT_DATABASE_URL=postgresql://airgap_user:airgap_password@localhost:5432/airgap
-
-```
-
-### OAuth (optionnel)
-
-Les boutons OAuth sont masqués tant que les clés ne sont pas configurées. Pour
-les activer, utiliser les surcharges runtime (jamais de secret dans l'image) :
-
-```env
-NUXT_OAUTH_GOOGLE_CLIENT_ID=...
-NUXT_OAUTH_GOOGLE_CLIENT_SECRET=...
-NUXT_OAUTH_GITHUB_CLIENT_ID=...
-NUXT_OAUTH_GITHUB_CLIENT_SECRET=...
-```
-
-Callbacks :
-
-- Google : `https://votre-domaine/auth/google`
-- GitHub : `https://votre-domaine/auth/github`
-
-## 📊 Base de Données
-
-### Schéma
-
-La base de données inclut les tables suivantes :
-- `users` - Utilisateurs
-- `accounts` - Comptes bancaires
-- `categories` - Catégories de transactions
-- `transactions` - Transactions financières
-- `budgets` - Budgets mensuels
-- `recurrences` - Gestion des transactions récurrentes
- 
-### Migration
+### Commandes utiles
 
 ```bash
-# Générer une nouvelle migration
-npx drizzle-kit generate
-
-# Exécuter les migrations
-npx drizzle-kit migrate
-
-# Ouvrir le studio Drizzle
-npx drizzle-kit studio
+npm run dev          # serveur de développement
+npm run build        # build de production
+npm run preview      # prévisualisation du build
+npm run lint         # ESLint
+npm run typecheck    # vérification TypeScript
+npm test             # tests unitaires, intégration et E2E
+npm run test:e2e     # tests E2E uniquement
 ```
 
-### Tests
+## 🐳 Docker et production
 
-⚠️ Les tests d'intégration vident la base ciblée (`TRUNCATE`). Ils refusent de s'exécuter si le nom de la base ne finit pas par `_test`, `_preview` ou `_ci`.
+Le dépôt contient deux fichiers Compose :
 
-```bash
-# Créer une base dédiée
-createdb -h localhost -U <user> airgap_test
+- `docker-compose.yml` : base PostgreSQL et Adminer pour le développement.
+- `docker-compose.prod.yml` : application, base de données et service IA, avec
+  healthchecks et réseaux dédiés.
 
-# Appliquer les migrations puis lancer les tests
-NUXT_DATABASE_URL="postgresql://<user>:<password>@localhost:5432/airgap_test" npx drizzle-kit migrate
-NUXT_DATABASE_URL="postgresql://<user>:<password>@localhost:5432/airgap_test" npm test
-```
-
-La suite inclut des tests E2E HTTP (inscription, login, CRUD transactions/budgets/catégories, import, sécurité) exécutés avec `AI_ENABLED=false`. Pour ne lancer que les E2E :
-
-```bash
-NUXT_DATABASE_URL="postgresql://<user>:<password>@localhost:5432/airgap_test" npm run test:e2e
-```
-
-## 🚀 CI/CD GitLab
-
-Le pipeline GitLab (`.gitlab-ci.yml`) exécute :
-
-- lint, typecheck, audit et build ;
-- les tests avec PostgreSQL 18 ;
-- le build et la publication de l'image sur `master` et sur les tags ;
-- un `sync-compose` manuel, un backup PostgreSQL et un déploiement **manuel** sur tag.
-
-Images publiées :
+En production, les images sont publiées dans le registry GitLab :
 
 - application : `registry.gitlab.com/airgap-app/airgap`
 - service IA : `registry.gitlab.com/airgap-app/airgap-ai`
 
-En production, utiliser un tag exact, jamais `:latest`.
-
-### Ordre de déploiement d'un tag
-
-1. **`sync-compose`** dans le projet `AirGap` : copie le compose sur le serveur.
-2. **`deploy-production`** dans le projet `AirGap-AI` : déploie l'IA et vérifie son healthcheck.
-3. **`deploy-production`** dans le projet `AirGap` : sauvegarde PostgreSQL, déploie l'application et vérifie `/api/health`.
-
-Le job `deploy-production` de l'application est bloqué tant que `sync-compose`
-n'a pas été lancé.
-
-### Variables CI/CD protégées
-
-Les mêmes variables sont à définir dans **les deux projets GitLab**
-(`AirGap` et `AirGap-AI`) :
-
-| Variable | Description |
-|---|---|
-| `SSH_HOST` | Hôte du serveur de production |
-| `SSH_USER` | Utilisateur SSH avec accès à Docker |
-| `SSH_PORT` | Port SSH (optionnel, 22 par défaut) |
-| `SSH_PRIVATE_KEY` | Clé privée SSH, type **File** |
-| `PROD_DIR` | Répertoire du compose sur le serveur, ex. `/app` |
-
-Chaque job de déploiement se connecte au registry avec son propre
-`CI_JOB_TOKEN`, via SSH et `--password-stdin`. Aucun token de registry n'est
-stocké durablement sur le serveur.
-
-### Exposition HTTP
+Utilisez toujours un **tag exact**, jamais `:latest`. Le conteneur applicatif
+applique automatiquement les migrations au démarrage via `entrypoint.sh`, puis
+expose `/api/health`.
 
 `AIRGAP_BIND_ADDR` contrôle l'interface d'écoute du port 3000 :
 
 - `127.0.0.1` (défaut) derrière un reverse proxy local ;
 - `0.0.0.0` si Cloudflare atteint directement l'IP publique du serveur.
 
-Dans ce second cas, restreindre le port 3000 aux plages d'IP Cloudflare au
-niveau du firewall, sinon le port est accessible en contournement du proxy.
+La procédure détaillée de déploiement et de rollback est décrite dans
+[`AGENTS.md`](./AGENTS.md) et [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
-### Service IA interne
+## ⚙️ Configuration
 
-Le service `AirGap-AI` est hébergé sur GitLab
-(`https://gitlab.com/airgap-app/AirGap-AI`) et publié dans le registry GitLab.
+Toutes les variables sont documentées dans [`.env.example`](./.env.example).
+Les principales :
 
-Il n'expose plus de port public : il est joignable uniquement par le réseau
-Docker `airgap_ai_net`, et l'application utilise :
+| Variable | Requis | Description |
+|---|---|---|
+| `NUXT_DATABASE_URL` | oui | URL PostgreSQL utilisée par l'application et Drizzle |
+| `NUXT_APP_SECRET` | oui | Secret de session, 32 caractères minimum |
+| `ENCRYPTION_KEY` | oui | Clé AES-256-GCM, stable tant que des données chiffrées existent |
+| `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Compose | Identifiants de la base pour Docker Compose |
+| `NUXT_OAUTH_GOOGLE_CLIENT_ID` / `_SECRET` | non | Active la connexion Google |
+| `NUXT_OAUTH_GITHUB_CLIENT_ID` / `_SECRET` | non | Active la connexion GitHub |
+| `AI_ENABLED` | non | `false` désactive tout appel au service IA |
+| `AIRGAP_AI_PREDICT_URL` | non | URL du service de prédiction IA |
+| `TRUST_PROXY_HEADERS` | non | À activer uniquement derrière un proxy de confiance |
+| `TRUSTED_PROXY_CIDRS` | non | CIDR des proxys autorisés (ex. passerelle Cloudflare) |
+| `RATE_LIMIT_MAX_ATTEMPTS` | non | Tentatives avant verrouillage (défaut : 5) |
+| `RATE_LIMIT_LOCKOUT_MINUTES` | non | Durée du verrouillage (défaut : 15) |
+| `AIRGAP_BIND_ADDR` | production | Interface d'écoute du port 3000 |
 
-```env
-AIRGAP_AI_PREDICT_URL=http://airgap-ai:8000/predire
+### OAuth
+
+Les boutons OAuth sont masqués tant que les clés ne sont pas configurées. Les
+secrets sont lus à l'exécution, jamais intégrés à l'image.
+
+Callbacks à déclarer chez le fournisseur :
+
+- Google : `https://votre-domaine/auth/google`
+- GitHub : `https://votre-domaine/auth/github`
+
+### Service IA
+
+La catégorisation IA est optionnelle. Quand elle est activée, les libellés de
+transactions sont envoyés au service configuré par `AIRGAP_AI_PREDICT_URL`.
+Mettez `AI_ENABLED=false` pour désactiver tout appel sortant.
+
+En production, `docker-compose.prod.yml` force l'URL interne
+`http://airgap-ai:8000/predire` : le service n'est joignable que sur le réseau
+Docker `airgap_ai_net` et aucun libellé ne transite par Internet.
+
+## 🏗️ Architecture
+
+```text
+app/
+  assets/css/            styles globaux et thèmes
+  components/            composants métier, charts et UI
+  composables/           composables Vue partagés
+  lib/                   utilitaires front (format, budgets, filtres)
+  middleware/            authenticated, guest, require-2fa
+  pages/                 pages Nuxt
+server/
+  api/                   endpoints Nitro
+  middleware/            authentification, en-têtes, taille des requêtes
+  plugins/               vérifications de démarrage
+  routes/auth/           callbacks OAuth Google et GitHub
+  services/              logique métier (comptes, budgets, dashboard...)
+  utils/                 auth, chiffrement, rate-limit, ownership
+shared/                  types et constantes partagés
+drizzle/schema/          schéma Drizzle
+drizzle-migrations/      migrations SQL versionnées
+tests/                   unitaires, intégration et E2E
+scripts/                 scripts d'exploitation
+public/                  fichiers statiques et icônes PWA
 ```
 
-Cela évite que les libellés de transactions transitent par Internet.
+Fichiers racine notables : `nuxt.config.js`, `drizzle.config.ts`, `Dockerfile`,
+`entrypoint.sh`, `docker-compose.yml`, `docker-compose.prod.yml` et
+`.gitlab-ci.yml`.
 
-⚠️ L'IA doit être déployée après `sync-compose` et avant l'application, avec
-`AIRGAP_AI_IMAGE` pointant vers un tag publié. Le job `deploy-production`
-d'`AirGap-AI` vérifie que le compose contient bien `airgap_ai_net` avant de
-démarrer.
+Points clés :
 
-## 🎯 Utilisation
+- toutes les requêtes sont filtrées par `userId` ;
+- les rattachements à un `accountId` client passent par
+  `server/utils/ownership.ts` ;
+- les mots de passe utilisent bcrypt, avec migration transparente des anciens
+  hashes scrypt au login ;
+- les descriptions et secrets 2FA sont chiffrés en AES-256-GCM.
 
-### Première Connexion
+## 📊 Base de données
 
-1. **Créer un compte utilisateur**
-2. **Configurer vos catégories de dépenses**
-3. **Définir vos budgets mensuels**
+Le schéma Drizzle couvre notamment :
 
-### Fonctionnalités Principales
+- `users` : comptes, fournisseur d'authentification, 2FA et version de session ;
+- `accounts` : comptes, solde initial, taux d'épargne, devise et archivage ;
+- `categories` : catégories système (`userId` nul) et personnalisées ;
+- `transactions` : montant, date, type, description chiffrée et signature
+  d'import ; les virements portent en plus `transferId`, `transferDirection` et
+  `transferAccountId` ;
+- `budgets` : enveloppes rattachées à un compte ;
+- `senderRecipient` : émetteurs et destinataires ;
+- `recurrences` : base pour les mouvements récurrents ;
+- tables d'association : `assoTransactionsCategories`, `assoBudgetCategories`,
+  `assoAccountsCategories`.
 
-#### Tableau de Bord
-- Vue d'ensemble des finances
-- Graphiques de tendances
+### Migrations
 
-#### Gestion Budgétaire
-- Création de budgets par catégorie
-- Suivi en temps réel des dépenses
+```bash
+# Générer une migration après une modification du schéma
+npm run db:generate
+
+# Appliquer les migrations
+npm run db:migrate
+
+# Ouvrir Drizzle Studio
+npx drizzle-kit studio
+```
+
+Une migration déjà appliquée ne doit jamais être modifiée : créez-en une
+nouvelle. Les migrations destructives (`DROP`, `NOT NULL`) doivent être
+précédées d'un backfill et testées sur une copie de base représentative.
+
+### Scripts d'exploitation
+
+| Commande | Usage |
+|---|---|
+| `npm run db:check-emails` | Détecte les doublons d'email avant une migration d'unicité |
+| `npm run db:backfill-signatures` | Calcule les signatures d'import manquantes |
+| `npm run db:reencrypt` | Ré-encrypte les données v1 vers le format courant |
+| `scripts/backup-prod.sh` | Sauvegarde PostgreSQL compressée avec rétention |
+
+Les scripts Node lisent `NUXT_DATABASE_URL`, et `ENCRYPTION_KEY` pour le
+ré-encryptage.
+
+## 🧪 Tests
+
+⚠️ Les tests d'intégration vident la base ciblée (`TRUNCATE`). Le nom de la base
+doit finir par `_test`, `_preview` ou `_ci`, sinon la suite refuse de démarrer.
+Ne jamais pointer vers la production.
+
+```bash
+docker run -d --name airgap-test-db \
+  -e POSTGRES_USER=airgap \
+  -e POSTGRES_PASSWORD=airgap_test_password \
+  -e POSTGRES_DB=airgap_test \
+  -p 127.0.0.1:55432:5432 postgres:18
+
+export NUXT_DATABASE_URL="postgresql://airgap:airgap_test_password@127.0.0.1:55432/airgap_test"
+export NUXT_APP_SECRET="fedcba9876543210fedcba9876543210"
+export ENCRYPTION_KEY="0123456789abcdef0123456789abcdef"
+export AI_ENABLED=false
+
+npx drizzle-kit migrate
+npm test
+```
+
+La suite couvre les services, la sécurité (isolation `userId`, IDOR, rate-limit),
+l'import, les virements, l'épargne, le dashboard et les parcours HTTP
+d'inscription, connexion et CRUD. Les E2E sont exécutés avec `AI_ENABLED=false`.
+
+## 🔁 CI/CD et déploiement
+
+Le pipeline GitLab exécute :
+
+- `quality` : lint, typecheck, `npm audit --audit-level=high` et build ;
+- `test` : suite Vitest avec PostgreSQL 18 ;
+- `build-image` : publication de l'image sur `master` et sur les tags ;
+- `sync-compose`, puis déploiement **manuel** sur tag.
+
+Ordre de déploiement d'un tag :
+
+1. `sync-compose` dans le projet `AirGap` ;
+2. `deploy-production` dans le projet `AirGap-AI` ;
+3. `deploy-production` dans le projet `AirGap` : sauvegarde PostgreSQL,
+   déploiement de l'image et vérification de `/api/health`.
+
+Les variables CI/CD protégées et le rollback sont détaillés dans
+[`CONTRIBUTING.md`](./CONTRIBUTING.md) et [`AGENTS.md`](./AGENTS.md).
 
 ## 🔒 Sécurité
 
-- Authentification utilisateur + 2FA (TOTP, secret chiffré en base)
-- Validation des entrées côté serveur (Zod)
-- Sessions sécurisées (secret de session validé au démarrage)
-- Chiffrement des données sensibles (AES-256-GCM : descriptions, secret 2FA)
-- Rate-limiting / lockout sur l'authentification et la 2FA
-- Isolation des données par utilisateur (anti-IDOR)
+- Isolation systématique des données par `userId` et vérification des
+  rattachements (anti-IDOR).
+- Validation des entrées côté serveur avec Zod.
+- Mots de passe bcrypt, compatibilité scrypt migrée au login.
+- Chiffrement AES-256-GCM des descriptions et secrets 2FA.
+- 2FA TOTP, rate-limiting et verrouillage des tentatives d'authentification.
+- En-têtes de sécurité, limite de taille des requêtes et secrets validés au
+  démarrage.
 
-### ⚠️ Configuration déploiement importante (derrière un reverse proxy)
+⚠️ Derrière un reverse proxy, n'activez `TRUST_PROXY_HEADERS` que si le proxy
+supprime le `X-Forwarded-For` entrant avant de poser le sien. Pour Cloudflare via
+une passerelle privée, renseignez son CIDR dans `TRUSTED_PROXY_CIDRS`. Les
+détails (multi-instance, Redis, sauvegardes, restauration) sont dans
+[`AGENTS.md`](./AGENTS.md).
 
-L'application est conteneurisée et tourne généralement derrière un reverse proxy
-(nginx, Traefik, Caddy...). La variable **`TRUST_PROXY_HEADERS`** contrôle la lecture
-de l'IP client pour le rate-limiting :
+## 🤝 Contribuer
 
-- **`TRUST_PROXY_HEADERS=true`** — à n'activer **QUE** si votre reverse proxy
-  **strip** le `X-Forwarded-For` entrant avant de poser le sien. Sans cela, un
-  attaquant peut forger cet en-tête et contourner le rate-limit.
-- **`TRUST_PROXY_HEADERS=false`** (défaut) — l'IP lue est celle du socket. **Derrière
-  un proxy**, tous les utilisateurs apparaissent avec la même IP → le rate-limit
-  login verrouille l'application après 5 tentatives échouées cumulées
-  (déni de service auto-infligé). Le serveur log un warning au démarrage en
-  production si la variable n'est pas définie.
+Le dépôt officiel est GitLab :
 
-**En production derrière un proxy de confiance** : configurez le proxy pour strip
-le XFF entrant, puis passez `TRUST_PROXY_HEADERS=true`.
+- code : <https://gitlab.com/airgap-app/AirGap>
+- issues : <https://gitlab.com/airgap-app/AirGap/-/issues>
+- merge requests : <https://gitlab.com/airgap-app/AirGap/-/merge_requests>
 
-### Cloudflare derrière une passerelle privée
-
-Si Cloudflare atteint l'origine via une passerelle privée (par exemple
-`10.20.0.2`), renseignez son CIDR dans `TRUSTED_PROXY_CIDRS` :
-
-```env
-TRUSTED_PROXY_CIDRS=10.20.0.2/32
-```
-
-L'IP client est alors lue depuis `CF-Connecting-IP`, mais uniquement si la
-connexion TCP vient réellement de cette passerelle. Le port applicatif ne doit
-pas être joignable directement depuis Internet.
-
-### Rate-limiting en multi-instance
-
-Le rate-limit utilise le storage Nitro (**en mémoire par défaut**). En
-multi-instance (plusieurs containers/PM2), chaque instance a son propre compteur :
-un attaquant qui répartit ses requêtes contourne le lockout. Configurez un driver
-partagé (Redis) pour le namespace `cache` dans `nuxt.config.js` :
-
-```js
-nitro: {
-  storage: {
-    cache: { driver: 'redis', url: process.env.REDIS_URL }
-  }
-}
-```
-
-Seuils configurables via `RATE_LIMIT_MAX_ATTEMPTS` et `RATE_LIMIT_LOCKOUT_MINUTES`.
-
-### Sauvegardes PostgreSQL
-
-Le script `scripts/backup-prod.sh` sauvegarde la base dans `/app/backups`, vérifie
-l'intégrité du gzip et supprime les fichiers de plus de 30 jours.
-
-Exemple de cron quotidien :
-
-```cron
-0 3 * * * deploy /usr/local/sbin/airgap-backup
-```
-
-La restauration doit être testée régulièrement sur une base dédiée.
-
-## 📱 Responsive Design
-
-L'application est entièrement responsive et fonctionne sur :
-- Desktop (1920px+)
-- Tablette (768px - 1024px)
-- Mobile (320px - 768px)
+Les MR ciblent `master` et ne sont mergées qu'avec un pipeline vert. Les commits
+et MR assistés par IA sont suffixés **`(IA)`**. Le workflow complet est décrit
+dans [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## 📄 Licence
 
-Ce projet est sous licence AGPLv3. Voir le fichier LICENSE pour plus de détails.
+Ce projet est sous licence **AGPLv3**. Voir le fichier [LICENSE](./LICENSE).
 
 ## 🆘 Support
 
-Pour toute question ou problème :
-- Ouvrez une issue sur GitLab : https://gitlab.com/airgap-app/AirGap/-/issues
-- Consultez la documentation
-- Contactez l'équipe de support sur Discord
+- Ouvrir une issue sur GitLab : <https://gitlab.com/airgap-app/AirGap/-/issues>
+- Rejoindre la communauté Discord : <https://discord.gg/XD3B7bUUPC>
 
 ---
 
