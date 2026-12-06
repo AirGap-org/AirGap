@@ -30,7 +30,7 @@
     <svg
         v-if="hasFlow"
         class="mt-4 hidden h-auto w-full md:block"
-        viewBox="0 0 800 440"
+        viewBox="0 0 800 520"
         role="img"
         :aria-label="`Cashflow : ${formatCurrency(totalIncome)} de revenus vers ${formatCurrency(totalExpense)} de dépenses.`"
         @mouseleave="hovered = null"
@@ -154,7 +154,7 @@
     </svg>
 
     <!-- Mobile : version simplifiée -->
-    <div v-if="hasFlow" class="mt-4 space-y-4 md:hidden">
+    <div v-if="hasFlow" class="mt-4 space-y-5 md:hidden">
       <div>
         <p class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Revenus</p>
         <ul class="mt-2 space-y-2">
@@ -213,12 +213,14 @@ const props = defineProps({
   expenses: { type: Array, default: () => [] },
 })
 
-const plotTop = 50
-const plotBottom = 400
+const plotTop = 56
+const plotBottom = 476
 const usable = plotBottom - plotTop
-const centerRatio = 0.66
+const centerRatio = 0.78
 const centerHeight = usable * centerRatio
 const centerY = plotTop + (usable - centerHeight) / 2
+const nodeGap = 12
+const linkGap = 12
 const sourceBarX = 158
 const barWidth = 10
 const centerBarX = 420
@@ -278,11 +280,13 @@ function layoutLabels(nodes) {
 
 function layout(nodes) {
   const sum = nodes.reduce((total, node) => total + Number(node.amount || 0), 0)
+  const count = nodes.length
+  const available = usable - nodeGap * Math.max(count - 1, 0)
   let y = plotTop
   return nodes.map((node, index) => {
-    const h = sum > 0 ? (Number(node.amount || 0) / sum) * usable : 0
+    const h = sum > 0 ? (Number(node.amount || 0) / sum) * available : 0
     const item = { ...node, id: `${node.kind}-${index}`, y, h }
-    y += h
+    y += h + nodeGap
     return item
   })
 }
@@ -293,30 +297,35 @@ function ribbon(x1, y1, h1, x2, y2, h2) {
 }
 
 const links = computed(() => {
-  const ratio = centerHeight / usable
+  const totalValue = total.value || 1
+  const sourceCount = sourceNodes.value.length
+  const destinationCount = destinationNodes.value.length
+  const incomingAvailable = centerHeight - linkGap * Math.max(sourceCount - 1, 0)
+  const outgoingAvailable = centerHeight - linkGap * Math.max(destinationCount - 1, 0)
+
   let incomingOffset = 0
   const incoming = sourceNodes.value.map((node) => {
-    const endHeight = node.h * ratio
+    const endHeight = (Number(node.amount || 0) / totalValue) * incomingAvailable
     const link = {
       id: `source-${node.id}`,
       nodeId: node.id,
       kind: node.kind,
       path: ribbon(sourceBarX + barWidth, node.y, node.h, centerBarX, centerY + incomingOffset, endHeight),
     }
-    incomingOffset += endHeight
+    incomingOffset += endHeight + linkGap
     return link
   })
 
   let outgoingOffset = 0
   const outgoing = destinationNodes.value.map((node) => {
-    const startHeight = node.h * ratio
+    const startHeight = (Number(node.amount || 0) / totalValue) * outgoingAvailable
     const link = {
       id: `destination-${node.id}`,
       nodeId: node.id,
       kind: node.kind,
       path: ribbon(centerBarX + centerBarWidth, centerY + outgoingOffset, startHeight, expenseBarX, node.y, node.h),
     }
-    outgoingOffset += startHeight
+    outgoingOffset += startHeight + linkGap
     return link
   })
 
@@ -355,7 +364,7 @@ function share(amount) {
 }
 
 function truncate(name) {
-  return name.length > 18 ? `${name.slice(0, 17)}…` : name
+  return name.length > 20 ? `${name.slice(0, 19)}…` : name
 }
 
 const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
