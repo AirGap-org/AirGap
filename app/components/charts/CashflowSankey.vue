@@ -225,9 +225,6 @@ const barWidth = 10
 const centerBarX = 420
 const centerBarWidth = 12
 const expenseBarX = 640
-const midGap = 8
-const incomingMidX = (sourceBarX + barWidth + centerBarX) / 2
-const outgoingMidX = (centerBarX + centerBarWidth + expenseBarX) / 2
 
 const hovered = ref(null)
 
@@ -293,58 +290,37 @@ function layout(nodes) {
   })
 }
 
-function ribbon3(x1, y1, h1, x2, y2, h2, x3, y3, h3) {
-  const first = (x1 + x2) / 2
-  const second = (x2 + x3) / 2
-  return `M ${x1} ${y1} C ${first} ${y1}, ${first} ${y2}, ${x2} ${y2} C ${second} ${y2}, ${second} ${y3}, ${x3} ${y3} L ${x3} ${y3 + h3} C ${second} ${y3 + h3}, ${second} ${y2 + h2}, ${x2} ${y2 + h2} C ${first} ${y2 + h2}, ${first} ${y1 + h1}, ${x1} ${y1 + h1} Z`
+function ribbon(x1, y1, h1, x2, y2, h2) {
+  const mid = (x1 + x2) / 2
+  return `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2} L ${x2} ${y2 + h2} C ${mid} ${y2 + h2}, ${mid} ${y1 + h1}, ${x1} ${y1 + h1} Z`
 }
 
 const links = computed(() => {
   const totalValue = total.value || 1
-  const sourceCount = sourceNodes.value.length
-  const destinationCount = destinationNodes.value.length
-  const incomingMidAvailable = centerHeight - midGap * Math.max(sourceCount - 1, 0)
-  const outgoingMidAvailable = centerHeight - midGap * Math.max(destinationCount - 1, 0)
 
-  let incomingCenterOffset = 0
-  let incomingMidOffset = 0
+  let incomingOffset = 0
   const incoming = sourceNodes.value.map((node) => {
-    const ratio = Number(node.amount || 0) / totalValue
-    const centerBandHeight = ratio * centerHeight
-    const midBandHeight = ratio * incomingMidAvailable
+    const endHeight = (Number(node.amount || 0) / totalValue) * centerHeight
     const link = {
       id: `source-${node.id}`,
       nodeId: node.id,
       kind: node.kind,
-      path: ribbon3(
-          sourceBarX + barWidth, node.y, node.h,
-          incomingMidX, centerY + incomingMidOffset, midBandHeight,
-          centerBarX, centerY + incomingCenterOffset, centerBandHeight,
-      ),
+      path: ribbon(sourceBarX + barWidth, node.y, node.h, centerBarX, centerY + incomingOffset, endHeight),
     }
-    incomingCenterOffset += centerBandHeight
-    incomingMidOffset += midBandHeight + midGap
+    incomingOffset += endHeight
     return link
   })
 
-  let outgoingCenterOffset = 0
-  let outgoingMidOffset = 0
+  let outgoingOffset = 0
   const outgoing = destinationNodes.value.map((node) => {
-    const ratio = Number(node.amount || 0) / totalValue
-    const centerBandHeight = ratio * centerHeight
-    const midBandHeight = ratio * outgoingMidAvailable
+    const startHeight = (Number(node.amount || 0) / totalValue) * centerHeight
     const link = {
       id: `destination-${node.id}`,
       nodeId: node.id,
       kind: node.kind,
-      path: ribbon3(
-          centerBarX + centerBarWidth, centerY + outgoingCenterOffset, centerBandHeight,
-          outgoingMidX, centerY + outgoingMidOffset, midBandHeight,
-          expenseBarX, node.y, node.h,
-      ),
+      path: ribbon(centerBarX + centerBarWidth, centerY + outgoingOffset, startHeight, expenseBarX, node.y, node.h),
     }
-    outgoingCenterOffset += centerBandHeight
-    outgoingMidOffset += midBandHeight + midGap
+    outgoingOffset += startHeight
     return link
   })
 
