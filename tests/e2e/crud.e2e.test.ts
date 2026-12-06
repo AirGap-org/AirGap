@@ -292,6 +292,34 @@ describe('E2E CRUD', () => {
         expect(importedRows).toHaveLength(2)
     })
 
+    it('import CSV : conserve les lignes valides quand une ligne est invalide', async () => {
+        const accountResponse = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Import partiel ${suffix}`,
+            accountType: 'courant'
+        })
+        expect(accountResponse.status).toBe(200)
+        const accountId = accountResponse.body.account.id
+
+        const response = await alice.post<{ count: number; skipped: Array<{ index: number; message: string }> }>(
+            '/api/transactions/import',
+            {
+                transactions: [
+                    { date: '2026-04-01T00:00:00.000Z', description: `Valide 1 ${suffix}`, amount: 10, accountId },
+                    { date: '2026-04-02T00:00:00.000Z', description: `Valide 2 ${suffix}`, amount: 20, accountId },
+                    { date: '2026-04-03T00:00:00.000Z', description: `Invalide ${suffix}`, amount: null, accountId }
+                ]
+            }
+        )
+
+        expect(response.status).toBe(200)
+        expect(response.body.count).toBe(2)
+        expect(response.body.skipped).toHaveLength(1)
+        expect(response.body.skipped[0]?.index).toBe(2)
+
+        const rows = await db.select().from(transactions).where(eq(transactions.accountId, accountId))
+        expect(rows).toHaveLength(2)
+    })
+
     it('classify et predict avec IA désactivée', async () => {
         const classify = await alice.post<{ aiEnabled: boolean; transactions: JsonObject[] }>('/api/transactions/classify', {
             transactions: [{ description: 'Test IA', amount: 10 }]
