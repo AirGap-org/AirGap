@@ -39,7 +39,7 @@
         :categories="categories"
         :views="allViews"
         :result-count="filteredTransactions.length"
-        :total-count="transactions.length"
+        :total-count="totalTransactions"
         @update:search="searchQuery = $event"
         @update:filters="filters = $event"
         @apply-view="applyView"
@@ -112,6 +112,12 @@
                 </span>
               </button>
             </div>
+          </div>
+
+          <div v-if="hasMore" class="border-t border-border p-4 text-center">
+            <button type="button" class="btn btn-outline h-9" :disabled="loadingMore" @click="loadMore">
+              {{ loadingMore ? 'Chargement…' : `Charger plus (${loadedOffset} sur ${totalTransactions})` }}
+            </button>
           </div>
         </div>
       </section>
@@ -239,6 +245,7 @@ import { formatCurrency, formatSignedCurrency } from '~/lib/format'
 import {
   applyViewFilters,
   BUILTIN_TRANSACTION_VIEWS,
+  countActiveFilters,
   filtersToQuery,
   filterTransactions,
   parseFiltersFromQuery,
@@ -255,9 +262,12 @@ const { confirm } = useConfirm()
 const pendingDeletes = new Map()
 
 const transactions = ref([])
-const accounts = ref([])
-const categories = ref([])
+const { accounts } = await useAccounts()
+const { categories } = await useCategories()
+const totalTransactions = ref(0)
+const loadedOffset = ref(0)
 const loading = ref(true)
+const loadingMore = ref(false)
 const isParsing = ref(false)
 const isPredictingAll = ref(false)
 const isBulkUpdating = ref(false)
@@ -278,9 +288,13 @@ const editingTransaction = ref(null)
 const fileInput = ref(null)
 
 const VIEWS_STORAGE_KEY = 'airgap.transactionViews'
+const PAGE_SIZE = 100
+const ALL_PAGES_SIZE = 500
+const MAX_ALL_PAGES = 20
 
 const allViews = computed(() => [...BUILTIN_TRANSACTION_VIEWS, ...customViews.value])
 const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
+const hasMore = computed(() => loadedOffset.value < totalTransactions.value)
 const selectedTransaction = computed(() => transactions.value.find((transaction) => transaction.id === selectedId.value) ?? null)
 
 const filteredTransactions = computed(() => filterTransactions(transactions.value, filters.value, debouncedSearch.value))
@@ -318,6 +332,9 @@ watch(accountFilter, async () => {
   else query.account = accountFilter.value
   await router.replace({ query })
   await loadTransactions()
+  if (hasMore.value && (debouncedSearch.value.trim() || countActiveFilters(filters.value) > 0)) {
+    await loadAllPages()
+  }
 })
 
 watch(() => route.query.account, (value) => {
@@ -325,9 +342,13 @@ watch(() => route.query.account, (value) => {
   if (next !== accountFilter.value) accountFilter.value = next
 })
 
-watch(() => route.query.tx, (value) => {
+watch(() => route.query.tx, async (value) => {
   if (typeof value !== 'string' || !value) return
-  const transaction = transactions.value.find((item) => item.id === value)
+  let transaction = transactions.value.find((item) => item.id === value)
+  if (!transaction && hasMore.value) {
+    await loadAllPages()
+    transaction = transactions.value.find((item) => item.id === value)
+  }
   if (transaction) selectTransaction(transaction)
 })
 
@@ -342,6 +363,12 @@ watch([filters, debouncedSearch], () => {
   if (selectedId.value && !visible.has(selectedId.value)) {
     selectedId.value = null
     mobileDetailOpen.value = false
+  }
+
+  // La recherche et les filtres s'appliquent côté client (descriptions chiffrées),
+  // il faut donc charger les pages restantes pour ne pas ignorer de résultats.
+  if (hasMore.value && (debouncedSearch.value.trim() || countActiveFilters(filters.value) > 0)) {
+    void loadAllPages()
   }
 }, { deep: true })
 
@@ -409,12 +436,19 @@ function loadViews() {
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   loadViews()
-  await Promise.all([loadAccounts(), loadCategories()])
   await loadTransactions()
+
+  if (hasMore.value && (debouncedSearch.value.trim() || countActiveFilters(filters.value) > 0)) {
+    await loadAllPages()
+  }
 
   const requested = typeof route.query.tx === 'string' ? route.query.tx : null
   if (requested) {
-    const transaction = transactions.value.find((item) => item.id === requested)
+    let transaction = transactions.value.find((item) => item.id === requested)
+    if (!transaction && hasMore.value) {
+      await loadAllPages()
+      transaction = transactions.value.find((item) => item.id === requested)
+    }
     if (transaction) selectTransaction(transaction)
   }
 })
@@ -423,29 +457,55 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
 })
 
-async function loadAccounts() {
-  const response = await $fetch('/api/accounts')
-  accounts.value = response.accounts || []
-}
+async function loadTransactions({ append = false, pageSize = PAGE_SIZE } = {}) {
+  const offset = append ? loadedOffset.value : 0
+  const limit = append
+      ? pageSize
+      : Math.max(PAGE_SIZE, Math.min(loadedOffset.value, ALL_PAGES_SIZE))
 
-async function loadCategories() {
-  const response = await $fetch('/api/categories')
-  categories.value = response.categories || response || []
-}
-
-async function loadTransactions() {
   try {
-    loading.value = true
-    const query = accountFilter.value !== 'all' ? `?accountId=${encodeURIComponent(accountFilter.value)}` : ''
-    const response = await $fetch(`/api/transactions${query}`)
-    transactions.value = (response.transactions || []).map((transaction) => ({
+    if (append) loadingMore.value = true
+    else loading.value = true
+
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (offset) params.set('offset', String(offset))
+    if (accountFilter.value !== 'all') params.set('accountId', accountFilter.value)
+
+    const response = await $fetch(`/api/transactions?${params.toString()}`)
+    const rows = (response.transactions || []).map((transaction) => ({
       ...transaction,
       category: transaction.category?.name || '',
       categoryId: transaction.category?.id ?? null,
       amount: Number(transaction.amount),
     }))
+
+    transactions.value = append ? [...transactions.value, ...rows] : rows
+    loadedOffset.value = offset + rows.length
+    totalTransactions.value = typeof response.total === 'number' ? response.total : transactions.value.length
   } finally {
     loading.value = false
+    loadingMore.value = false
+  }
+}
+
+async function loadMore() {
+  if (loadingMore.value || !hasMore.value) return
+  await loadTransactions({ append: true })
+}
+
+let loadingAllPages = false
+
+async function loadAllPages() {
+  if (loadingAllPages) return
+  loadingAllPages = true
+  try {
+    let guard = 0
+    while (hasMore.value && guard < MAX_ALL_PAGES) {
+      await loadTransactions({ append: true, pageSize: ALL_PAGES_SIZE })
+      guard++
+    }
+  } finally {
+    loadingAllPages = false
   }
 }
 

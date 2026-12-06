@@ -1,3 +1,4 @@
+<!-- eslint-disable vue/multi-word-component-names -->
 <template>
   <span class="badge" :class="toneClass"><slot /></span>
 </template>

@@ -98,7 +98,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { Plus, Wallet } from 'lucide-vue-next'
 import Amount from '~/components/Amount.vue'
 import Badge from '~/components/Badge.vue'
@@ -109,19 +109,15 @@ import { useConfirm } from '~/composables/useConfirm'
 useHead({ title: 'AirGap | Comptes' })
 definePageMeta({ middleware: ['authenticated'] })
 
-const dataVersion = useState('data-version', () => 0)
 const { show } = useToast()
 const { confirm } = useConfirm()
 const showModal = ref(false)
 const selectedAccount = ref(null)
 
-const { data, pending, refresh } = await useFetch('/api/accounts', { key: 'accounts-page' })
-const accounts = computed(() => data.value?.accounts ?? [])
+const { accounts, pending, refresh } = await useAccounts()
 const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
 const archivedAccounts = computed(() => accounts.value.filter((account) => account.isArchived))
 const totalBalance = computed(() => activeAccounts.value.reduce((sum, account) => sum + Number(account.currentBalance || 0), 0))
-
-watch(dataVersion, () => refresh())
 
 function openCreate() {
   selectedAccount.value = null

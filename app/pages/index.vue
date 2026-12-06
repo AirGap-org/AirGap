@@ -114,7 +114,18 @@
       </section>
     </div>
 
-    <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" :period="period" />
+    <ClientOnly>
+      <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" :period="period" />
+      <template #fallback>
+        <div class="mt-8 space-y-4">
+          <div class="card h-96 animate-pulse" />
+          <div class="grid gap-4 lg:grid-cols-2">
+            <div class="card h-72 animate-pulse" />
+            <div class="card h-72 animate-pulse" />
+          </div>
+        </div>
+      </template>
+    </ClientOnly>
   </div>
 </template>
 
