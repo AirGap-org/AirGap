@@ -22,7 +22,7 @@
         >
           <Sparkles class="h-4 w-4" aria-hidden="true" />
         </button>
-        <button type="button" class="btn btn-outline h-9" :disabled="isParsing" @click="fileInput?.click()">
+        <button type="button" class="btn btn-outline h-9" :disabled="isParsing" @click="importGuideOpen = true">
           <Upload class="h-4 w-4" aria-hidden="true" />
           <span class="hidden sm:inline">{{ isParsing ? 'Import…' : 'Importer' }}</span>
         </button>
@@ -192,6 +192,13 @@
       </p>
     </AppModal>
 
+    <CsvImportModal
+        v-model="importGuideOpen"
+        :account-name="importAccount?.accountName ?? ''"
+        :is-parsing="isParsing"
+        @select-file="onSelectImportFile"
+    />
+
     <TransactionModal
         v-model="showTransactionModal"
         :transaction="editingTransaction"
@@ -248,6 +255,7 @@ const selectedId = ref(null)
 const selectedIds = ref([])
 const activeIndex = ref(-1)
 const helpOpen = ref(false)
+const importGuideOpen = ref(false)
 const mobileDetailOpen = ref(false)
 const isSplitView = useMediaQuery('(min-width: 1024px)')
 const mobileSheetOpen = computed({
@@ -267,6 +275,9 @@ const MAX_ALL_PAGES = 20
 
 const allViews = computed(() => [...BUILTIN_TRANSACTION_VIEWS, ...customViews.value])
 const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
+const importAccount = computed(() => accountFilter.value !== 'all'
+    ? accounts.value.find((account) => account.id === accountFilter.value)
+    : activeAccounts.value[0])
 const hasMore = computed(() => loadedOffset.value < totalTransactions.value)
 const selectedTransaction = computed(() => transactions.value.find((transaction) => transaction.id === selectedId.value) ?? null)
 
@@ -716,6 +727,11 @@ function bulkDelete() {
       },
     },
   })
+}
+
+function onSelectImportFile() {
+  importGuideOpen.value = false
+  fileInput.value?.click()
 }
 
 function onFileSelected(event) {
