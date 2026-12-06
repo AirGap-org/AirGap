@@ -11,16 +11,19 @@
     <div class="border-b border-border px-5 py-4">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <p class="text-2xl font-semibold tabular-nums" :class="isIncome ? 'text-positive' : 'text-negative'">
-            {{ isIncome ? '+' : '-' }} {{ formatCurrency(transaction.amount) }}
-          </p>
+          <Amount
+              :value="isIncome ? transaction.amount : -transaction.amount"
+              signed
+              tone="auto"
+              class="block text-2xl font-semibold"
+          />
           <p class="mt-1 text-sm text-muted-foreground">
             {{ formatDate(transaction.date) }} · {{ transaction.accountName || 'Compte inconnu' }}
           </p>
         </div>
-        <span class="badge shrink-0" :class="isIncome ? 'border-positive/30 text-positive' : 'border-negative/30 text-negative'">
+        <Badge class="shrink-0" :tone="isIncome ? 'positive' : 'negative'">
           {{ isIncome ? 'Revenu' : 'Dépense' }}
-        </span>
+        </Badge>
       </div>
     </div>
 
@@ -97,6 +100,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { MousePointerClick, Sparkles, Trash2 } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import Badge from '~/components/Badge.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 
 const props = defineProps({
@@ -150,7 +155,6 @@ function submit() {
   })
 }
 
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0)
 const formatDate = (value) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(value))
 
 function toDateInput(value) {

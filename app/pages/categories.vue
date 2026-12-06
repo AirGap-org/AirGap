@@ -38,9 +38,12 @@
             <div class="flex min-w-0 items-center gap-2.5">
               <span class="h-2 w-2 shrink-0 rounded-full" :class="category.typeTransaction === 'revenu' ? 'bg-positive' : 'bg-negative'" />
               <span class="truncate text-sm text-foreground">{{ category.name }}</span>
-              <span class="badge shrink-0" :class="category.typeTransaction === 'revenu' ? 'border-positive/30 text-positive' : 'border-negative/30 text-negative'">
+              <Badge
+                  class="shrink-0"
+                  :tone="category.typeTransaction === 'revenu' ? 'positive' : 'negative'"
+              >
                 {{ category.typeTransaction === 'revenu' ? 'Revenu' : 'Dépense' }}
-              </span>
+              </Badge>
             </div>
 
             <div class="flex shrink-0 items-center gap-1">
@@ -96,6 +99,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { Plus, SquarePen, Tag, Trash2 } from 'lucide-vue-next'
+import Badge from '~/components/Badge.vue'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'
 

@@ -5,12 +5,9 @@
         <h3 class="text-sm font-semibold text-foreground">Cashflow</h3>
         <p class="mt-0.5 text-xs text-muted-foreground">Des revenus vers les dépenses.</p>
       </div>
-      <span
-          class="badge"
-          :class="savings >= 0 ? 'border-positive/30 text-positive' : 'border-negative/30 text-negative'"
-      >
+      <Badge :tone="savings >= 0 ? 'positive' : 'negative'">
         Taux d'épargne {{ formatRate(savingsRate) }}
-      </span>
+      </Badge>
     </div>
 
     <div class="mt-2 flex h-5 items-center gap-2 truncate text-xs text-muted-foreground">
@@ -207,6 +204,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { ArrowRightLeft } from 'lucide-vue-next'
+import Badge from '~/components/Badge.vue'
+import { formatCurrency as formatCurrencyFull, formatRate } from '~/lib/format'
 
 const props = defineProps({
   sources: { type: Array, default: () => [] },
@@ -362,11 +361,5 @@ function truncate(name) {
   return name.length > 20 ? `${name.slice(0, 19)}…` : name
 }
 
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-}).format(Number(value) || 0)
-
-const formatRate = (value) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(value)} %`
+const formatCurrency = (value) => formatCurrencyFull(value, { maximumFractionDigits: 0 })
 </script>

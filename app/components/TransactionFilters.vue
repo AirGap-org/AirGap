@@ -13,19 +13,13 @@
         >
       </div>
 
-      <div class="flex shrink-0 gap-1 rounded-lg border border-border bg-muted p-1" role="group" aria-label="Type de transaction">
-        <button
-            v-for="filter in typeFilters"
-            :key="filter.value"
-            type="button"
-            class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
-            :class="filters.type === filter.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-            :aria-pressed="filters.type === filter.value"
-            @click="update({ type: filter.value })"
-        >
-          {{ filter.label }}
-        </button>
-      </div>
+      <SegmentedControl
+          class="shrink-0"
+          :model-value="filters.type"
+          :options="typeFilters"
+          aria-label="Type de transaction"
+          @update:model-value="update({ type: $event })"
+      />
 
       <button
           type="button"
@@ -37,7 +31,7 @@
       >
         <SlidersHorizontal class="h-4 w-4" />
         Filtres
-        <span v-if="activeCount" class="badge border-primary/30 bg-primary/10 text-primary-700">{{ activeCount }}</span>
+        <Badge v-if="activeCount" tone="primary">{{ activeCount }}</Badge>
       </button>
 
       <span class="shrink-0 text-[13px] tabular-nums text-muted-foreground" aria-live="polite">
@@ -52,19 +46,12 @@
     >
       <div class="sm:col-span-2">
         <span class="mb-1.5 block text-[13px] font-medium text-foreground">Période</span>
-        <div class="flex flex-wrap gap-1 rounded-lg border border-border bg-muted p-1" role="group" aria-label="Période">
-          <button
-              v-for="option in periodOptions"
-              :key="option.value"
-              type="button"
-              class="cursor-pointer rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors"
-              :class="filters.period === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-              :aria-pressed="filters.period === option.value"
-              @click="setPeriod(option.value)"
-          >
-            {{ option.label }}
-          </button>
-        </div>
+        <SegmentedControl
+            :model-value="filters.period"
+            :options="periodOptions"
+            aria-label="Période"
+            @update:model-value="setPeriod"
+        />
       </div>
 
       <div class="grid grid-cols-2 gap-3 sm:col-span-2">
@@ -242,6 +229,9 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { ChevronDown, Plus, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-vue-next'
+import Badge from '~/components/Badge.vue'
+import SegmentedControl from '~/components/SegmentedControl.vue'
+import { formatCurrency } from '~/lib/format'
 import { createDefaultFilters, countActiveFilters, UNCATEGORIZED_FILTER } from '~/lib/transactionFilters'
 
 const props = defineProps({
@@ -315,11 +305,11 @@ const activeChips = computed(() => {
     }
 
     if (props.filters.minAmount !== null) {
-        chips.push({ key: 'min', kind: 'min', label: `≥ ${formatCurrency(props.filters.minAmount)}` })
+        chips.push({ key: 'min', kind: 'min', label: `≥ ${formatCurrency(props.filters.minAmount, { maximumFractionDigits: 0 })}` })
     }
 
     if (props.filters.maxAmount !== null) {
-        chips.push({ key: 'max', kind: 'max', label: `≤ ${formatCurrency(props.filters.maxAmount)}` })
+        chips.push({ key: 'max', kind: 'max', label: `≤ ${formatCurrency(props.filters.maxAmount, { maximumFractionDigits: 0 })}` })
     }
 
     return chips
@@ -380,9 +370,5 @@ function formatDate(value) {
     const date = new Date(`${value}T00:00:00`)
     if (Number.isNaN(date.getTime())) return value
     return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(date)
-}
-
-function formatCurrency(value) {
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value)
 }
 </script>

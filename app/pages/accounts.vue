@@ -12,7 +12,7 @@
     <section class="card mb-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="stat-label">Patrimoine total</p>
-        <p class="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-foreground">{{ formatCurrency(totalBalance) }}</p>
+        <Amount :value="totalBalance" class="mt-1 block text-3xl font-semibold tracking-tight text-foreground" />
       </div>
       <p class="text-sm text-muted-foreground">
         {{ activeAccounts.length }} compte{{ activeAccounts.length > 1 ? 's' : '' }} actif{{ activeAccounts.length > 1 ? 's' : '' }}
@@ -52,8 +52,10 @@
             </span>
           </div>
 
-          <p class="mt-4 text-2xl font-semibold tabular-nums text-foreground">{{ formatCurrency(account.currentBalance) }}</p>
-          <p class="mt-0.5 text-xs text-muted-foreground">Solde initial {{ formatCurrency(account.openingBalance) }}</p>
+          <Amount :value="account.currentBalance" class="mt-4 block text-2xl font-semibold text-foreground" />
+          <p class="mt-0.5 text-xs text-muted-foreground">
+            Solde initial <Amount :value="account.openingBalance" />
+          </p>
 
           <div class="mt-4 flex flex-wrap gap-1.5">
             <button type="button" class="btn btn-outline h-8 px-2 text-[13px]" @click="openEdit(account)">Modifier</button>
@@ -74,9 +76,9 @@
                 <p class="truncate text-sm font-medium text-foreground">{{ account.accountName }}</p>
                 <p class="truncate text-xs text-muted-foreground">{{ getAccountTypeLabel(account.accountType, account.accountTypeLabel) }}</p>
               </div>
-              <span class="badge shrink-0">Archivé</span>
+              <Badge class="shrink-0">Archivé</Badge>
             </div>
-            <p class="mt-3 text-xl font-semibold tabular-nums text-foreground">{{ formatCurrency(account.currentBalance) }}</p>
+            <Amount :value="account.currentBalance" class="mt-3 block text-xl font-semibold text-foreground" />
             <div class="mt-3 flex gap-1.5">
               <button type="button" class="btn btn-outline h-8 px-2 text-[13px]" @click="toggleArchive(account)">Désarchiver</button>
               <button type="button" class="btn btn-ghost h-8 px-2 text-[13px] text-negative hover:bg-destructive/10" @click="remove(account)">Supprimer</button>
@@ -98,6 +100,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Plus, Wallet } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import Badge from '~/components/Badge.vue'
 import { getAccountTypeLabel } from '~~/shared/accountTypes'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'
@@ -168,9 +172,4 @@ async function remove(account) {
 function notify(message, tone = 'default') {
   show(message, { tone })
 }
-
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR'
-}).format(Number(value) || 0)
 </script>

@@ -235,6 +235,7 @@ import Papa from 'papaparse'
 import { Keyboard, Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'
+import { formatCurrency, formatSignedCurrency } from '~/lib/format'
 import {
   applyViewFilters,
   BUILTIN_TRANSACTION_VIEWS,
@@ -905,8 +906,6 @@ function notify(message, tone = 'default') {
 }
 
 const isIncome = (transaction) => transaction.typeTransaction === 'revenu'
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0)
-const formatSignedCurrency = (value) => `${value >= 0 ? '+' : '-'} ${formatCurrency(Math.abs(value))}`
 
 function formatDayLabel(value) {
   const date = new Date(value)
