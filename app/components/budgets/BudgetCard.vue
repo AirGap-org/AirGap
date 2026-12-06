@@ -1,83 +1,111 @@
 <template>
-  <div class="bg-neutral-50 dark:bg-neutral-800 p-4 border rounded-lg border-neutral-200 dark:border-neutral-750">
-    <div class="flex items-center justify-between mb-2">
-      <h3 class="text-lg font-medium text-neutral-800 dark:text-neutral-50">{{ budget.name }}</h3>
-
-      <div class="flex items-center space-x-2">
-        <Button class="cursor-pointer p-1 text-neutral-500 transition-colors rounded hover:text-primary-550" @click="$emit('edit', budget)">
-          <span class="sr-only">Modifier</span>
-          <SquarePen/>
-        </Button>
-        <Button class="cursor-pointer p-1 text-neutral-500 transition-colors rounded hover:text-red-500" @click="$emit('delete', budget)">
-          <span class="sr-only">Supprimer</span>
-          <TrashIcon/>
-        </Button>
+  <article class="card flex flex-col p-5">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="truncate text-sm font-medium text-foreground">{{ budget.name }}</p>
+        <p class="truncate text-xs text-muted-foreground">
+          {{ categoryLabel }} · {{ budget.accountName || '—' }}
+        </p>
+      </div>
+      <div class="flex shrink-0 items-center gap-1">
+        <button
+            type="button"
+            class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            aria-label="Modifier le budget"
+            @click="$emit('edit', budget)"
+        >
+          <SquarePen class="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+            type="button"
+            class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-negative"
+            aria-label="Supprimer le budget"
+            @click="$emit('delete', budget)"
+        >
+          <Trash2 class="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
     </div>
 
-    <div class="text-sm text-neutral-600 dark:text-neutral-400 mb-2 flex flex-wrap gap-2">
-      <span>Catégorie(s):
-        <span v-if="budget.categories?.length" class="font-medium">
-          {{ budget.categories.map(category => category.name).join(', ') }}
-        </span>
-        <span v-else class="font-medium italic">Aucune</span>
-      </span>
-      <span class="mx-2 hidden sm:inline">•</span>
-      <span title="Seules les transactions de ce compte sont comptées dans ce budget.">
-        Budget lié au compte <span class="font-medium">{{ budget.accountName || '—' }}</span>
-      </span>
-      <span class="mx-2 hidden sm:inline">•</span>
-      <span>Période: <span class="font-medium">{{ formatDateRange(budget.startDate, budget.endDate) }}</span></span>
+    <div class="mt-4 flex items-end justify-between gap-3">
+      <p class="text-xl font-semibold text-foreground">
+        <Amount :value="spent" />
+        <span class="text-sm font-normal text-muted-foreground">/ <Amount :value="budget.amount" /></span>
+      </p>
+      <Badge class="shrink-0" :tone="statusTone">{{ statusLabel }}</Badge>
     </div>
 
-    <div class="mb-2 flex justify-between text-sm">
-      <span class="text-neutral-700 dark:text-neutral-300">
-        {{ formatCurrency(spent) }} dépensés sur {{ formatCurrency(budget.amount) }}
-      </span>
-      <span
-          class="font-medium"
-          :class="isOverBudget ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'"
-      >
-        {{ isOverBudget ? 'Dépassé de' : 'Reste' }}: {{ formatCurrency(Math.abs(Number(budget.amount) - spent)) }}
-      </span>
+    <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div class="h-full rounded-full transition-[width] duration-300" :class="barClass" :style="{ width: `${progress}%` }" />
     </div>
 
-    <div class="w-full bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
-      <div
-          class="h-2 rounded-full transition-all duration-1000 ease-out"
-          :class="isOverBudget ? 'bg-red-500' : 'bg-primary-600'"
-          :style="{ width: animate ? `${progress}%` : '0%' }"
-      />
+    <div class="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+      <span>{{ formatDateRange(budget.startDate, budget.endDate) }}</span>
+      <span :class="over ? 'text-negative' : 'text-muted-foreground'">
+        {{ over ? 'Dépassé de' : 'Reste' }} <Amount :value="Math.abs(remaining)" />
+      </span>
     </div>
-  </div>
+  </article>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { SquarePen, TrashIcon } from 'lucide-vue-next'
+import { SquarePen, Trash2 } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import Badge from '~/components/Badge.vue'
 
 const props = defineProps({
-  budget: {
-    type: Object,
-    required: true
-  },
-  spent: {
-    type: Number,
-    default: 0
-  },
-  animate: Boolean
+  budget: { type: Object, required: true },
+  spent: { type: Number, default: 0 },
 })
 
 defineEmits(['edit', 'delete'])
 
-const isOverBudget = computed(() => props.spent > Number(props.budget.amount))
-const progress = computed(() => Math.min((props.spent / Number(props.budget.amount)) * 100, 100))
+const amount = computed(() => Number(props.budget.amount) || 0)
+const over = computed(() => props.spent > amount.value)
+const remaining = computed(() => amount.value - props.spent)
+const progress = computed(() => amount.value > 0 ? Math.min((props.spent / amount.value) * 100, 100) : 0)
 
-const formatCurrency = (amount) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR'
-}).format(amount)
+const categoryLabel = computed(() => {
+  const names = (props.budget.categories || []).map((category) => category.name)
+  return names.length ? names.join(', ') : 'Sans catégorie'
+})
 
-const formatDateRange = (startDate, endDate) =>
-    `${new Date(startDate).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()}`
+const paceRatio = computed(() => {
+  const start = new Date(props.budget.startDate).getTime()
+  const end = new Date(props.budget.endDate).getTime()
+  if (!start || !end || end <= start) return 0
+  return Math.min(Math.max((Date.now() - start) / (end - start), 0), 1)
+})
+
+const spentRatio = computed(() => amount.value > 0 ? props.spent / amount.value : 0)
+
+const status = computed(() => {
+  if (over.value) return 'over'
+  if (spentRatio.value <= paceRatio.value) return 'on-track'
+  return 'ahead'
+})
+
+const statusLabel = computed(() => ({
+  over: 'Dépassé',
+  'on-track': 'Dans les temps',
+  ahead: 'En avance',
+}[status.value]))
+
+const statusTone = computed(() => ({
+  over: 'negative',
+  'on-track': 'positive',
+  ahead: 'warning',
+}[status.value]))
+
+const barClass = computed(() => ({
+  over: 'bg-negative',
+  'on-track': 'bg-primary',
+  ahead: 'bg-warning',
+}[status.value]))
+
+const formatDateRange = (startDate, endDate) => {
+  const formatter = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' })
+  return `${formatter.format(new Date(startDate))} – ${formatter.format(new Date(endDate))}`
+}
 </script>

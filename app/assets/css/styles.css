@@ -1,75 +1,383 @@
 @import "tailwindcss";
 
+@font-face {
+    font-family: "InterVariable";
+    src: url("/fonts/InterVariable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 @theme {
+    --font-sans: "InterVariable", Inter, ui-sans-serif, system-ui, sans-serif;
 
-    --color-chart-1: oklch(0.723 0.219 149.579);
-    --color-chart-2: oklch(0.871 0.15 154.449);
-    --color-button-1: oklch(98.5% 0 0);
-    --color-button-2: oklch(92.2% 0 0);
-    --color-button-3: oklch(0.205 0 0 );
-    --color-button-4: oklab(0.205 0 0 / 0.9);
-    --color-ring-1: oklch(55.6% 0 0);
-    --color-primary-550: #00a63e;
+    --color-primary-50: var(--accent-50);
+    --color-primary-100: var(--accent-100);
+    --color-primary-200: var(--accent-200);
+    --color-primary-300: var(--accent-300);
+    --color-primary-400: var(--accent-400);
+    --color-primary-500: var(--accent-500);
+    --color-primary-550: var(--accent-600);
+    --color-primary-600: var(--accent-600);
+    --color-primary-700: var(--accent-700);
+    --color-primary-800: var(--accent-800);
+    --color-primary-900: var(--accent-900);
+    --color-primary-950: var(--accent-950);
 
-    --color-primary-50: #fdfffd;
-    --color-primary-100: #d1fae5;
-    --color-primary-200: #a7f3d0;
-    --color-primary-300: #6ee7b7;
-    --color-primary-400: #34d399;
-    --color-primary-500: #10b981;
-    --color-primary-600: #7bf1a8;
-    --color-primary-700: #059669;
-    --color-primary-800: #059669;
-    --color-primary-900: #064e3b;
-    --color-primary-950: #022c22;
+    --color-background: #fafaf9;
+    --color-foreground: #1c1917;
+    --color-card: #ffffff;
+    --color-card-foreground: #1c1917;
+    --color-popover: #ffffff;
+    --color-popover-foreground: #1c1917;
+    --color-primary: var(--accent-600);
+    --color-primary-foreground: #ffffff;
+    --color-secondary: #f5f5f4;
+    --color-secondary-foreground: #1c1917;
+    --color-muted: #f5f5f4;
+    --color-muted-foreground: #746d68;
+    --color-accent: #f5f5f4;
+    --color-accent-foreground: #1c1917;
+    --color-destructive: #dc2626;
+    --color-destructive-foreground: #ffffff;
+    --color-border: #e7e5e4;
+    --color-input: #e7e5e4;
+    --color-ring: var(--accent-600);
 
-    --color-neutral-50: #f9fafb;
-    --color-neutral-100: #f2f4f7;
-    --color-neutral-200: #e5e8ed;
-    --color-neutral-300: #d1d7df;
-    --color-neutral-400: #b2bac8;
-    --color-neutral-500: #909cb1;
-    --color-neutral-600: #768297;
-    --color-neutral-700: #314158;
-    --color-neutral-750: rgba(255, 255, 255, 0.05);
-    --color-neutral-800: #10182b;
-    --color-neutral-900: #0f172b;
-    --color-neutral-950: #020618;
+    --color-positive: var(--positive);
+    --color-negative: var(--negative);
+    --color-warning: #b45309;
+    --color-info: #2563eb;
 
-    --font-sans: "Inter";
+    --radius: 0.5rem;
+
+    --row-py: 0.75rem;
+    --section-gap: 1.5rem;
+}
+
+/* ------------------------------------------------------------------
+   Palettes à deux couleurs.
+   A = accent + revenus · B = dépenses.
+   ------------------------------------------------------------------ */
+
+/* Classique (défaut) : vert sauge / brique douce */
+:root,
+html[data-palette="classic"] {
+    --accent-50: #f2f8f5;
+    --accent-100: #e1efe8;
+    --accent-200: #c5e0d3;
+    --accent-300: #9cc9b6;
+    --accent-400: #6fae94;
+    --accent-500: #4f9478;
+    --accent-600: #1f7a5a;
+    --accent-700: #17634a;
+    --accent-800: #20513f;
+    --accent-900: #1b4234;
+    --accent-950: #0d241c;
+
+    --positive: #1f7a5a;
+    --negative: #bf4f49;
+}
+
+html.dark,
+html.dark[data-palette="classic"] {
+    --color-background: #0c0a09;
+    --color-foreground: #fafaf9;
+    --color-card: #161412;
+    --color-card-foreground: #fafaf9;
+    --color-popover: #1c1917;
+    --color-popover-foreground: #fafaf9;
+    --color-secondary: #1c1917;
+    --color-secondary-foreground: #fafaf9;
+    --color-muted: #1c1917;
+    --color-muted-foreground: #a8a29e;
+    --color-accent: #1c1917;
+    --color-accent-foreground: #fafaf9;
+    --color-border: #292524;
+    --color-input: #292524;
+    --color-ring: var(--accent-500);
+    --color-warning: #f59e0b;
+    --color-primary-600: var(--accent-400);
+    --color-primary-700: var(--accent-400);
+
+    --positive: #6fb597;
+    --negative: #d98b84;
+}
+
+/* Océan : bleu acier / terracotta doux */
+html[data-palette="ocean"] {
+    --accent-50: #f2f7fb;
+    --accent-100: #e2edf6;
+    --accent-200: #c4d9eb;
+    --accent-300: #9bbfde;
+    --accent-400: #6fa0cc;
+    --accent-500: #4d84b8;
+    --accent-600: #2e6fa8;
+    --accent-700: #255a8a;
+    --accent-800: #2a4c6f;
+    --accent-900: #243f5c;
+    --accent-950: #152736;
+
+    --positive: #2e6fa8;
+    --negative: #a8552f;
+}
+
+html.dark[data-palette="ocean"] {
+    --positive: #7fa8d4;
+    --negative: #d69a78;
+}
+
+/* Aurore : violet grisé / rose poudré */
+html[data-palette="aurora"] {
+    --accent-50: #f6f4fa;
+    --accent-100: #ece8f4;
+    --accent-200: #d9d2e8;
+    --accent-300: #bdb0d6;
+    --accent-400: #9c8ac0;
+    --accent-500: #7f6ba8;
+    --accent-600: #6b4fa0;
+    --accent-700: #574080;
+    --accent-800: #493e66;
+    --accent-900: #3d3556;
+    --accent-950: #221e30;
+
+    --positive: #6b4fa0;
+    --negative: #b24d68;
+}
+
+html.dark[data-palette="aurora"] {
+    --positive: #9f8fc9;
+    --negative: #cf8a9c;
+}
+
+/* Prune : prune / ambre doux */
+html[data-palette="prune"] {
+    --accent-50: #faf5f8;
+    --accent-100: #f3e8ef;
+    --accent-200: #e7d3df;
+    --accent-300: #d4b4c6;
+    --accent-400: #bd8fa8;
+    --accent-500: #a06f8a;
+    --accent-600: #7a4f72;
+    --accent-700: #633f5d;
+    --accent-800: #523b4c;
+    --accent-900: #45323f;
+    --accent-950: #261b22;
+
+    --positive: #7a4f72;
+    --negative: #8f5f2a;
+}
+
+html.dark[data-palette="prune"] {
+    --positive: #b393ab;
+    --negative: #d2ae76;
+}
+
+/* Ardoise : bleu-gris / vieux rose */
+html[data-palette="slate"] {
+    --accent-50: #f5f7f9;
+    --accent-100: #e9edf1;
+    --accent-200: #d3dbe3;
+    --accent-300: #b3c1ce;
+    --accent-400: #8fa3b5;
+    --accent-500: #6f8599;
+    --accent-600: #51647a;
+    --accent-700: #415065;
+    --accent-800: #3e4854;
+    --accent-900: #363e48;
+    --accent-950: #24282f;
+
+    --positive: #51647a;
+    --negative: #a55a6a;
+}
+
+html.dark[data-palette="slate"] {
+    --positive: #93a5b8;
+    --negative: #c9939d;
+}
+
+html[data-density="compact"] {
+    --row-py: 0.5rem;
+    --section-gap: 1rem;
 }
 
 @variant dark (&:where(.dark, .dark *));
 
 @layer base {
-    body {
-        @apply bg-white text-neutral-900 transition-colors duration-300;
-        font-family: 'Inter', sans-serif;
+    html {
+        font-feature-settings: "cv11", "ss01";
     }
 
-    .dark body {
-        @apply bg-neutral-900 text-neutral-100;
+    body {
+        @apply bg-background text-foreground antialiased transition-colors duration-300;
+        font-family: var(--font-sans);
+    }
+
+    h1, h2, h3, h4 {
+        @apply tracking-tight text-balance;
+    }
+
+    .tabular-nums,
+    .amount {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum", "cv11", "ss01";
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+    }
+
+    ::selection {
+        background: color-mix(in oklab, var(--accent-500) 25%, transparent);
     }
 }
 
 @layer components {
-    .app {
-        @apply min-h-screen pt-20 pb-8 px-4 transition-colors duration-300;
+    .card {
+        @apply rounded-xl border border-border bg-card text-card-foreground;
     }
 
-    .card {
-        @apply bg-white dark:bg-neutral-900 rounded-xl shadow-sm border border-neutral-200 dark:border-neutral-800 p-6 transition-all;
+    .page-title {
+        @apply text-2xl font-semibold tracking-tight text-foreground;
+    }
+
+    .page-subtitle {
+        @apply text-sm text-muted-foreground;
+    }
+
+    .section-title {
+        @apply text-sm font-medium text-foreground;
+    }
+
+    .stat-label {
+        @apply text-[13px] font-medium text-muted-foreground;
+    }
+
+    .stat-value {
+        @apply text-2xl font-semibold tabular-nums text-foreground;
+    }
+
+    .delta {
+        @apply inline-flex items-center gap-1 text-[13px] font-medium;
     }
 
     .btn {
-        @apply px-4 py-2 rounded-lg font-medium transition-all duration-200;
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 sm:min-h-0;
     }
 
     .btn-primary {
-        @apply bg-white text-black hover:bg-chart-2 focus:ring-2 focus:ring-primary-300 dark:focus:ring-primary-700;
+        @apply bg-primary text-primary-foreground hover:bg-primary-700;
     }
 
     .btn-outline {
-        @apply border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800;
+        @apply border border-border bg-card hover:bg-accent;
+    }
+
+    .btn-ghost {
+        @apply text-muted-foreground hover:bg-accent hover:text-foreground;
+    }
+
+    .row {
+        @apply flex items-center gap-3 px-4 transition-colors hover:bg-muted/60;
+        padding-top: var(--row-py);
+        padding-bottom: var(--row-py);
+    }
+
+    .kbd {
+        @apply inline-flex min-w-5 items-center justify-center rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground;
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground;
+    }
+
+    .nav-link-active {
+        @apply bg-accent font-medium text-foreground;
+    }
+
+    .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        z-index: 60;
+        border-radius: 0.5rem;
+        border: 1px solid var(--color-border);
+        background: var(--color-card);
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--color-foreground);
+    }
+
+    .skip-link:focus-visible {
+        left: 1rem;
+        top: 1rem;
+    }
+
+    .input-base {
+        @apply flex h-11 w-full rounded-lg border border-input bg-card px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:h-9;
+    }
+
+    .badge {
+        @apply inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground;
+    }
+
+    .skeleton {
+        @apply animate-pulse rounded-md bg-muted;
+    }
+
+    .no-scrollbar {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+@layer utilities {
+    .pb-safe {
+        padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+
+    .pb-safe-0 {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .bottom-safe {
+        bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+}
+
+/* Bottom sheet */
+.sheet-enter-active,
+.sheet-leave-active {
+    transition: opacity 160ms ease;
+}
+
+.sheet-enter-active .sheet-panel,
+.sheet-leave-active .sheet-panel {
+    transition: transform 200ms ease;
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+    opacity: 0;
+}
+
+.sheet-enter-from .sheet-panel,
+.sheet-leave-to .sheet-panel {
+    transform: translateY(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

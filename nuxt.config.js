@@ -1,6 +1,6 @@
 export default defineNuxtConfig({
     compatibilityDate: "2026-03-05",
-    devtools: {enabled: process.env.NODE_ENV !== "production"},
+    devtools: {enabled: false},
     css: ["~/assets/css/styles.css"],
     modules: ["@nuxt/ui", "nuxt-auth-utils", "@nuxt/eslint", "shadcn-nuxt", "@vite-pwa/nuxt"],
 
@@ -57,9 +57,24 @@ export default defineNuxtConfig({
 
     app: {
         head: {
+            htmlAttrs: {
+                lang: "fr",
+            },
+            meta: [
+                {
+                    name: "description",
+                    content: "AirGap — gérez vos finances personnelles en local, chiffrées et sans bruit.",
+                },
+            ],
             bodyAttrs: {
                 class: "font-sans",
             },
+            script: [
+                {
+                    tagPosition: 'head',
+                    innerHTML: "(function(){try{var h=document.documentElement;var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)h.classList.add('dark');var m={emerald:'classic',blue:'ocean',violet:'aurora',amber:'prune',rose:'aurora',earth:'prune'};var p=localStorage.getItem('palette');if(!p){var a=localStorage.getItem('accent');p=a?m[a]:null;}h.dataset.palette=p||'classic';var de=localStorage.getItem('density');if(de)h.dataset.density=de;var s=localStorage.getItem('sidebar');if(s==='collapsed')h.dataset.sidebar='collapsed';}catch(e){}})();",
+                },
+            ],
              link: [
                  { rel: "manifest", href: "/manifest.webmanifest" },
                  { rel: "icon", type: "image/png", sizes: "192x192", href: "/icons/icon-192x192.png" },

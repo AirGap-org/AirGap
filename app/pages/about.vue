@@ -1,54 +1,51 @@
 <template>
-  <div class="py-8">
-    <div class="w-full">
-      <div>
-        <h1 class="text-4xl font-black tracking-tighter mb-10">À propos</h1>
-      </div>
+  <div>
+    <PageHeader title="À propos" description="Pourquoi AirGap existe." />
 
-      <div class="card mb-8 shadow-xl border border-neutral-750">
-        <h2 class="text-2xl font-semibold mb-4 text-neutral-900 dark:text-neutral-50">L'Origine du projet</h2>
-        <p class="text-neutral-700 dark:text-neutral-300 mb-4">
+    <div class="max-w-2xl space-y-8">
+      <section>
+        <h2 class="text-lg font-semibold tracking-tight text-foreground">L'origine du projet</h2>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
           AirGap est né d'une volonté simple : permettre une gestion de l'argent saine et inviolable. Grâce à une
           architecture chiffrée et locale, vous seul gardez le contrôle total sur vos finances.
         </p>
-        <p class="text-neutral-700 dark:text-neutral-300">
+        <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
           Je suis convaincu que la gestion de patrimoine doit être transparente et accessible à tous, sans compromis.
-          C'est pourquoi j'ai conçu AirGap comme l'alternative Open Source aux solutions traditionnelles : pour vous
+          C'est pourquoi j'ai conçu AirGap comme l'alternative open source aux solutions traditionnelles : pour vous
           libérer des abonnements coûteux et des regards indiscrets.
         </p>
-      </div>
+      </section>
 
-      <div class="card mb-8 shadow-xl border border-neutral-750">
-        <h2 class="text-2xl font-semibold mb-4 text-neutral-900 dark:text-neutral-50">La Philosophie</h2>
-        <p class="text-neutral-700 dark:text-neutral-300">
+      <section class="border-t border-border pt-8">
+        <h2 class="text-lg font-semibold tracking-tight text-foreground">La philosophie</h2>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
           Contrairement aux géants du secteur, AirGap n'a pas été conçu pour générer du profit à tout prix, mais pour
           résoudre un problème personnel. Derrière ce code, il n'y a qu'une seule personne : un développeur passionné
           qui refusait de choisir entre gérer ses finances et protéger sa vie privée.
         </p>
-      </div>
+      </section>
 
-      <div class="card shadow-xl border border-neutral-750">
-        <h2 class="text-2xl font-semibold mb-4 text-neutral-900 dark:text-neutral-50">Rejoindre la communauté</h2>
-        <p class="text-neutral-700 dark:text-neutral-300 mb-6">
-          AirGap est un projet vivant. Vous avez repéré un bug ? Vous voulez proposer une amélioration ? Le code est
-          ouvert, la discussion aussi. Rejoignez-moi sur GitLab pour ouvrir une issue ou proposer une merge request.
+      <section class="border-t border-border pt-8">
+        <h2 class="text-lg font-semibold tracking-tight text-foreground">Rejoindre la communauté</h2>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+          AirGap est un projet vivant. Un bug, une idée d'amélioration ? Le code est ouvert, la discussion aussi.
         </p>
-        <div class="flex flex-col sm:flex-row gap-4">
-          <Button
-              class="cursor-pointer btn btn-primary text-primary-50 bg-primary-500 hover:bg-primary-600 focus:ring-primary-300 transition-colors">
-            <NuxtLink to="https://gitlab.com/Akahira/AirGap">GitLab</NuxtLink>
-          </Button>
-          <Button
-              class="cursor-pointer btn btn-outline text-primary-50 bg-primary-500 hover:bg-primary-600 focus:ring-primary-300 transition-colors">
-            <NuxtLink to="https://discord.gg/XD3B7bUUPC">Discord</NuxtLink>
-          </Button>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <a href="https://gitlab.com/Akahira/AirGap" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            <Github class="h-4 w-4" aria-hidden="true" />
+            GitLab
+          </a>
+          <a href="https://discord.gg/XD3B7bUUPC" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+            Discord
+          </a>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 </template>
+
 <script setup lang="ts">
-useHead({
-  title: 'AirGap | À propos',
-})
+import { Github } from 'lucide-vue-next'
+
+useHead({ title: 'AirGap | À propos' })
 </script>

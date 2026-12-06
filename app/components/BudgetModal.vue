@@ -1,170 +1,137 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center">
-    <div class="fixed inset-0 dark:bg-neutral-900/60 backdrop-blur-sm" @click="closeModal"/>
-    <Card
-        class="w-full max-w-md mx-auto relative bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-gray-500 dark:border-neutral-700 hover:shadow-md transition-shadow duration-300">
-      <CardHeader>
-        <CardTitle class="text-neutral-900 dark:text-neutral-50">
-          {{ isEditing ? 'Modifier le budget' : 'Nouveau budget' }}
-        </CardTitle>
-      </CardHeader>
+  <AppModal
+      :model-value="modelValue"
+      :title="isEditing ? 'Modifier le budget' : 'Nouveau budget'"
+      description="Définissez une enveloppe et la catégorie à suivre."
+      @update:model-value="$emit('update:modelValue', $event)"
+  >
+    <form id="budget-form" class="space-y-4" @submit.prevent="submitForm">
+      <p v-if="errorMessage" role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        {{ errorMessage }}
+      </p>
 
-      <form class="space-y-4" @submit.prevent="submitForm">
-        <CardContent>
-          <Field>
-            <FieldLabel
-for="name"
-                        class="text-neutral-700 dark:text-neutral-300">
-              Nom
-            </FieldLabel>
-            <Input
-                id="name"
-                v-model="form.name"
-                type="text"
-                class="w-full px-3 py-2 dark:border-button-1 focus:outline-none transition-colors"
-                placeholder="Ex: Courses mensuelles"
-                required
-            />
-          </Field>
+      <div>
+        <label for="budget-name" class="mb-1.5 block text-[13px] font-medium text-foreground">Nom</label>
+        <input
+            id="budget-name"
+            v-model="form.name"
+            type="text"
+            required
+            class="input-base"
+            placeholder="Ex. Courses mensuelles"
+        >
+      </div>
 
-          <Field>
-            <FieldLabel
-for="amount"
-                        class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mt-2">Montant
-            </FieldLabel>
-            <div class="relative">
-              <Input
-                  id="amount"
-                  v-model.number="form.amount"
-                  type="number"
-                  class="w-full mb-2 px-3 py-2 dark:border-button-1 focus:outline-none transition-colors"
-                  step="0.01"
-                  min="0.01"
-                  placeholder="0.00"
-                  required
-              />
-              <span class="absolute right-10 top-1/2 transform -translate-y-1/2 text-neutral-500">€</span>
-            </div>
-          </Field>
+      <div>
+        <label for="budget-amount" class="mb-1.5 block text-[13px] font-medium text-foreground">Montant</label>
+        <div class="relative">
+          <input
+              id="budget-amount"
+              v-model.number="form.amount"
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              class="input-base pr-9 tabular-nums"
+              placeholder="0,00"
+          >
+          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">€</span>
+        </div>
+      </div>
 
-          <Field>
-            <FieldLabel for="account" class="text-neutral-700 dark:text-neutral-300">
-              Compte
-            </FieldLabel>
-            <Select v-model="form.accountId">
-              <SelectTrigger id="account" class="w-full mb-2" required>
-                <SelectValue placeholder="Sélectionnez un compte"/>
-              </SelectTrigger>
-              <SelectContent class="dark:bg-neutral-700 bg-white">
-                <SelectItem
-v-for="account in availableAccounts"
-                            :key="account.id"
-                            :value="account.id"
-                            class="hover:dark:bg-neutral-800 hover:bg-neutral-400 cursor-pointer">
-                  {{ account.accountName }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <p v-if="availableAccounts.length === 0" class="text-xs text-red-500 mt-1">
-              Créez d’abord un compte dans “Comptes”.
-            </p>
-          </Field>
-
-          <Field>
-            <FieldLabel for="category" class="text-neutral-700 dark:text-neutral-300">
-              Catégorie à suivre
-            </FieldLabel>
-            <Select v-model="form.categoryId">
-              <SelectTrigger
-                  id="category"
-                  class="w-full mb-2"
-                  required>
-                <SelectValue placeholder="Sélectionnez une catégorie"/>
-              </SelectTrigger>
-              <SelectContent class="dark:bg-neutral-700 bg-white">
-                <SelectItem
-v-for="cat in expenseCategories"
-                            :key="cat.id" class="hover:dark:bg-neutral-800 hover:bg-neutral-400 cursor-pointer" :value="cat.id.toString()">
-                  {{ cat.name }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-
-          <Field>
-            <FieldLabel
-for="period"
-                        class="text-neutral-700 dark:text-neutral-300">Période
-            </FieldLabel>
-            <Select v-model="form.periodType" required>
-              <SelectTrigger
-                  id="period"
-                  class="w-full mb-2"
-                  required
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="budget-account" class="mb-1.5 block text-[13px] font-medium text-foreground">Compte</label>
+          <Select v-model="form.accountId">
+            <SelectTrigger id="budget-account" class="w-full" aria-label="Compte du budget">
+              <SelectValue placeholder="Sélectionnez un compte" />
+            </SelectTrigger>
+            <SelectContent class="bg-popover">
+              <SelectItem
+                  v-for="account in availableAccounts"
+                  :key="account.id"
+                  :value="account.id"
+                  class="cursor-pointer"
               >
-                <SelectValue placeholder="Sélectionnez la période"/>
-              </SelectTrigger>
-              <SelectContent class="bg-white dark:bg-neutral-900 dark:text-neutral-300 cursor-pointer">
-                <SelectItem
-                    class="hover:dark:bg-neutral-600 hover:bg-neutral-400 bg-white dark:bg-neutral-900 dark:text-neutral-300 cursor-pointer"
-                    value="monthly">Ce mois-ci
-                </SelectItem>
-                <SelectItem
-                    class="hover:dark:bg-neutral-600 hover:bg-neutral-400 bg-white dark:bg-neutral-900 dark:text-neutral-300 cursor-pointer"
-                    value="yearly">Cette année
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
+                {{ account.accountName }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <p v-if="availableAccounts.length === 0" class="mt-1 text-xs text-negative">
+            Créez d'abord un compte.
+          </p>
+        </div>
 
-        </CardContent>
-        <CardFooter class="gap-3">
-          <Button
+        <div>
+          <label for="budget-category" class="mb-1.5 block text-[13px] font-medium text-foreground">Catégorie suivie</label>
+          <Select v-model="form.categoryId">
+            <SelectTrigger id="budget-category" class="w-full" aria-label="Catégorie du budget">
+              <SelectValue placeholder="Sélectionnez une catégorie" />
+            </SelectTrigger>
+            <SelectContent class="bg-popover">
+              <SelectItem
+                  v-for="category in expenseCategories"
+                  :key="category.id"
+                  :value="String(category.id)"
+                  class="cursor-pointer"
+              >
+                {{ category.name }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div>
+        <span class="mb-1.5 block text-[13px] font-medium text-foreground">Période</span>
+        <div class="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted p-1">
+          <button
               type="button"
-              class="w-full cursor-pointer border-primary-50 text-neutral-700 dark:text-neutral-300 bg-neutral-500 dark:bg-neutral-700 hover:dark:bg-neutral-600 hover:bg-neutral-400 transition-colors"
-              @click="closeModal"
+              class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+              :class="form.periodType === 'monthly' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+              @click="form.periodType = 'monthly'"
           >
-            Annuler
-          </Button>
-          <Button
-              type="submit"
-              class="w-full cursor-pointer text-primary-50 bg-primary-500 hover:bg-primary-600 transition-colors"
-              :disabled="isLoading"
+            Ce mois-ci
+          </button>
+          <button
+              type="button"
+              class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+              :class="form.periodType === 'yearly' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+              @click="form.periodType = 'yearly'"
           >
-            <span v-if="isLoading">En cours...</span>
-            <span v-else>{{ isEditing ? 'Enregistrer' : 'Ajouter' }}</span>
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
-  </div>
+            Cette année
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <template #footer>
+      <button type="button" class="btn btn-ghost" @click="closeModal">Annuler</button>
+      <button type="submit" form="budget-form" class="btn btn-primary" :disabled="isLoading">
+        {{ isLoading ? 'Enregistrement…' : (isEditing ? 'Enregistrer' : 'Créer le budget') }}
+      </button>
+    </template>
+  </AppModal>
 </template>
 
 <script setup>
-import {ref, onMounted, computed, watch} from 'vue';
-import {endOfMonth, endOfYear, startOfMonth, startOfYear} from "date-fns";
+import { computed, onMounted, ref, watch } from 'vue'
+import { endOfMonth, endOfYear, startOfMonth, startOfYear } from 'date-fns'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 
-// --- PROPS & EMITS ---
 const props = defineProps({
   modelValue: Boolean,
-  budget: {
-    type: Object,
-    default: null
-  }
-});
-const emits = defineEmits(['update:modelValue', 'budget-added', 'budget-updated']);
+  budget: { type: Object, default: null }
+})
+const emit = defineEmits(['update:modelValue', 'budget-added', 'budget-updated'])
 
-// --- STATE ---
-const isLoading = ref(false);
-const isLoadingCategories = ref(true);
-const allCategories = ref([]);
-const allAccounts = ref([]);
+const isLoading = ref(false)
+const isLoadingCategories = ref(true)
+const errorMessage = ref('')
+const allCategories = ref([])
+const allAccounts = ref([])
 
-const isOpen = computed({
-  get: () => props.modelValue,
-  set: (value) => emits('update:modelValue', value)
-});
-const isEditing = computed(() => !!props.budget);
+const isEditing = computed(() => Boolean(props.budget))
 
 const form = ref({
   name: '',
@@ -172,127 +139,104 @@ const form = ref({
   accountId: '',
   categoryId: '',
   periodType: 'monthly'
-});
+})
 
-// --- API : CHARGEMENT CATÉGORIES ---
 onMounted(async () => {
   try {
-    isLoadingCategories.value = true;
+    isLoadingCategories.value = true
     const [categoriesResponse, accountsResponse] = await Promise.all([
       $fetch('/api/categories'),
       $fetch('/api/accounts')
-    ]);
-    allCategories.value = categoriesResponse.categories || categoriesResponse || [];
-    allAccounts.value = accountsResponse.accounts || [];
+    ])
+    allCategories.value = categoriesResponse.categories || categoriesResponse || []
+    allAccounts.value = accountsResponse.accounts || []
     if (!form.value.accountId) {
-      const defaultAccount = allAccounts.value.find((account) => !account.isArchived);
-      form.value.accountId = defaultAccount?.id ?? '';
+      form.value.accountId = allAccounts.value.find((account) => !account.isArchived)?.id ?? ''
     }
-  } catch (e) {
-    console.error("Erreur chargement catégories/comptes:", e);
+  } catch (error) {
+    console.error('Erreur chargement catégories/comptes :', error)
   } finally {
-    isLoadingCategories.value = false;
+    isLoadingCategories.value = false
   }
-});
+})
 
 const availableAccounts = computed(() => allAccounts.value.filter((account) =>
     !account.isArchived || account.id === form.value.accountId
-));
+))
 
-// --- COMPUTED : CATÉGORIES DÉPENSES ---
-const expenseCategories = computed(() => {
-  return allCategories.value.filter(c => {
-    const type = c.type || c.typeTransaction;
-    return type === 'depense';
-  });
-});
+const expenseCategories = computed(() => allCategories.value.filter((category) => {
+  const type = category.type || category.typeTransaction
+  return type === 'depense'
+}))
 
-// --- WATCHERS (Pour l'édition) ---
-watch(
-    () => props.budget,
-    (newBudget) => {
-      if (newBudget) {
-        const start = new Date(newBudget.startDate);
-        const end = new Date(newBudget.endDate);
-        const diffDays = Math.ceil(Math.abs(end - start) / (1000 * 60 * 60 * 24));
-        const detectedPeriod = diffDays > 32 ? 'yearly' : 'monthly';
-
-        form.value = {
-          name: newBudget.name,
-          amount: Number(newBudget.amount),
-          accountId: newBudget.accountId || '',
-          categoryId: newBudget.categories && newBudget.categories.length > 0 ? newBudget.categories[0].id.toString() : '',
-          periodType: detectedPeriod
-        };
-      } else {
-        form.value = {name: '', amount: '', accountId: allAccounts.value.find((account) => !account.isArchived)?.id ?? '', categoryId: '', periodType: 'monthly'};
-      }
-    },
-    {immediate: true}
-);
-
-// --- SUBMIT ---
-const submitForm = async () => {
-
-  if (!form.value.accountId) {
-    alert("Attention le compte n'est pas sélectionné.");
-    return;
+watch(() => props.budget, (budget) => {
+  errorMessage.value = ''
+  if (budget) {
+    const start = new Date(budget.startDate)
+    const end = new Date(budget.endDate)
+    const diffDays = Math.ceil(Math.abs(end - start) / (1000 * 60 * 60 * 24))
+    form.value = {
+      name: budget.name,
+      amount: Number(budget.amount),
+      accountId: budget.accountId || '',
+      categoryId: budget.categories?.length ? String(budget.categories[0].id) : '',
+      periodType: diffDays > 32 ? 'yearly' : 'monthly'
+    }
+  } else {
+    form.value = {
+      name: '',
+      amount: '',
+      accountId: allAccounts.value.find((account) => !account.isArchived)?.id ?? '',
+      categoryId: '',
+      periodType: 'monthly'
+    }
   }
+}, { immediate: true })
 
+async function submitForm() {
+  errorMessage.value = ''
+  if (!form.value.accountId) {
+    errorMessage.value = 'Sélectionnez un compte.'
+    return
+  }
   if (!form.value.categoryId) {
-    alert("Attention la catégorie n'est pas sélectionnée.");
-    return;
+    errorMessage.value = 'Sélectionnez une catégorie.'
+    return
   }
 
   try {
-    isLoading.value = true;
-    const now = new Date();
-    let startDate, endDate;
-
-    if (form.value.periodType === 'monthly') {
-      startDate = startOfMonth(now);
-      endDate = endOfMonth(now);
-    } else {
-      startDate = startOfYear(now);
-      endDate = endOfYear(now);
-    }
+    isLoading.value = true
+    const now = new Date()
+    const monthly = form.value.periodType === 'monthly'
+    const startDate = monthly ? startOfMonth(now) : startOfYear(now)
+    const endDate = monthly ? endOfMonth(now) : endOfYear(now)
 
     const payload = {
       name: form.value.name,
       amount: Number(form.value.amount),
       accountId: form.value.accountId,
       categoryIds: form.value.categoryId ? [form.value.categoryId] : [],
-      startDate: startDate,
-      endDate: endDate
-    };
-
-    let response;
+      startDate,
+      endDate
+    }
 
     if (isEditing.value) {
-      response = await $fetch(`/api/budgets/${props.budget.id}`, {
-        method: 'PATCH',
-        body: payload
-      });
-      emits('budget-updated', response.budget || response);
+      const response = await $fetch(`/api/budgets/${props.budget.id}`, { method: 'PATCH', body: payload })
+      emit('budget-updated', response.budget || response)
     } else {
-      response = await $fetch('/api/budgets', {
-        method: 'POST',
-        body: payload
-      });
-      emits('budget-added', response.budget || response);
+      const response = await $fetch('/api/budgets', { method: 'POST', body: payload })
+      emit('budget-added', response.budget || response)
     }
-    closeModal();
+    closeModal()
   } catch (error) {
-    console.error('Erreur sauvegarde:', error);
-    const message = error.response?._data?.statusMessage || error.message || "Erreur d'enregistrement";
-    alert("Erreur : " + message);
+    console.error('Erreur budget :', error)
+    errorMessage.value = error?.data?.statusMessage || error?.statusMessage || 'Erreur lors de l’enregistrement.'
   } finally {
-    isLoading.value = false;
+    isLoading.value = false
   }
-};
+}
 
-// --- ACTIONS ---
-const closeModal = () => {
-  isOpen.value = false;
-};
+function closeModal() {
+  emit('update:modelValue', false)
+}
 </script>

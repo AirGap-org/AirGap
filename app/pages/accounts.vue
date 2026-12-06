@@ -1,124 +1,171 @@
 <template>
-  <div class="py-8">
-    <div class="w-full">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-        <div>
-          <h1 class="text-4xl font-black tracking-tighter">Comptes</h1>
-          <p class="text-neutral-500 mt-2">Patrimoine total : <strong>{{ formatCurrency(totalBalance) }}</strong></p>
-        </div>
-        <Button class="cursor-pointer text-white bg-primary-700 hover:bg-primary-500" @click="openCreateModal">
+  <div>
+    <PageHeader title="Comptes" description="Tous vos soldes au même endroit.">
+      <template #actions>
+        <button type="button" class="btn btn-primary h-9" @click="openCreate">
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Ajouter un compte
-        </Button>
+        </button>
+      </template>
+    </PageHeader>
+
+    <section class="card mb-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="stat-label">Patrimoine total</p>
+        <Amount :value="totalBalance" class="mt-1 block text-3xl font-semibold tracking-tight text-foreground" />
       </div>
+      <p class="text-sm text-muted-foreground">
+        {{ activeAccounts.length }} compte{{ activeAccounts.length > 1 ? 's' : '' }} actif{{ activeAccounts.length > 1 ? 's' : '' }}
+      </p>
+    </section>
 
-      <div v-if="pending" class="flex justify-center py-12">
-        <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-600"/>
-      </div>
-
-      <Alert v-else-if="error" class="p-3 bg-red-100 border border-red-200 text-red-700 rounded-lg text-sm mb-4">
-        Erreur lors du chargement des comptes.
-      </Alert>
-
-      <div v-else-if="accounts.length === 0" class="card p-8 text-center text-neutral-500">
-        Aucun compte. Créez votre premier compte pour commencer.
-      </div>
-
-      <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card
-            v-for="account in accounts"
-            :key="account.id"
-            class="bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-750 shadow-xl"
-            :class="{ 'opacity-60': account.isArchived }"
-        >
-          <CardHeader class="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle class="text-neutral-900 dark:text-neutral-50">
-                {{ account.accountName }}
-                <span v-if="account.isArchived" class="ml-2 text-xs font-normal text-neutral-500">(archivé)</span>
-              </CardTitle>
-              <CardDescription>{{ getAccountTypeLabel(account.accountType, account.accountTypeLabel) }}</CardDescription>
-            </div>
-            <p class="text-2xl font-bold text-primary-550 whitespace-nowrap">{{ formatCurrency(account.currentBalance) }}</p>
-          </CardHeader>
-          <CardContent class="text-sm text-neutral-500">
-            Solde initial : {{ formatCurrency(account.openingBalance) }}
-          </CardContent>
-          <CardFooter class="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" class="cursor-pointer" @click="openEditModal(account)">
-              Modifier
-            </Button>
-            <Button variant="outline" size="sm" class="cursor-pointer" @click="toggleArchive(account)">
-              {{ account.isArchived ? 'Désarchiver' : 'Archiver' }}
-            </Button>
-            <Button variant="outline" size="sm" class="cursor-pointer text-red-500" @click="deleteAccount(account)">
-              Supprimer
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
-
-      <AccountModal
-          v-model="showModal"
-          :account="selectedAccount"
-          @account-added="refresh"
-          @account-updated="refresh"
-      />
+    <div v-if="pending" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div v-for="i in 3" :key="i" class="card h-36 animate-pulse" />
     </div>
+
+    <EmptyState
+        v-else-if="!accounts.length"
+        :icon="Wallet"
+        title="Aucun compte"
+        description="Créez votre premier compte pour commencer à suivre vos finances."
+    >
+      <button type="button" class="btn btn-primary mt-1" @click="openCreate">
+        <Plus class="h-4 w-4" aria-hidden="true" />
+        Créer un compte
+      </button>
+    </EmptyState>
+
+    <template v-else>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <article
+            v-for="account in activeAccounts"
+            :key="account.id"
+            class="card flex flex-col p-5 transition-colors hover:border-primary-400/60"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium text-foreground">{{ account.accountName }}</p>
+              <p class="truncate text-xs text-muted-foreground">{{ getAccountTypeLabel(account.accountType, account.accountTypeLabel) }}</p>
+            </div>
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <Wallet class="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+
+          <Amount :value="account.currentBalance" class="mt-4 block text-2xl font-semibold text-foreground" />
+          <p class="mt-0.5 text-xs text-muted-foreground">
+            Solde initial <Amount :value="account.openingBalance" />
+          </p>
+
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            <button type="button" class="btn btn-outline h-8 px-2 text-[13px]" @click="openEdit(account)">Modifier</button>
+            <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" @click="toggleArchive(account)">Archiver</button>
+            <button type="button" class="btn btn-ghost h-8 px-2 text-[13px] text-negative hover:bg-destructive/10" @click="remove(account)">Supprimer</button>
+          </div>
+        </article>
+      </div>
+
+      <details v-if="archivedAccounts.length" class="mt-6">
+        <summary class="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+          Comptes archivés ({{ archivedAccounts.length }})
+        </summary>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <article v-for="account in archivedAccounts" :key="account.id" class="card p-5 opacity-70">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-foreground">{{ account.accountName }}</p>
+                <p class="truncate text-xs text-muted-foreground">{{ getAccountTypeLabel(account.accountType, account.accountTypeLabel) }}</p>
+              </div>
+              <Badge class="shrink-0">Archivé</Badge>
+            </div>
+            <Amount :value="account.currentBalance" class="mt-3 block text-xl font-semibold text-foreground" />
+            <div class="mt-3 flex gap-1.5">
+              <button type="button" class="btn btn-outline h-8 px-2 text-[13px]" @click="toggleArchive(account)">Désarchiver</button>
+              <button type="button" class="btn btn-ghost h-8 px-2 text-[13px] text-negative hover:bg-destructive/10" @click="remove(account)">Supprimer</button>
+            </div>
+          </article>
+        </div>
+      </details>
+    </template>
+
+    <AccountModal
+        v-model="showModal"
+        :account="selectedAccount"
+        @account-added="onSaved"
+        @account-updated="onSaved"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
-import AccountModal from '~/components/AccountModal.vue'
+import { Plus, Wallet } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import Badge from '~/components/Badge.vue'
 import { getAccountTypeLabel } from '~~/shared/accountTypes'
+import { useToast } from '~/composables/useToast'
+import { useConfirm } from '~/composables/useConfirm'
 
-definePageMeta({ middleware: ['authenticated'] })
 useHead({ title: 'AirGap | Comptes' })
+definePageMeta({ middleware: ['authenticated'] })
 
+const { show } = useToast()
+const { confirm } = useConfirm()
 const showModal = ref(false)
 const selectedAccount = ref(null)
 
-const { data, pending, error, refresh } = await useFetch('/api/accounts')
-const accounts = computed(() => data.value?.accounts ?? [])
-const totalBalance = computed(() =>
-    accounts.value.reduce((sum, account) => sum + Number(account.currentBalance || 0), 0)
-)
+const { accounts, pending, refresh } = await useAccounts()
+const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
+const archivedAccounts = computed(() => accounts.value.filter((account) => account.isArchived))
+const totalBalance = computed(() => activeAccounts.value.reduce((sum, account) => sum + Number(account.currentBalance || 0), 0))
 
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR'
-}).format(Number(value) || 0)
-
-const openCreateModal = () => {
+function openCreate() {
   selectedAccount.value = null
   showModal.value = true
 }
 
-const openEditModal = (account) => {
+function openEdit(account) {
   selectedAccount.value = { ...account }
   showModal.value = true
 }
 
-const toggleArchive = async (account) => {
+async function onSaved() {
+  showModal.value = false
+  await refresh()
+  notify('Compte enregistré.', 'positive')
+}
+
+async function toggleArchive(account) {
   try {
     await $fetch(`/api/accounts/${account.id}`, {
       method: 'PATCH',
       body: { isArchived: !account.isArchived }
     })
     await refresh()
-  } catch (err) {
-    alert(err?.data?.message || 'Impossible de modifier l’archivage.')
+  } catch (error) {
+    notify(error?.data?.message || 'Impossible de modifier l’archivage.', 'negative')
   }
 }
 
-const deleteAccount = async (account) => {
-  if (!confirm(`Supprimer le compte "${account.accountName}" ?`)) return
+async function remove(account) {
+  const accepted = await confirm({
+    title: 'Supprimer le compte',
+    description: `« ${account.accountName} » sera définitivement supprimé.`,
+    confirmLabel: 'Supprimer',
+    tone: 'danger',
+  })
+  if (!accepted) return
 
   try {
     await $fetch(`/api/accounts/${account.id}`, { method: 'DELETE' })
     await refresh()
-  } catch (err) {
-    alert(err?.data?.message || 'Impossible de supprimer ce compte.')
+    notify('Compte supprimé.', 'positive')
+  } catch (error) {
+    notify(error?.data?.message || 'Impossible de supprimer ce compte.', 'negative')
   }
+}
+
+function notify(message, tone = 'default') {
+  show(message, { tone })
 }
 </script>

@@ -29,7 +29,7 @@ const forwardedProps = useForwardProps(delegatedProps);
       v-bind="forwardedProps"
   >
     <slot>
-      <ChevronLeft class="h-4 w-4"/>
+      <ChevronLeft class="h-4 w-4" aria-hidden="true" />
     </slot>
   </CalendarPrev>
 </template>

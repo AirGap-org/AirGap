@@ -1,162 +1,184 @@
 <template>
-  <div class="py-8">
-    <div class="w-full">
-      <div class="flex items-center justify-between mb-8 gap-4">
-        <div>
-          <h1 class="text-4xl font-black tracking-tighter">Budgets</h1>
-        </div>
+  <div>
+    <PageHeader title="Budgets" description="Des enveloppes claires, un rythme maîtrisé.">
+      <template #actions>
+        <button type="button" class="btn btn-primary h-9" @click="openCreate">
+          <Plus class="h-4 w-4" aria-hidden="true" />
+          Nouveau budget
+        </button>
+      </template>
+    </PageHeader>
 
-        <div class="flex items-center space-x-3">
-          <Button
-              class="cursor-pointer text-white border-neutral-200 dark:border-neutral-750 bg-primary-700 hover:bg-primary-500"
-              @click="openAddBudgetModal()"
-          >
-            <svg
-xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24"
-                 stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            Nouveau budget
-          </Button>
-        </div>
+    <section class="card mb-4 grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div class="p-5">
+        <p class="stat-label">Total alloué</p>
+        <Amount :value="totals.amount" class="stat-value mt-1 block" />
       </div>
-
-      <div class="card p-6 bg-white dark:bg-neutral-900 shadow-xl border-neutral-200 dark:border-neutral-750">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="text-xl font-medium text-neutral-900 dark:text-neutral-50">Mes Budgets</h2>
-        </div>
-
-        <div v-if="loading" class="flex justify-center my-8">
-          <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-600"/>
-        </div>
-
-        <div v-else-if="budgets.length === 0" class="text-center py-8">
-          <p class="text-neutral-600 dark:text-neutral-400">Aucun budget défini. Cliquez sur "Nouveau budget" pour
-            commencer.</p>
-        </div>
-
-        <div v-else class="space-y-6">
-           <BudgetCard
-               v-for="budget in sortedBudgets"
-               :key="budget.id"
-               :budget="budget"
-               :spent="getBudgetSpent(budget)"
-               :animate="animateBars"
-               @edit="editBudget"
-               @delete="confirmDeleteBudget"
-           />
-        </div>
+      <div class="p-5">
+        <p class="stat-label">Dépensé</p>
+        <Amount :value="totals.spent" class="stat-value mt-1 block" />
       </div>
+      <div class="p-5">
+        <p class="stat-label">Reste</p>
+        <Amount
+            :value="totals.remaining"
+            :tone="totals.remaining < 0 ? 'negative' : 'positive'"
+            class="stat-value mt-1 block"
+        />
+      </div>
+    </section>
+
+    <div class="mb-4 flex items-center justify-between gap-3">
+      <SegmentedControl v-model="periodFilter" :options="periodFilters" aria-label="Filtrer par période" />
+      <p class="text-sm text-muted-foreground">{{ visibleBudgets.length }} budget{{ visibleBudgets.length > 1 ? 's' : '' }}</p>
+    </div>
+
+    <div v-if="loading" class="grid gap-3 lg:grid-cols-2">
+      <div v-for="i in 4" :key="i" class="card h-40 animate-pulse" />
+    </div>
+
+    <EmptyState
+        v-else-if="!visibleBudgets.length"
+        :icon="PieChart"
+        title="Aucun budget"
+        description="Créez une enveloppe pour suivre une catégorie de dépenses."
+    >
+      <button type="button" class="btn btn-primary mt-1" @click="openCreate">
+        <Plus class="h-4 w-4" aria-hidden="true" />
+        Créer un budget
+      </button>
+    </EmptyState>
+
+    <div v-else class="grid gap-3 lg:grid-cols-2">
+      <BudgetCard
+          v-for="budget in visibleBudgets"
+          :key="budget.id"
+          :budget="budget"
+          :spent="spentFor(budget)"
+          @edit="openEdit"
+          @delete="remove"
+      />
     </div>
 
     <BudgetModal
-        v-model="showBudgetModal"
+        v-model="showModal"
         :budget="editingBudget"
-        @budget-added="onBudgetSaved"
-        @budget-updated="onBudgetSaved"
+        @budget-added="onSaved"
+        @budget-updated="onSaved"
     />
-
   </div>
 </template>
 
 <script setup>
-import {ref, computed, onMounted} from 'vue';
-import BudgetCard from '~/components/budgets/BudgetCard.vue';
-import {computeBudgetSpent} from '~/lib/budgetSpent';
+import { computed, onMounted, ref, watch } from 'vue'
+import { PieChart, Plus } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import SegmentedControl from '~/components/SegmentedControl.vue'
+import BudgetCard from '~/components/budgets/BudgetCard.vue'
+import { computeBudgetSpent } from '~/lib/budgetSpent'
+import { useToast } from '~/composables/useToast'
+import { useConfirm } from '~/composables/useConfirm'
 
-useHead({
-  title: 'AirGap | Budgets',
+useHead({ title: 'AirGap | Budgets' })
+definePageMeta({ middleware: ['authenticated'] })
+
+const dataVersion = useState('data-version', () => 0)
+const { show } = useToast()
+const { confirm } = useConfirm()
+const loading = ref(true)
+const budgets = ref([])
+const transactions = ref([])
+const showModal = ref(false)
+const editingBudget = ref(null)
+const periodFilter = ref('all')
+const route = useRoute()
+
+const accountFilter = computed(() => typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all')
+
+const periodFilters = [
+  { value: 'all', label: 'Tous' },
+  { value: 'monthly', label: 'Mensuels' },
+  { value: 'yearly', label: 'Annuels' },
+]
+
+const visibleBudgets = computed(() => {
+  const scoped = budgets.value.filter((budget) =>
+      accountFilter.value === 'all' || budget.accountId === accountFilter.value
+  )
+  const sorted = [...scoped].sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
+  if (periodFilter.value === 'all') return sorted
+  return sorted.filter((budget) => budgetPeriod(budget) === periodFilter.value)
 })
 
-definePageMeta({
-  middleware: ['authenticated']
-});
+const totals = computed(() => {
+  const amount = visibleBudgets.value.reduce((sum, budget) => sum + Number(budget.amount || 0), 0)
+  const spent = visibleBudgets.value.reduce((sum, budget) => sum + spentFor(budget), 0)
+  return { amount, spent, remaining: amount - spent }
+})
 
-const loading = ref(true);
-const budgets = ref([]);
-const transactions = ref([]);
-const showBudgetModal = ref(false);
-const editingBudget = ref(null);
-const animateBars = ref(false);
+onMounted(loadData)
+watch(dataVersion, loadData)
 
-// --- Computed ---
-const sortedBudgets = computed(() => {
-  return [...budgets.value].sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
-});
-
-// --- Chargement des données ---
-
-const loadInitialData = async () => {
-  loading.value = true;
-  animateBars.value = false;
-
+async function loadData() {
+  loading.value = true
   try {
-    const results = await Promise.allSettled([
+    const [budgetsResult, transactionsResult] = await Promise.allSettled([
       $fetch('/api/budgets'),
       $fetch('/api/transactions'),
-    ]);
-
-    const [budgetsResult, transResult] = results;
-
-    if (budgetsResult.status === 'fulfilled') {
-      budgets.value = budgetsResult.value.budgets || [];
-    } else {
-      console.error("Erreur chargement budgets:", budgetsResult.reason);
-      budgets.value = [];
-    }
-
-    if (transResult.status === 'fulfilled') {
-      transactions.value = transResult.value.transactions || [];
-    } else {
-      transactions.value = [];
-    }
-
-  } catch (err) {
-    console.error('Erreur critique chargement:', err);
+    ])
+    budgets.value = budgetsResult.status === 'fulfilled' ? (budgetsResult.value.budgets || []) : []
+    transactions.value = transactionsResult.status === 'fulfilled' ? (transactionsResult.value.transactions || []) : []
   } finally {
-    loading.value = false;
-
-    setTimeout(() => {
-      animateBars.value = true;
-    }, 50);
+    loading.value = false
   }
-};
-// --- Logique Métier ---
+}
 
-const getBudgetSpent = (budget) => computeBudgetSpent(budget, transactions.value);
+function spentFor(budget) {
+  return computeBudgetSpent(budget, transactions.value)
+}
 
-// --- Gestion du Modal ---
+function budgetPeriod(budget) {
+  const start = new Date(budget.startDate)
+  const end = new Date(budget.endDate)
+  const days = Math.ceil(Math.abs(end - start) / (1000 * 60 * 60 * 24))
+  return days > 32 ? 'yearly' : 'monthly'
+}
 
-const openAddBudgetModal = () => {
-  editingBudget.value = null;
-  showBudgetModal.value = true;
-};
+function openCreate() {
+  editingBudget.value = null
+  showModal.value = true
+}
 
-const editBudget = (budget) => {
-  editingBudget.value = budget;
-  showBudgetModal.value = true;
-};
+function openEdit(budget) {
+  editingBudget.value = budget
+  showModal.value = true
+}
 
-const onBudgetSaved = () => {
-  loadInitialData();
-};
+async function onSaved() {
+  showModal.value = false
+  await loadData()
+  notify('Budget enregistré.', 'positive')
+}
 
-// --- Suppression ---
-
-const confirmDeleteBudget = async (budget) => {
-  if (!confirm(`Supprimer le budget "${budget.name}" ?`)) return;
+async function remove(budget) {
+  const accepted = await confirm({
+    title: 'Supprimer le budget',
+    description: `« ${budget.name} » sera définitivement supprimé.`,
+    confirmLabel: 'Supprimer',
+    tone: 'danger',
+  })
+  if (!accepted) return
 
   try {
-    await $fetch(`/api/budgets/${budget.id}`, {method: 'DELETE'});
-    budgets.value = budgets.value.filter(b => b.id !== budget.id);
-  } catch (err) {
-    console.error('Erreur suppression:', err);
-    alert("Impossible de supprimer");
+    await $fetch(`/api/budgets/${budget.id}`, { method: 'DELETE' })
+    budgets.value = budgets.value.filter((item) => item.id !== budget.id)
+    notify('Budget supprimé.', 'positive')
+  } catch {
+    notify('Impossible de supprimer ce budget.', 'negative')
   }
-};
+}
 
-// Init
-onMounted(() => {
-  loadInitialData();
-});
+function notify(message, tone = 'default') {
+  show(message, { tone })
+}
 </script>
