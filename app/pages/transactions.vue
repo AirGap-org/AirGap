@@ -24,31 +24,19 @@
       </template>
     </PageHeader>
 
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-      <div class="relative min-w-[200px] flex-1">
-        <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-            v-model="searchQuery"
-            type="search"
-            class="input-base pl-9"
-            placeholder="Rechercher…"
-            aria-label="Rechercher une transaction"
-        >
-      </div>
-
-      <div class="flex shrink-0 gap-1 rounded-lg border border-border bg-muted p-1">
-        <button
-            v-for="filter in typeFilters"
-            :key="filter.value"
-            type="button"
-            class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
-            :class="typeFilter === filter.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-            @click="typeFilter = filter.value"
-        >
-          {{ filter.label }}
-        </button>
-      </div>
-    </div>
+    <TransactionFilters
+        :search="searchQuery"
+        :filters="filters"
+        :categories="categories"
+        :views="allViews"
+        :result-count="filteredTransactions.length"
+        :total-count="transactions.length"
+        @update:search="searchQuery = $event"
+        @update:filters="filters = $event"
+        @apply-view="applyView"
+        @save-view="saveView"
+        @delete-view="deleteView"
+    />
 
     <div class="grid gap-4 min-[1120px]:grid-cols-[minmax(0,1fr)_340px] min-[1120px]:items-start">
       <section class="card">
@@ -169,9 +157,17 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { refDebounced } from '@vueuse/core'
 import Papa from 'papaparse'
-import { Plus, ReceiptText, Search, Sparkles, Trash2, Upload } from 'lucide-vue-next'
+import { Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
 import { useToast } from '~/composables/useToast'
+import {
+  applyViewFilters,
+  BUILTIN_TRANSACTION_VIEWS,
+  filtersToQuery,
+  filterTransactions,
+  parseFiltersFromQuery,
+} from '~/lib/transactionFilters'
 
 useHead({ title: 'AirGap | Transactions' })
 definePageMeta({ middleware: ['authenticated'] })
@@ -191,7 +187,9 @@ const isPredictingAll = ref(false)
 const isSavingDetail = ref(false)
 
 const searchQuery = ref(typeof route.query.q === 'string' ? route.query.q : '')
-const typeFilter = ref('all')
+const debouncedSearch = refDebounced(searchQuery, 300)
+const filters = ref(parseFiltersFromQuery(route.query))
+const customViews = ref([])
 const accountFilter = ref(typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all')
 const selectedId = ref(null)
 const selectedIds = ref([])
@@ -200,25 +198,13 @@ const showTransactionModal = ref(false)
 const editingTransaction = ref(null)
 const fileInput = ref(null)
 
-const typeFilters = [
-  { value: 'all', label: 'Tout' },
-  { value: 'revenu', label: 'Revenus' },
-  { value: 'depense', label: 'Dépenses' },
-]
+const VIEWS_STORAGE_KEY = 'airgap.transactionViews'
 
+const allViews = computed(() => [...BUILTIN_TRANSACTION_VIEWS, ...customViews.value])
 const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
 const selectedTransaction = computed(() => transactions.value.find((transaction) => transaction.id === selectedId.value) ?? null)
 
-const filteredTransactions = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return transactions.value.filter((transaction) => {
-    if (typeFilter.value !== 'all' && transaction.typeTransaction !== typeFilter.value) return false
-    if (!query) return true
-    return [transaction.description, transaction.category, transaction.accountName]
-        .filter(Boolean)
-        .some((value) => value.toLowerCase().includes(query))
-  })
-})
+const filteredTransactions = computed(() => filterTransactions(transactions.value, filters.value, debouncedSearch.value))
 
 const groupedTransactions = computed(() => {
   const groups = new Map()
@@ -253,7 +239,77 @@ watch(() => route.query.tx, (value) => {
 
 watch(dataVersion, () => loadTransactions())
 
+watch(filters, syncQuery, { deep: true })
+watch(debouncedSearch, syncQuery)
+watch([filters, debouncedSearch], () => {
+  if (!selectedIds.value.length) return
+  const visible = new Set(filteredTransactions.value.map((transaction) => transaction.id))
+  selectedIds.value = selectedIds.value.filter((id) => visible.has(id))
+}, { deep: true })
+
+async function syncQuery() {
+  const query = { ...route.query }
+  delete query.type
+  delete query.period
+  delete query.from
+  delete query.to
+  delete query.category
+  delete query.min
+  delete query.max
+  Object.assign(query, filtersToQuery(filters.value))
+
+  const value = debouncedSearch.value.trim()
+  if (value) query.q = value
+  else delete query.q
+
+  await router.replace({ query })
+}
+
+function applyView(view) {
+  filters.value = applyViewFilters(view)
+  searchQuery.value = ''
+  selectedIds.value = []
+}
+
+function saveView(name) {
+  const view = {
+    id: globalThis.crypto?.randomUUID?.() ?? `view-${Date.now()}`,
+    name,
+    filters: { ...filters.value, categoryIds: [...filters.value.categoryIds] },
+  }
+  customViews.value = [...customViews.value, view].slice(-20)
+  persistViews()
+  show('Vue enregistrée.', { tone: 'positive' })
+}
+
+function deleteView(view) {
+  customViews.value = customViews.value.filter((item) => item.id !== view.id)
+  persistViews()
+  show('Vue supprimée.')
+}
+
+function persistViews() {
+  try {
+    localStorage.setItem(VIEWS_STORAGE_KEY, JSON.stringify(customViews.value))
+  } catch {
+    show('Impossible d’enregistrer la vue dans ce navigateur.', { tone: 'negative' })
+  }
+}
+
+function loadViews() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(VIEWS_STORAGE_KEY) || '[]')
+    if (!Array.isArray(stored)) return
+    customViews.value = stored.filter((view) =>
+        view && typeof view.id === 'string' && typeof view.name === 'string' && view.filters && typeof view.filters === 'object'
+    )
+  } catch {
+    customViews.value = []
+  }
+}
+
 onMounted(async () => {
+  loadViews()
   await Promise.all([loadAccounts(), loadCategories()])
   await loadTransactions()
 
