@@ -7,6 +7,8 @@ import {requireAuth} from "#server/utils/auth";
 import {assertCategoriesOwnership} from "#server/utils/categories";
 import {enforceRateLimit} from "#server/utils/rateLimit";
 import {mapWithConcurrency} from "#server/utils/concurrency";
+import {resolveCategoryId} from "#server/utils/categoryMatching";
+import type {CategoryCandidate} from "#server/utils/categoryMatching";
 import { useRuntimeConfig } from '#imports';
 
 const getAiPredictUrl = () => {
@@ -23,89 +25,28 @@ const classifySchema = z.object({
     }).passthrough()).min(1).max(500, "Trop de transactions à classer")
 });
 
-const normalizeCategoryName = (value = '') => value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/&/g, ' et ')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+type TransactionToClassify = z.infer<typeof classifySchema>['transactions'][number];
 
-const findBestCategoryMatch = (prediction: string, candidates: Array<{ id: string, name: string, typeTransaction: string }>) => {
-    const normalizedPrediction = normalizeCategoryName(prediction);
-    const predictionTokens = normalizedPrediction.split(/\s+/).filter(Boolean);
-
-    return candidates
-        .map((category) => {
-            const normalizedCategory = normalizeCategoryName(category.name);
-            const categoryTokens = normalizedCategory.split(/\s+/).filter(Boolean);
-
-            let score = 0;
-            if (normalizedCategory === normalizedPrediction) score += 100;
-
-            predictionTokens.forEach((token) => {
-                if (categoryTokens.includes(token)) score += 10;
-            });
-
-            categoryTokens.forEach((token) => {
-                if (predictionTokens.includes(token)) score += 5;
-            });
-
-            if (normalizedPrediction.includes(normalizedCategory) || normalizedCategory.includes(normalizedPrediction)) {
-                score += 25;
-            }
-
-            return { category, score };
-        })
-        .filter((item) => item.score > 0)
-        .sort((a, b) => b.score - a.score)[0]?.category;
+type PendingLookup = {
+    description: string;
+    amount: number;
+    typeTransaction: 'depense' | 'revenu' | 'non_categorise';
 };
 
-const resolvePredictedCategoryId = async (userId: string, categoryName: string, typeTransaction: 'depense' | 'revenu' | 'non_categorise') => {
-    const availableCategories = await db.select({
-        id: categories.id,
-        name: categories.name,
-        typeTransaction: categories.typeTransaction
-    })
-        .from(categories)
-        .where(or(eq(categories.userId, userId), isNull(categories.userId)));
+const AI_UNAVAILABLE = Symbol('ai-unavailable');
+type PredictionResult = string | null | typeof AI_UNAVAILABLE;
 
-    const exactMatch = availableCategories.find((category) =>
-        normalizeCategoryName(category.name) === normalizeCategoryName(categoryName)
-    );
+/**
+ * Nombre maximal de libellés uniques envoyés à l'IA par requête. Au-delà, les
+ * lignes sont laissées en « non catégorisé » : un import massif ne doit pas
+ * dépendre d'un service externe.
+ */
+const MAX_AI_LOOKUPS = 200;
 
-    if (exactMatch) return exactMatch.id;
+const buildLookupKey = (description: string, amount: number) =>
+    `${description.toLowerCase()}|${amount >= 0 ? 'in' : 'out'}`;
 
-    const sameTypeCategories = availableCategories.filter((category) => category.typeTransaction === typeTransaction);
-    const bestMatch = findBestCategoryMatch(categoryName, sameTypeCategories);
-    if (bestMatch) return bestMatch.id;
-
-    const fallback = availableCategories.find((category) => {
-        const normalized = normalizeCategoryName(category.name);
-        if (typeTransaction === 'non_categorise') {
-            return normalized.includes('non categorise') || normalized.includes('virement');
-        }
-        return false;
-    });
-
-    if (fallback) return fallback.id;
-
-    return null;
-};
-
-type TransactionToClassify = {
-    description?: string
-    amount?: number | string
-    typeTransaction?: 'depense' | 'revenu' | 'non_categorise'
-}
-
-const predictCategoryForTransaction = async (transaction: TransactionToClassify, userId: string) => {
-    const description = String(transaction.description || '').trim();
-    const amount = Number(transaction.amount ?? 0);
-    const typeTransaction = transaction.typeTransaction || (amount >= 0 ? 'revenu' : 'depense');
-
-    if (!description) return null;
-
+const predictCategory = async (description: string, amount: number): Promise<PredictionResult> => {
     try {
         const response = await fetch(getAiPredictUrl(), {
             method: 'POST',
@@ -124,27 +65,102 @@ const predictCategoryForTransaction = async (transaction: TransactionToClassify,
 
         if (text.length > 20_000) {
             console.warn('Réponse IA trop volumineuse pour la transaction CSV');
-            return null;
+            return AI_UNAVAILABLE;
         }
 
         if (!response.ok) {
             console.warn('Erreur IA pour la transaction CSV:', response.status);
-            return null;
+            return AI_UNAVAILABLE;
         }
 
         const payload = text ? JSON.parse(text) : {};
         const predictedCategory = payload?.categorie || payload?.category || payload?.categoryName || payload?.nomCategorie;
-        if (!predictedCategory) return null;
 
-        return await resolvePredictedCategoryId(
-            userId,
-            String(predictedCategory),
-            typeTransaction
-        );
+        return predictedCategory ? String(predictedCategory) : null;
     } catch (error) {
         console.warn('Prédiction IA indisponible pour la transaction CSV:', error);
-        return null;
+        return AI_UNAVAILABLE;
     }
+};
+
+const loadAvailableCategories = async (userId: string): Promise<CategoryCandidate[]> => {
+    return db.select({
+        id: categories.id,
+        name: categories.name,
+        typeTransaction: categories.typeTransaction
+    })
+        .from(categories)
+        .where(or(eq(categories.userId, userId), isNull(categories.userId)));
+};
+
+/**
+ * Classe les transactions en un minimum d'appels IA : une requête par libellé
+ * unique (et non par ligne), avec arrêt immédiat si le service tombe.
+ */
+const classifyWithAi = async (transactions: TransactionToClassify[], userId: string) => {
+    const availableCategories = await loadAvailableCategories(userId);
+
+    const pending = new Map<string, PendingLookup>();
+    for (const transaction of transactions) {
+        if (transaction.selectedCategoryId) continue;
+
+        const description = String(transaction.description || '').trim();
+        if (!description) continue;
+
+        const amount = Number(transaction.amount ?? 0);
+        const typeTransaction = transaction.typeTransaction || (amount >= 0 ? 'revenu' : 'depense');
+        const key = buildLookupKey(description, amount);
+
+        if (!pending.has(key)) {
+            pending.set(key, { description, amount, typeTransaction });
+        }
+    }
+
+    const lookups = [...pending.entries()].slice(0, MAX_AI_LOOKUPS);
+    const resolvedCategories = new Map<string, string>();
+    let aiUnavailable = false;
+
+    await mapWithConcurrency(lookups, 3, async ([key, lookup]) => {
+        if (aiUnavailable) return;
+
+        const prediction = await predictCategory(lookup.description, lookup.amount);
+
+        if (prediction === AI_UNAVAILABLE) {
+            aiUnavailable = true;
+            return;
+        }
+
+        if (!prediction) return;
+
+        const categoryId = resolveCategoryId(prediction, lookup.typeTransaction, availableCategories);
+        if (categoryId) {
+            resolvedCategories.set(key, categoryId);
+        }
+    });
+
+    return transactions.map((transaction) => {
+        if (transaction.selectedCategoryId) {
+            return { ...transaction, status: 'ready' as const };
+        }
+
+        const description = String(transaction.description || '').trim();
+        const amount = Number(transaction.amount ?? 0);
+        const typeTransaction = transaction.typeTransaction || (amount >= 0 ? 'revenu' : 'depense');
+        const categoryId = description
+            ? resolvedCategories.get(buildLookupKey(description, amount))
+            : undefined;
+
+        if (categoryId) {
+            return { ...transaction, selectedCategoryId: categoryId, status: 'ready' as const };
+        }
+
+        return {
+            ...transaction,
+            typeTransaction,
+            selectedCategoryId: transaction.selectedCategoryId ?? null,
+            status: 'ready' as const
+        };
+    });
 };
 
 export default defineEventHandler(async (event) => {
@@ -170,32 +186,20 @@ export default defineEventHandler(async (event) => {
     const config = useRuntimeConfig()
     const aiEnabled = config.ai?.enabled !== false
 
-    const fallback = (tx: typeof transactions[number]) => ({
-        ...tx,
-        typeTransaction: tx.typeTransaction || (Number(tx.amount ?? 0) >= 0 ? 'revenu' : 'depense'),
-        selectedCategoryId: tx.selectedCategoryId ?? null,
-        status: 'ready' as const
-    })
-
     if (!aiEnabled) {
         return {
-            transactions: transactions.map(fallback),
+            transactions: transactions.map((tx) => ({
+                ...tx,
+                typeTransaction: tx.typeTransaction || (Number(tx.amount ?? 0) >= 0 ? 'revenu' : 'depense'),
+                selectedCategoryId: tx.selectedCategoryId ?? null,
+                status: 'ready' as const
+            })),
             aiEnabled: false
         }
     }
 
-    const enrichedTransactions = await mapWithConcurrency(transactions, 3, async (tx) => {
-        if (tx.selectedCategoryId) {
-            return { ...tx, status: 'ready' as const };
-        }
-
-        const predictedCategoryId = await predictCategoryForTransaction(tx, user.id);
-        if (predictedCategoryId) {
-            return { ...tx, selectedCategoryId: predictedCategoryId, status: 'ready' as const };
-        }
-
-        return fallback(tx)
-    });
-
-    return { transactions: enrichedTransactions, aiEnabled: true };
+    return {
+        transactions: await classifyWithAi(transactions, user.id),
+        aiEnabled: true
+    };
 });
