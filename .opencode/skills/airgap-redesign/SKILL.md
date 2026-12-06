@@ -56,7 +56,7 @@ Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
 - `AppShell.vue` : sidebar rétractable (256 px / 76 px), top bar (recherche + sélecteur de compte mobile), bottom nav mobile.
 - Sidebar : compte actif, sections Vue d'ensemble / Mouvements / Planification / Compte, thème, palette, déconnexion.
 - **Pas de bouton « Ajouter » dans la topbar** : l'ajout rapide passe par `N` ou `⌘/Ctrl + K`.
-- Breakpoints : sidebar `md`, vue scindée des transactions `min-[1120px]`, sheet mobile en dessous.
+- Breakpoints : sidebar `md`, vue scindée des transactions `min-[1024px]`, sheet mobile en dessous.
 - `CommandPalette.vue` : `⌘/Ctrl + K`, `n` quick add, `/` recherche.
   - Recherche les transactions (description/catégorie) et ouvre le détail via `/transactions?tx=…`.
 - Le quick add global utilise `TransactionModal.vue` et incrémente `useState('data-version')`.
@@ -73,7 +73,7 @@ Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
 - `useAccounts()` / `useCategories()` : fetch partagés (`useAsyncData` + clé stable), invalidés par `data-version`.
 - `ToastViewport.vue` + `useToast()` : notifications globales, `aria-live`, action « Annuler ».
 - `ConfirmDialog.vue` + `useConfirm()` : confirmations destructives avec promesse, focus sur « Annuler ».
-- `TransactionDetail.vue` : panneau d'édition (vue scindée à partir de 1120 px, sheet mobile).
+- `TransactionDetail.vue` : panneau d'édition (vue scindée à partir de 1024 px ; sur mobile, la même carte passe en sheet sans en-tête dupliqué).
 - `TransactionModal.vue` : formulaire rapide (autofocus montant, dates Aujourd'hui/Hier, dernier compte/catégorie par type, `⌘/Ctrl + Entrée`, « Enregistrer et nouveau »).
 - `ThemePicker.vue` : pastilles bicolores des 5 palettes.
 - `AccountModal`, `BudgetModal`, `CategorieModal` : formulaires v3.
@@ -92,6 +92,8 @@ Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
 
 - **Vue d'ensemble** : hero patrimoine + comptes, revenus/dépenses, dernières transactions, budgets en cours, Sankey + catégories + solde.
 - **Transactions** : recherche, filtres type, **filtre de compte global**, vue scindée, groupement par date, sélection multiple, import CSV, catégorisation IA, `?tx` pour sélectionner un détail.
+  - Sélection explicite : bouton « Sélectionner », cases visibles uniquement dans ce mode ; la barre flottante ne propose que **Supprimer** (avec annulation) et **Annuler**.
+  - Détail : carte unique, à droite ≥ 1024 px ; en dessous, la même carte s'ouvre en sheet (clic extérieur ou glissement vers le bas pour fermer).
   - Liste paginée : première page de 100, bouton « Charger plus » ; l'API `GET /api/transactions?limit=&offset=` renvoie `total` et `hasMore`.
   - Recherche et filtres s'appliquent côté client ; les pages restantes sont chargées à la demande quand un filtre est actif.
   - Sur mobile, la barre de filtres est sticky sous le header ; les en-têtes de date ne le sont qu'à partir de `md`.
