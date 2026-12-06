@@ -81,6 +81,7 @@ const sankeyData = computed(() => {
   const expense = new Map()
 
   for (const transaction of data.value?.transactions ?? []) {
+    if (transaction.typeStr === 'transfer-in' || transaction.typeStr === 'transfer-out') continue
     const name = transaction.category?.name || 'Autre'
     const amount = Math.abs(Number(transaction.amount) || 0)
     if (transaction.typeStr === 'income') income.set(name, (income.get(name) || 0) + amount)
@@ -117,6 +118,7 @@ const categorySeries = computed(() => {
 
   for (const transaction of data.value?.transactions ?? []) {
     if (transaction.typeStr === 'income') continue
+    if (transaction.typeStr === 'transfer-in' || transaction.typeStr === 'transfer-out') continue
     const name = transaction.category?.name || 'Autre'
     totals.set(name, (totals.get(name) || 0) + Math.abs(Number(transaction.amount) || 0))
   }

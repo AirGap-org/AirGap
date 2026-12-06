@@ -21,6 +21,7 @@ const currentBalanceExpression = sql<string>`
     COALESCE(${accounts.balance}, 0) + COALESCE(SUM(
         CASE
             WHEN ${transactions.typeTransaction} = 'revenu' THEN ${transactions.amount}::numeric
+            WHEN ${transactions.typeTransaction} = 'transfert' AND ${transactions.transferDirection} = 'in' THEN ${transactions.amount}::numeric
             ELSE -${transactions.amount}::numeric
         END
     ), 0)

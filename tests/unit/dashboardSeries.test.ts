@@ -7,6 +7,12 @@ const transaction = (
     typeStr: 'income' | 'expense'
 ) => ({ date, amount, typeStr })
 
+const transfer = (
+    date: Date,
+    amount: number,
+    direction: 'in' | 'out'
+) => ({ date, amount, typeStr: direction === 'in' ? 'transfer-in' : 'transfer-out' })
+
 describe('buildIncomeExpenseSeries', () => {
     it('agrège revenus et dépenses par mois sur une année', () => {
         const series = buildIncomeExpenseSeries([
@@ -43,6 +49,17 @@ describe('buildIncomeExpenseSeries', () => {
         expect(series).toHaveLength(2)
         expect(series[0]).toMatchObject({ income: 0, expense: 50 })
         expect(series[1]).toMatchObject({ income: 90, expense: 0 })
+    })
+
+    it('ignore les virements entre comptes', () => {
+        const series = buildIncomeExpenseSeries([
+            transaction(new Date(2026, 0, 15), 100, 'income'),
+            transfer(new Date(2026, 0, 16), 500, 'out'),
+            transfer(new Date(2026, 0, 16), 500, 'in')
+        ], 'year', 2026, 1, 1)
+
+        expect(series).toHaveLength(1)
+        expect(series[0]).toMatchObject({ income: 100, expense: 0 })
     })
 })
 
@@ -102,5 +119,14 @@ describe('buildPeriodBalanceSeries', () => {
         ], 100, 'month', 2026, 3, 1)
 
         expect(series.map((point) => point.balance)).toEqual([100, 60])
+    })
+
+    it('applique les virements selon leur sens', () => {
+        const series = buildPeriodBalanceSeries([
+            transfer(new Date(2026, 2, 10), 200, 'out'),
+            transfer(new Date(2026, 2, 11), 200, 'in')
+        ], 1000, 'month', 2026, 3, 1)
+
+        expect(series.map((point) => point.balance)).toEqual([1000, 800, 1000])
     })
 })

@@ -255,6 +255,7 @@ const typeFilters = [
   { value: 'all', label: 'Tout' },
   { value: 'revenu', label: 'Revenus' },
   { value: 'depense', label: 'Dépenses' },
+  { value: 'transfert', label: 'Virements' },
 ]
 
 const periodOptions = [
@@ -285,11 +286,17 @@ const categoryLabel = computed(() => {
     return `${count} catégories`
 })
 
+const typeLabels = {
+    revenu: 'Revenus',
+    depense: 'Dépenses',
+    transfert: 'Virements',
+}
+
 const activeChips = computed(() => {
     const chips = []
 
     if (props.filters.type !== 'all') {
-        chips.push({ key: 'type', kind: 'type', label: props.filters.type === 'revenu' ? 'Revenus' : 'Dépenses' })
+        chips.push({ key: 'type', kind: 'type', label: typeLabels[props.filters.type] ?? 'Type' })
     }
 
     if (props.filters.period !== 'all') {

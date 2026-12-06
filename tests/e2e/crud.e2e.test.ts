@@ -703,4 +703,78 @@ describe('E2E CRUD', () => {
         expect((await alice.json('/api/dashboard?accountId=pas-un-uuid')).status).toBe(400)
         expect((await alice.json(`/api/calendar?year=${current.getFullYear()}&accountId=pas-un-uuid`)).status).toBe(400)
     })
+
+    it('crée, liste et supprime un virement entre deux comptes', async () => {
+        const now = new Date().toISOString()
+
+        const origin = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Virement A ${suffix}`,
+            accountType: 'courant',
+            openingBalance: 1000
+        })
+        const destination = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Virement B ${suffix}`,
+            accountType: 'livret_a',
+            openingBalance: 0
+        })
+        expect(origin.status).toBe(200)
+        expect(destination.status).toBe(200)
+
+        const originId = origin.body.account.id
+        const destinationId = destination.body.account.id
+
+        const dashboardBefore = await alice.json<{ currentPeriod: { income: number; expense: number } }>('/api/dashboard')
+        expect(dashboardBefore.status).toBe(200)
+
+        const created = await alice.post<{
+            transferId: string
+            transfer: { outgoing: { id: string; transferDirection: string } }
+        }>('/api/transactions/transfers', {
+            amount: 250,
+            date: now,
+            fromAccountId: originId,
+            toAccountId: destinationId,
+            description: `Virement E2E ${suffix}`
+        })
+        expect(created.status).toBe(200)
+        expect(created.body.transfer.outgoing.transferDirection).toBe('out')
+
+        const accounts = await alice.json<{ accounts: Array<{ id: string; currentBalance: number }> }>('/api/accounts')
+        expect(accounts.body.accounts.find((account) => account.id === originId)?.currentBalance).toBe(750)
+        expect(accounts.body.accounts.find((account) => account.id === destinationId)?.currentBalance).toBe(250)
+
+        // Ni revenu ni dépense : les KPI de la période ne bougent pas.
+        const dashboardAfter = await alice.json<{ currentPeriod: { income: number; expense: number } }>('/api/dashboard')
+        expect(dashboardAfter.body.currentPeriod.income).toBe(dashboardBefore.body.currentPeriod.income)
+        expect(dashboardAfter.body.currentPeriod.expense).toBe(dashboardBefore.body.currentPeriod.expense)
+
+        const originList = await alice.json<{
+            transactions: Array<{ transferDirection: string | null; transferAccountName: string | null }>
+        }>(`/api/transactions?accountId=${originId}`)
+        expect(originList.status).toBe(200)
+        expect(originList.body.transactions).toHaveLength(1)
+        expect(originList.body.transactions[0]?.transferDirection).toBe('out')
+        expect(originList.body.transactions[0]?.transferAccountName).toContain('Virement B')
+
+        expect((await alice.patch(`/api/transactions/${created.body.transfer.outgoing.id}`, { amount: 10 })).status).toBe(400)
+
+        expect((await alice.post('/api/transactions/transfers', {
+            amount: 10,
+            date: now,
+            fromAccountId: originId,
+            toAccountId: originId
+        })).status).toBe(400)
+
+        expect((await alice.post('/api/transactions/transfers', {
+            amount: 10,
+            date: now,
+            fromAccountId: originId,
+            toAccountId: bobAccountId
+        })).status).toBe(403)
+
+        expect((await alice.delete(`/api/transactions/${created.body.transfer.outgoing.id}`)).status).toBe(200)
+
+        const remaining = await alice.json<{ transactions: Array<{ transferId: string | null }> }>('/api/transactions')
+        expect(remaining.body.transactions.some((transaction) => transaction.transferId === created.body.transferId)).toBe(false)
+    })
 })

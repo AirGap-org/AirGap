@@ -1,4 +1,4 @@
-export type TransactionTypeFilter = 'all' | 'revenu' | 'depense'
+export type TransactionTypeFilter = 'all' | 'revenu' | 'depense' | 'transfert'
 export type TransactionPeriod = 'all' | 'month' | 'quarter' | 'year' | 'custom'
 
 export type TransactionFilters = {
@@ -83,7 +83,7 @@ const parsePeriod = (value: unknown): TransactionPeriod => {
 
 const parseType = (value: unknown): TransactionTypeFilter => {
     const raw = asQueryString(value)
-    return raw === 'revenu' || raw === 'depense' ? raw : 'all'
+    return raw === 'revenu' || raw === 'depense' || raw === 'transfert' ? raw : 'all'
 }
 
 const parseDateOnly = (value: string): Date | null => {

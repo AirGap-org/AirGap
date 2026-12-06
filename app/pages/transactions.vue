@@ -117,11 +117,11 @@
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-medium text-foreground">{{ transaction.description }}</p>
                   <p class="truncate text-xs text-muted-foreground">
-                    {{ transaction.category || 'Sans catégorie' }} · {{ transaction.accountName || '—' }}
+                    {{ rowSubtitle(transaction) }}
                   </p>
                 </div>
-                <span class="shrink-0 text-sm font-medium tabular-nums" :class="isIncome(transaction) ? 'text-positive' : 'text-negative'">
-                  {{ isIncome(transaction) ? '+' : '-' }} {{ formatCurrency(transaction.amount) }}
+                <span class="shrink-0 text-sm font-medium tabular-nums" :class="rowTone(transaction)">
+                  {{ rowSign(transaction) }} {{ formatCurrency(transaction.amount) }}
                 </span>
               </button>
             </div>
@@ -279,7 +279,7 @@ const groupedTransactions = computed(() => {
     if (!groups.has(key)) groups.set(key, { key, label: formatDayLabel(transaction.date), items: [], total: 0 })
     const group = groups.get(key)
     group.items.push(transaction)
-    group.total += isIncome(transaction) ? Number(transaction.amount) : -Number(transaction.amount)
+    group.total += signedAmount(transaction)
   }
   return Array.from(groups.values()).sort((a, b) => (a.key < b.key ? 1 : -1))
 })
@@ -641,9 +641,15 @@ async function saveDetail(payload) {
 }
 
 function deleteTransaction(transaction) {
-  transactions.value = transactions.value.filter((item) => item.id !== transaction.id)
-  selectedIds.value = selectedIds.value.filter((id) => id !== transaction.id)
-  if (selectedId.value === transaction.id) {
+  const removedIds = transaction.transferId
+      ? transactions.value
+          .filter((item) => item.transferId === transaction.transferId)
+          .map((item) => item.id)
+      : [transaction.id]
+
+  transactions.value = transactions.value.filter((item) => !removedIds.includes(item.id))
+  selectedIds.value = selectedIds.value.filter((id) => !removedIds.includes(id))
+  if (selectedId.value && removedIds.includes(selectedId.value)) {
     selectedId.value = null
     mobileDetailOpen.value = false
   }
@@ -661,7 +667,7 @@ function deleteTransaction(transaction) {
   }, 5000)
   pendingDeletes.set(transaction.id, timer)
 
-  show('Transaction supprimée.', {
+  show(isTransfer(transaction) ? 'Virement supprimé.' : 'Transaction supprimée.', {
     duration: 5000,
     action: {
       label: 'Annuler',
@@ -886,6 +892,31 @@ function notify(message, tone = 'default') {
 }
 
 const isIncome = (transaction) => transaction.typeTransaction === 'revenu'
+const isTransfer = (transaction) => transaction.typeTransaction === 'transfert'
+const isIncomingTransfer = (transaction) => isTransfer(transaction) && transaction.transferDirection === 'in'
+
+function signedAmount(transaction) {
+  const amount = Number(transaction.amount) || 0
+  if (isTransfer(transaction)) return isIncomingTransfer(transaction) ? amount : -amount
+  return isIncome(transaction) ? amount : -amount
+}
+
+function rowSign(transaction) {
+  return signedAmount(transaction) >= 0 ? '+' : '-'
+}
+
+function rowTone(transaction) {
+  if (isTransfer(transaction)) return 'text-muted-foreground'
+  return isIncome(transaction) ? 'text-positive' : 'text-negative'
+}
+
+function rowSubtitle(transaction) {
+  if (isTransfer(transaction)) {
+    const direction = isIncomingTransfer(transaction) ? 'Virement depuis' : 'Virement vers'
+    return `${direction} ${transaction.transferAccountName || '—'} · ${transaction.accountName || '—'}`
+  }
+  return `${transaction.category || 'Sans catégorie'} · ${transaction.accountName || '—'}`
+}
 
 function formatDayLabel(value) {
   const date = new Date(value)

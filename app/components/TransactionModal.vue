@@ -3,7 +3,7 @@
       :model-value="modelValue"
       :title="isEditing ? 'Modifier la transaction' : 'Nouvelle transaction'"
       :description="isEditing ? 'Ajustez les informations du mouvement.' : 'Enregistrez un revenu ou une dépense.'"
-      :tone="form.type === 'income' ? 'positive' : 'negative'"
+      :tone="form.type === 'transfer' ? 'none' : (form.type === 'income' ? 'positive' : 'negative')"
       @update:model-value="$emit('update:modelValue', $event)"
   >
     <form
@@ -38,7 +38,7 @@
 
       <div>
         <span class="mb-1.5 block text-[13px] font-medium text-foreground">Type</span>
-        <div class="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted p-1">
+        <div class="grid grid-cols-3 gap-1 rounded-lg border border-border bg-muted p-1">
           <button
               type="button"
               class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors"
@@ -55,25 +55,37 @@
           >
             Revenu
           </button>
+          <button
+              type="button"
+              class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors"
+              :class="form.type === 'transfer' ? 'border-primary/40 bg-primary/10 text-primary-600' : 'border-transparent text-muted-foreground hover:text-foreground'"
+              @click="form.type = 'transfer'"
+          >
+            Virement
+          </button>
         </div>
       </div>
 
       <div>
-        <label for="tx-description" class="mb-1.5 block text-[13px] font-medium text-foreground">Description</label>
+        <label for="tx-description" class="mb-1.5 block text-[13px] font-medium text-foreground">
+          Description <span v-if="isTransfer" class="font-normal text-muted-foreground">(facultatif)</span>
+        </label>
         <input
             id="tx-description"
             v-model="form.description"
             type="text"
-            required
+            :required="!isTransfer"
             class="input-base"
-            placeholder="Ex. Courses, salaire, loyer…"
+            :placeholder="isTransfer ? 'Ex. Virement épargne' : 'Ex. Courses, salaire, loyer…'"
             aria-label="Description de la transaction"
         >
       </div>
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
-          <label for="tx-account" class="mb-1.5 block text-[13px] font-medium text-foreground">Compte</label>
+          <label for="tx-account" class="mb-1.5 block text-[13px] font-medium text-foreground">
+            {{ isTransfer ? 'Depuis' : 'Compte' }}
+          </label>
           <Select v-model="form.accountId">
             <SelectTrigger id="tx-account" class="w-full" aria-label="Compte de la transaction">
               <SelectValue placeholder="Sélectionnez un compte" />
@@ -94,7 +106,29 @@
           </p>
         </div>
 
-        <div>
+        <div v-if="isTransfer">
+          <label for="tx-transfer-account" class="mb-1.5 block text-[13px] font-medium text-foreground">Vers</label>
+          <Select v-model="form.toAccountId">
+            <SelectTrigger id="tx-transfer-account" class="w-full" aria-label="Compte de destination du virement">
+              <SelectValue placeholder="Compte de destination" />
+            </SelectTrigger>
+            <SelectContent class="bg-popover">
+              <SelectItem
+                  v-for="account in transferTargets"
+                  :key="account.id"
+                  :value="account.id"
+                  class="cursor-pointer"
+              >
+                {{ account.accountName }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <p v-if="activeAccounts.length < 2" class="mt-1 text-xs text-warning">
+            Un virement nécessite au moins deux comptes.
+          </p>
+        </div>
+
+        <div v-else>
           <label for="tx-category" class="mb-1.5 block text-[13px] font-medium text-foreground">Catégorie</label>
           <Select v-model="form.categoryId">
             <SelectTrigger id="tx-category" class="w-full" :disabled="isLoadingCategories" aria-label="Catégorie de la transaction">
@@ -208,6 +242,7 @@ const form = ref({
   amount: '',
   type: 'expense',
   accountId: null,
+  toAccountId: null,
   categoryId: null,
   date: today(),
 })
@@ -239,6 +274,10 @@ onMounted(async () => {
 })
 
 const activeAccounts = computed(() => allAccounts.value.filter((account) => !account.isArchived))
+
+const isTransfer = computed(() => form.value.type === 'transfer')
+
+const transferTargets = computed(() => activeAccounts.value.filter((account) => account.id !== form.value.accountId))
 
 const originalAccountName = computed(() => {
   const originalAccountId = props.transaction?.accountId
@@ -286,6 +325,7 @@ function resetForm() {
     amount: '',
     type: 'expense',
     accountId: null,
+    toAccountId: null,
     categoryId: null,
     date: today(),
   }
@@ -293,12 +333,30 @@ function resetForm() {
 }
 
 watch(() => form.value.type, (newType, oldType) => {
+  if (newType === 'transfer') {
+    form.value.categoryId = null
+    if (!form.value.toAccountId || form.value.toAccountId === form.value.accountId) {
+      form.value.toAccountId = activeAccounts.value.find((account) => account.id !== form.value.accountId)?.id ?? null
+    }
+    return
+  }
+
+  if (oldType === 'transfer') {
+    form.value.toAccountId = null
+  }
+
   if (oldType && oldType !== newType) {
     const savedCategory = localStorage.getItem(savedCategoryKey(newType))
     form.value.categoryId = filteredCategories.value.some((category) => String(category.id) === savedCategory)
         ? savedCategory
         : null
   }
+})
+
+watch(() => form.value.accountId, (accountId) => {
+  if (!isTransfer.value) return
+  if (form.value.toAccountId && form.value.toAccountId !== accountId) return
+  form.value.toAccountId = activeAccounts.value.find((account) => account.id !== accountId)?.id ?? null
 })
 
 watch(() => props.modelValue, (open) => {
@@ -313,8 +371,11 @@ watch(() => props.transaction, (transaction) => {
     form.value = {
       description: transaction.description || '',
       amount: transaction.amount ?? '',
-      type: transaction.typeTransaction === 'revenu' ? 'income' : 'expense',
+      type: transaction.typeTransaction === 'revenu'
+          ? 'income'
+          : transaction.typeTransaction === 'transfert' ? 'transfer' : 'expense',
       accountId: transaction.accountId || null,
+      toAccountId: transaction.transferAccountId || null,
       categoryId: transaction.categoryId != null ? String(transaction.categoryId) : null,
       date: transaction.date
           ? toDateInput(transaction.date)
@@ -336,7 +397,16 @@ async function submitForm(keepOpen = false) {
     formError.value = 'Sélectionnez un compte.'
     return
   }
-  if (!form.value.categoryId) {
+  if (isTransfer.value) {
+    if (!form.value.toAccountId) {
+      formError.value = 'Sélectionnez le compte de destination.'
+      return
+    }
+    if (form.value.toAccountId === form.value.accountId) {
+      formError.value = 'Choisissez deux comptes différents.'
+      return
+    }
+  } else if (!form.value.categoryId) {
     formError.value = 'Sélectionnez une catégorie.'
     return
   }
@@ -347,6 +417,43 @@ async function submitForm(keepOpen = false) {
 
   try {
     isLoading.value = true
+
+    if (isTransfer.value) {
+      const response = await $fetch('/api/transactions/transfers', {
+        method: 'POST',
+        body: {
+          amount: Number(form.value.amount),
+          date: form.value.date,
+          fromAccountId: form.value.accountId,
+          toAccountId: form.value.toAccountId,
+          description: form.value.description || null,
+        },
+      })
+
+      localStorage.setItem('airgap:last-account', form.value.accountId)
+
+      emit('transaction-added', { transaction: response?.transfer?.outgoing ?? null, keepOpen })
+      show('Virement enregistré.', { tone: 'positive' })
+
+      if (keepOpen) {
+        const accountId = form.value.accountId
+        form.value = {
+          description: '',
+          amount: '',
+          type: 'transfer',
+          accountId,
+          toAccountId: null,
+          categoryId: null,
+          date: today(),
+        }
+        await nextTick()
+        document.getElementById('tx-amount')?.focus()
+      } else {
+        closeModal()
+      }
+      return
+    }
+
     const payload = {
       description: form.value.description,
       amount: Number(form.value.amount),

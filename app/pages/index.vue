@@ -29,11 +29,17 @@
               type="button"
               class="flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition-colors hover:text-foreground"
               :class="accountId === account.id ? 'text-foreground' : 'text-muted-foreground'"
+              :title="accountDetail(account)"
               @click="accountId = account.id"
           >
             <span class="flex min-w-0 items-center gap-2">
               <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="accountId === account.id ? 'bg-primary' : 'bg-border'" />
-              <span class="truncate text-sm">{{ account.name }}</span>
+              <span class="flex min-w-0 flex-col">
+                <span class="truncate text-sm">{{ account.name }}</span>
+                <span v-if="account.openingBalance !== 0" class="truncate text-xs text-muted-foreground">
+                  dont solde initial <Amount :value="account.openingBalance" />
+                </span>
+              </span>
             </span>
             <Amount :value="account.currentBalance" class="shrink-0 text-sm font-medium" />
           </button>
@@ -72,11 +78,11 @@
             <div class="min-w-0">
               <p class="truncate text-sm font-medium text-foreground">{{ transaction.description }}</p>
               <p class="truncate text-xs text-muted-foreground">
-                {{ transaction.categoryName || 'Sans catégorie' }} · {{ formatDate(transaction.date) }}
+                {{ transaction.categoryName || (transaction.typeTransaction === 'transfert' ? 'Virement' : 'Sans catégorie') }} · {{ formatDate(transaction.date) }}
               </p>
             </div>
             <Amount
-                :value="transaction.typeTransaction === 'revenu' ? transaction.amount : -transaction.amount"
+                :value="recentAmount(transaction)"
                 signed
                 tone="auto"
                 class="shrink-0 text-sm font-medium"
@@ -135,7 +141,7 @@ import { PieChart, ReceiptText } from 'lucide-vue-next'
 import Amount from '~/components/Amount.vue'
 import SegmentedControl from '~/components/SegmentedControl.vue'
 import { computeBudgetSpent } from '~/lib/budgetSpent'
-import { formatPercent } from '~/lib/format'
+import { formatCurrency, formatPercent, formatSignedCurrency } from '~/lib/format'
 
 useHead({ title: 'AirGap | Vue d\'ensemble' })
 definePageMeta({ middleware: ['authenticated'] })
@@ -192,6 +198,11 @@ watch(dataVersion, async () => {
 })
 
 const accounts = computed(() => dashboard.value?.accounts ?? [])
+
+const accountDetail = (account) => {
+  if (!account?.openingBalance) return undefined
+  return `Solde initial ${formatCurrency(account.openingBalance)} · Mouvements ${formatSignedCurrency(account.movements ?? 0)}`
+}
 watch(error, (value) => {
   if (value && accountId.value !== 'all') accountId.value = 'all'
 })
@@ -226,6 +237,14 @@ const periodExpense = computed(() => dashboard.value?.currentPeriod.expense ?? 0
 const prevIncome = computed(() => dashboard.value?.previousPeriod.income ?? 0)
 const prevExpense = computed(() => dashboard.value?.previousPeriod.expense ?? 0)
 const recentTransactions = computed(() => (dashboard.value?.recentTransactions ?? []).slice(0, 5))
+
+const recentAmount = (transaction) => {
+  const amount = Number(transaction.amount) || 0
+  if (transaction.typeTransaction === 'transfert') {
+    return transaction.transferDirection === 'in' ? amount : -amount
+  }
+  return transaction.typeTransaction === 'revenu' ? amount : -amount
+}
 
 const netWorthLabel = computed(() => accountId.value === 'all' ? 'Patrimoine total' : 'Solde du compte')
 

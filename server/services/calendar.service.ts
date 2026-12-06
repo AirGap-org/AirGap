@@ -31,8 +31,11 @@ export const getUserTransactionsByYear = async (
 
     const [balanceRow] = await db.select({
         balance: sql<string>`COALESCE(SUM(
-            CASE WHEN ${transactions.typeTransaction} = 'revenu'
-                THEN ${transactions.amount}::numeric
+            CASE
+                WHEN ${transactions.typeTransaction} = 'revenu'
+                    THEN ${transactions.amount}::numeric
+                WHEN ${transactions.typeTransaction} = 'transfert' AND ${transactions.transferDirection} = 'in'
+                    THEN ${transactions.amount}::numeric
                 ELSE -${transactions.amount}::numeric
             END
         ), 0)`
@@ -68,6 +71,7 @@ export const getUserTransactionsByYear = async (
         date: transactions.date,
         description: transactions.description,
         typeEnum: transactions.typeTransaction,
+        transferDirection: transactions.transferDirection,
         categoryName: categories.name,
         categoryId: categories.id,
     })
@@ -84,7 +88,11 @@ export const getUserTransactionsByYear = async (
             amount: row.amount,
             date: row.date,
             description: row.description,
-            typeStr: row.typeEnum === 'revenu' ? 'income' : 'expense',
+            typeStr: row.typeEnum === 'revenu'
+                ? 'income'
+                : row.typeEnum === 'transfert'
+                    ? (row.transferDirection === 'in' ? 'transfer-in' : 'transfer-out')
+                    : 'expense',
             category: row.categoryId ? {id: row.categoryId, name: row.categoryName} : null,
         }))
     };

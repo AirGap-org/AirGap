@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '#server/db'
-import { transactions } from '~~/drizzle/schema'
+import { accounts, transactions } from '~~/drizzle/schema'
 import { getDashboard } from '#server/services/dashboard.service'
 import { createUser, resetDb } from '../helpers/db'
 
@@ -70,5 +70,39 @@ describe('getDashboard', () => {
         expect(yearDashboard.period).toBe('year')
         expect(yearDashboard.currentPeriod).toEqual({ income: 380, expense: yearExpense, balance: 380 - yearExpense })
         expect(yearDashboard.previousPeriod).toEqual({ income: 500, expense: 0, balance: 500 })
+    })
+
+    it('expose le solde initial et les mouvements de chaque compte', async () => {
+        const user = await createUser()
+        const now = new Date()
+
+        const [account] = await db.insert(accounts).values({
+            userId: user.id,
+            accountName: 'Bourso',
+            accountType: 'Epargne',
+            balance: '800',
+            currency: 'EUR'
+        }).returning()
+
+        await db.insert(transactions).values({
+            userId: user.id,
+            accountId: account!.id,
+            typeTransaction: 'depense',
+            description: 'Loyer',
+            devise: 'EUR',
+            amount: '800',
+            recurrence: 'Aucune',
+            startRecurrence: now,
+            date: now
+        })
+
+        const dashboard = await getDashboard(user.id)
+
+        expect(dashboard.accounts[0]).toMatchObject({
+            name: 'Bourso',
+            openingBalance: 800,
+            currentBalance: 0,
+            movements: -800
+        })
     })
 })
