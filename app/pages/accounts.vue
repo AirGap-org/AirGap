@@ -86,10 +86,6 @@
       </details>
     </template>
 
-    <div v-if="notice" class="fixed bottom-24 right-4 z-50 max-w-xs rounded-lg border border-border bg-popover px-4 py-3 text-sm text-foreground shadow-xl md:bottom-6">
-      {{ notice }}
-    </div>
-
     <AccountModal
         v-model="showModal"
         :account="selectedAccount"
@@ -103,14 +99,17 @@
 import { computed, ref, watch } from 'vue'
 import { Plus, Wallet } from 'lucide-vue-next'
 import { getAccountTypeLabel } from '~~/shared/accountTypes'
+import { useToast } from '~/composables/useToast'
+import { useConfirm } from '~/composables/useConfirm'
 
 useHead({ title: 'AirGap | Comptes' })
 definePageMeta({ middleware: ['authenticated'] })
 
 const dataVersion = useState('data-version', () => 0)
+const { show } = useToast()
+const { confirm } = useConfirm()
 const showModal = ref(false)
 const selectedAccount = ref(null)
-const notice = ref('')
 
 const { data, pending, refresh } = await useFetch('/api/accounts', { key: 'accounts-page' })
 const accounts = computed(() => data.value?.accounts ?? [])
@@ -133,7 +132,7 @@ function openEdit(account) {
 async function onSaved() {
   showModal.value = false
   await refresh()
-  notify('Compte enregistré.')
+  notify('Compte enregistré.', 'positive')
 }
 
 async function toggleArchive(account) {
@@ -144,26 +143,30 @@ async function toggleArchive(account) {
     })
     await refresh()
   } catch (error) {
-    notify(error?.data?.message || 'Impossible de modifier l’archivage.')
+    notify(error?.data?.message || 'Impossible de modifier l’archivage.', 'negative')
   }
 }
 
 async function remove(account) {
-  if (!confirm(`Supprimer le compte « ${account.accountName} » ?`)) return
+  const accepted = await confirm({
+    title: 'Supprimer le compte',
+    description: `« ${account.accountName} » sera définitivement supprimé.`,
+    confirmLabel: 'Supprimer',
+    tone: 'danger',
+  })
+  if (!accepted) return
+
   try {
     await $fetch(`/api/accounts/${account.id}`, { method: 'DELETE' })
     await refresh()
-    notify('Compte supprimé.')
+    notify('Compte supprimé.', 'positive')
   } catch (error) {
-    notify(error?.data?.message || 'Impossible de supprimer ce compte.')
+    notify(error?.data?.message || 'Impossible de supprimer ce compte.', 'negative')
   }
 }
 
-function notify(message) {
-  notice.value = message
-  setTimeout(() => {
-    if (notice.value === message) notice.value = ''
-  }, 4000)
+function notify(message, tone = 'default') {
+  show(message, { tone })
 }
 
 const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {

@@ -54,8 +54,10 @@ description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-héb
 
 ## 5. Composants
 
-- `PageHeader.vue`, `EmptyState.vue`, `AppModal.vue`.
-- `TransactionDetail.vue` : panneau d'édition (vue scindée + sheet mobile).
+- `PageHeader.vue`, `EmptyState.vue`, `AppModal.vue` (focus trap + restitution du focus).
+- `ToastViewport.vue` + `useToast()` : notifications globales, `aria-live`, action « Annuler ».
+- `ConfirmDialog.vue` + `useConfirm()` : confirmations destructives avec promesse.
+- `TransactionDetail.vue` : panneau d'édition (vue scindée à partir de 1120 px, sheet mobile).
 - `TransactionModal`, `AccountModal`, `BudgetModal`, `CategorieModal` : formulaires v3.
 - `CsvImportModal`, `TwoFactorSettings`, `TwoFactorVerify` : restylés.
 - `budgets/BudgetCard.vue` : progression + rythme (dans les temps / en avance / dépassé).

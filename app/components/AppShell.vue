@@ -205,6 +205,9 @@
         @transaction-added="onQuickAdded"
         @transaction-updated="onQuickAdded"
     />
+
+    <ToastViewport />
+    <ConfirmDialog />
   </div>
 </template>
 
@@ -321,8 +324,10 @@ function openQuickAdd() {
   quickAddOpen.value = true
 }
 
-function onQuickAdded() {
-  quickAddOpen.value = false
+function onQuickAdded(payload) {
+  if (!payload?.keepOpen) {
+    quickAddOpen.value = false
+  }
   dataVersion.value++
   refreshNuxtData()
 }

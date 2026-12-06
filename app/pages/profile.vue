@@ -149,6 +149,7 @@
 import { z } from 'zod'
 import { LogOut, Trash2 } from 'lucide-vue-next'
 import TwoFactorSettings from '~/components/TwoFactorSettings.vue'
+import { useToast } from '~/composables/useToast'
 
 const getErrorMessage = (err: unknown, fallback: string) => {
   if (typeof err === 'object' && err !== null && 'data' in err) {
@@ -162,6 +163,7 @@ useHead({ title: 'AirGap | Profil' })
 definePageMeta({ middleware: ['authenticated'] })
 
 const { user, clear, fetch: refreshSession } = useUserSession()
+const { show } = useToast()
 const isLoading = ref(false)
 const error = ref('')
 const success = ref('')
@@ -297,7 +299,7 @@ async function confirmDeleteAccount() {
     await clear()
     await navigateTo('/login')
   } catch (err) {
-    alert(getErrorMessage(err, 'Erreur lors de la suppression'))
+    show(getErrorMessage(err, 'Erreur lors de la suppression'), { tone: 'negative' })
     passwordForDeletion.value = ''
   } finally {
     isLoading.value = false

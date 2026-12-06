@@ -84,10 +84,6 @@
       </section>
     </div>
 
-    <div v-if="notice" class="fixed bottom-24 right-4 z-50 max-w-xs rounded-lg border border-border bg-popover px-4 py-3 text-sm text-foreground shadow-xl md:bottom-6">
-      {{ notice }}
-    </div>
-
     <CategorieModal
         v-model="showModal"
         :category="selectedCategory"
@@ -100,16 +96,19 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { Plus, SquarePen, Tag, Trash2 } from 'lucide-vue-next'
+import { useToast } from '~/composables/useToast'
+import { useConfirm } from '~/composables/useConfirm'
 
 useHead({ title: 'AirGap | Catégories' })
 definePageMeta({ middleware: ['authenticated'] })
 
 const dataVersion = useState('data-version', () => 0)
+const { show } = useToast()
+const { confirm } = useConfirm()
 const loading = ref(true)
 const categories = ref([])
 const showModal = ref(false)
 const selectedCategory = ref(null)
-const notice = ref('')
 
 const defaultCategories = computed(() => categories.value.filter((category) => category.isDefault))
 const userCategories = computed(() => categories.value.filter((category) => !category.isDefault))
@@ -140,24 +139,28 @@ function openEdit(category) {
 async function onSaved() {
   showModal.value = false
   await loadCategories()
-  notify('Catégorie enregistrée.')
+  notify('Catégorie enregistrée.', 'positive')
 }
 
 async function remove(category) {
-  if (!confirm(`Supprimer la catégorie « ${category.name} » ?`)) return
+  const accepted = await confirm({
+    title: 'Supprimer la catégorie',
+    description: `« ${category.name} » sera définitivement supprimée.`,
+    confirmLabel: 'Supprimer',
+    tone: 'danger',
+  })
+  if (!accepted) return
+
   try {
     await $fetch(`/api/categories/${category.id}`, { method: 'DELETE' })
     categories.value = categories.value.filter((item) => item.id !== category.id)
-    notify('Catégorie supprimée.')
+    notify('Catégorie supprimée.', 'positive')
   } catch {
-    notify('Impossible de supprimer : elle est peut-être utilisée.')
+    notify('Impossible de supprimer : elle est peut-être utilisée.', 'negative')
   }
 }
 
-function notify(message) {
-  notice.value = message
-  setTimeout(() => {
-    if (notice.value === message) notice.value = ''
-  }, 4000)
+function notify(message, tone = 'default') {
+  show(message, { tone })
 }
 </script>

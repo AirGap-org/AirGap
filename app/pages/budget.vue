@@ -69,10 +69,6 @@
       />
     </div>
 
-    <div v-if="notice" class="fixed bottom-24 right-4 z-50 max-w-xs rounded-lg border border-border bg-popover px-4 py-3 text-sm text-foreground shadow-xl md:bottom-6">
-      {{ notice }}
-    </div>
-
     <BudgetModal
         v-model="showModal"
         :budget="editingBudget"
@@ -87,17 +83,20 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { PieChart, Plus } from 'lucide-vue-next'
 import BudgetCard from '~/components/budgets/BudgetCard.vue'
 import { computeBudgetSpent } from '~/lib/budgetSpent'
+import { useToast } from '~/composables/useToast'
+import { useConfirm } from '~/composables/useConfirm'
 
 useHead({ title: 'AirGap | Budgets' })
 definePageMeta({ middleware: ['authenticated'] })
 
 const dataVersion = useState('data-version', () => 0)
+const { show } = useToast()
+const { confirm } = useConfirm()
 const loading = ref(true)
 const budgets = ref([])
 const transactions = ref([])
 const showModal = ref(false)
 const editingBudget = ref(null)
-const notice = ref('')
 const periodFilter = ref('all')
 
 const periodFilters = [
@@ -159,25 +158,29 @@ function openEdit(budget) {
 async function onSaved() {
   showModal.value = false
   await loadData()
-  notify('Budget enregistré.')
+  notify('Budget enregistré.', 'positive')
 }
 
 async function remove(budget) {
-  if (!confirm(`Supprimer le budget « ${budget.name} » ?`)) return
+  const accepted = await confirm({
+    title: 'Supprimer le budget',
+    description: `« ${budget.name} » sera définitivement supprimé.`,
+    confirmLabel: 'Supprimer',
+    tone: 'danger',
+  })
+  if (!accepted) return
+
   try {
     await $fetch(`/api/budgets/${budget.id}`, { method: 'DELETE' })
     budgets.value = budgets.value.filter((item) => item.id !== budget.id)
-    notify('Budget supprimé.')
+    notify('Budget supprimé.', 'positive')
   } catch {
-    notify('Impossible de supprimer ce budget.')
+    notify('Impossible de supprimer ce budget.', 'negative')
   }
 }
 
-function notify(message) {
-  notice.value = message
-  setTimeout(() => {
-    if (notice.value === message) notice.value = ''
-  }, 4000)
+function notify(message, tone = 'default') {
+  show(message, { tone })
 }
 
 const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {

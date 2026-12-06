@@ -50,7 +50,7 @@
       </div>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:items-start">
+    <div class="grid gap-4 min-[1120px]:grid-cols-[minmax(0,1fr)_340px] min-[1120px]:items-start">
       <section class="card">
         <div v-if="loading" class="divide-y divide-border">
           <div v-for="i in 7" :key="i" class="flex items-center gap-4 px-4 py-3">
@@ -110,7 +110,7 @@
         </div>
       </section>
 
-      <aside class="card sticky top-20 hidden max-h-[calc(100vh-6rem)] overflow-hidden md:block">
+      <aside class="card sticky top-20 hidden max-h-[calc(100vh-6rem)] overflow-hidden min-[1120px]:block">
         <TransactionDetail
             :transaction="selectedTransaction"
             :categories="categories"
@@ -124,7 +124,7 @@
     </div>
 
     <!-- Detail mobile -->
-    <div v-if="mobileDetailOpen && selectedTransaction" class="fixed inset-0 z-50 flex items-end bg-black/40 backdrop-blur-sm md:hidden" @click.self="mobileDetailOpen = false">
+    <div v-if="mobileDetailOpen && selectedTransaction" class="fixed inset-0 z-50 flex items-end bg-black/40 backdrop-blur-sm min-[1120px]:hidden" @click.self="mobileDetailOpen = false">
       <div class="max-h-[88vh] w-full overflow-hidden rounded-t-2xl border-t border-border bg-card">
         <div class="flex items-center justify-between border-b border-border px-4 py-3">
           <span class="text-sm font-medium">Détail</span>
@@ -158,11 +158,6 @@
       <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" @click="clearSelection">Annuler</button>
     </div>
 
-    <!-- Toast -->
-    <div v-if="notice" class="fixed bottom-24 right-4 z-50 max-w-xs rounded-lg border border-border bg-popover px-4 py-3 text-sm text-foreground shadow-xl md:bottom-6">
-      {{ notice }}
-    </div>
-
     <TransactionModal
         v-model="showTransactionModal"
         :transaction="editingTransaction"
@@ -176,6 +171,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import Papa from 'papaparse'
 import { Plus, ReceiptText, Search, Sparkles, Trash2, Upload } from 'lucide-vue-next'
+import { useToast } from '~/composables/useToast'
 
 useHead({ title: 'AirGap | Transactions' })
 definePageMeta({ middleware: ['authenticated'] })
@@ -183,6 +179,8 @@ definePageMeta({ middleware: ['authenticated'] })
 const route = useRoute()
 const router = useRouter()
 const dataVersion = useState('data-version', () => 0)
+const { show } = useToast()
+const pendingDeletes = new Map()
 
 const transactions = ref([])
 const accounts = ref([])
@@ -191,7 +189,6 @@ const loading = ref(true)
 const isParsing = ref(false)
 const isPredictingAll = ref(false)
 const isSavingDetail = ref(false)
-const notice = ref('')
 
 const searchQuery = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const typeFilter = ref('all')
@@ -248,11 +245,23 @@ watch(() => route.query.account, (value) => {
   if (next !== accountFilter.value) accountFilter.value = next
 })
 
+watch(() => route.query.tx, (value) => {
+  if (typeof value !== 'string' || !value) return
+  const transaction = transactions.value.find((item) => item.id === value)
+  if (transaction) selectTransaction(transaction)
+})
+
 watch(dataVersion, () => loadTransactions())
 
 onMounted(async () => {
   await Promise.all([loadAccounts(), loadCategories()])
   await loadTransactions()
+
+  const requested = typeof route.query.tx === 'string' ? route.query.tx : null
+  if (requested) {
+    const transaction = transactions.value.find((item) => item.id === requested)
+    if (transaction) selectTransaction(transaction)
+  }
 })
 
 async function loadAccounts() {
@@ -284,6 +293,12 @@ async function loadTransactions() {
 function selectTransaction(transaction) {
   selectedId.value = transaction.id
   mobileDetailOpen.value = true
+
+  if (route.query.tx) {
+    const query = { ...route.query }
+    delete query.tx
+    router.replace({ query })
+  }
 }
 
 function toggleSelection(id) {
@@ -301,8 +316,10 @@ function openCreate() {
   showTransactionModal.value = true
 }
 
-async function onTransactionSaved() {
-  showTransactionModal.value = false
+async function onTransactionSaved(payload) {
+  if (!payload?.keepOpen) {
+    showTransactionModal.value = false
+  }
   await loadTransactions()
   refreshNuxtData('overview-transactions')
   refreshNuxtData('dashboard')
@@ -314,45 +331,84 @@ async function saveDetail(payload) {
     isSavingDetail.value = true
     await $fetch(`/api/transactions/${selectedTransaction.value.id}`, { method: 'PATCH', body: payload })
     await loadTransactions()
-    notify('Transaction mise à jour.')
+    show('Transaction mise à jour.', { tone: 'positive' })
   } catch (error) {
-    notify(error?.data?.statusMessage || 'Impossible de mettre à jour la transaction.')
+    show(error?.data?.statusMessage || 'Impossible de mettre à jour la transaction.', { tone: 'negative' })
   } finally {
     isSavingDetail.value = false
   }
 }
 
-async function deleteTransaction(transaction) {
-  if (!confirm(`Supprimer « ${transaction.description} » ?`)) return
-  try {
-    await $fetch(`/api/transactions/${transaction.id}`, { method: 'DELETE' })
-    transactions.value = transactions.value.filter((item) => item.id !== transaction.id)
-    selectedIds.value = selectedIds.value.filter((id) => id !== transaction.id)
-    if (selectedId.value === transaction.id) {
-      selectedId.value = null
-      mobileDetailOpen.value = false
-    }
-    notify('Transaction supprimée.')
-  } catch {
-    notify('Impossible de supprimer cette transaction.')
+function deleteTransaction(transaction) {
+  transactions.value = transactions.value.filter((item) => item.id !== transaction.id)
+  selectedIds.value = selectedIds.value.filter((id) => id !== transaction.id)
+  if (selectedId.value === transaction.id) {
+    selectedId.value = null
+    mobileDetailOpen.value = false
   }
+
+  const timer = setTimeout(async () => {
+    pendingDeletes.delete(transaction.id)
+    try {
+      await $fetch(`/api/transactions/${transaction.id}`, { method: 'DELETE' })
+      refreshNuxtData('overview-transactions')
+      refreshNuxtData('dashboard')
+    } catch {
+      show('Impossible de supprimer cette transaction.', { tone: 'negative' })
+      await loadTransactions()
+    }
+  }, 5000)
+  pendingDeletes.set(transaction.id, timer)
+
+  show('Transaction supprimée.', {
+    duration: 5000,
+    action: {
+      label: 'Annuler',
+      onClick: () => {
+        const pending = pendingDeletes.get(transaction.id)
+        if (pending) clearTimeout(pending)
+        pendingDeletes.delete(transaction.id)
+        dataVersion.value++
+        show('Suppression annulée.', { tone: 'positive' })
+      },
+    },
+  })
 }
 
-async function bulkDelete() {
+function bulkDelete() {
   if (!selectedIds.value.length) return
-  if (!confirm(`Supprimer ${selectedIds.value.length} transaction(s) ?`)) return
   const ids = [...selectedIds.value]
-  for (const id of ids) {
+  transactions.value = transactions.value.filter((transaction) => !ids.includes(transaction.id))
+  clearSelection()
+  if (selectedId.value && ids.includes(selectedId.value)) {
+    selectedId.value = null
+    mobileDetailOpen.value = false
+  }
+
+  const timers = ids.map((id) => setTimeout(async () => {
+    pendingDeletes.delete(id)
     try {
       await $fetch(`/api/transactions/${id}`, { method: 'DELETE' })
     } catch {
       /* on continue */
     }
-  }
-  transactions.value = transactions.value.filter((transaction) => !ids.includes(transaction.id))
-  clearSelection()
-  if (selectedId.value && ids.includes(selectedId.value)) selectedId.value = null
-  notify(`${ids.length} transaction(s) supprimée(s).`)
+    refreshNuxtData('overview-transactions')
+    refreshNuxtData('dashboard')
+  }, 5000))
+  ids.forEach((id, index) => pendingDeletes.set(id, timers[index]))
+
+  show(`${ids.length} transaction(s) supprimée(s).`, {
+    duration: 5000,
+    action: {
+      label: 'Annuler',
+      onClick: () => {
+        timers.forEach((timer) => clearTimeout(timer))
+        ids.forEach((id) => pendingDeletes.delete(id))
+        dataVersion.value++
+        show('Suppression annulée.', { tone: 'positive' })
+      },
+    },
+  })
 }
 
 function onFileSelected(event) {
@@ -367,7 +423,7 @@ async function handleFileUpload(file) {
       : activeAccounts.value[0]?.id
 
   if (!targetAccount) {
-    notify('Sélectionnez un compte avant d’importer un CSV.')
+    notify('Sélectionnez un compte avant d’importer un CSV.', 'negative')
     return
   }
 
@@ -383,7 +439,7 @@ async function handleFileUpload(file) {
         .map((row) => transformCSVRow(row, targetAccount))
 
     if (!formatted.length) {
-      notify('Aucune ligne exploitable dans ce fichier.')
+      notify('Aucune ligne exploitable dans ce fichier.', 'negative')
       return
     }
 
@@ -393,7 +449,7 @@ async function handleFileUpload(file) {
     })
     await saveImported(response.transactions)
   } catch (error) {
-    notify(`Erreur d’import : ${error?.message || 'fichier invalide'}`)
+    notify(`Erreur d’import : ${error?.message || 'fichier invalide'}`, 'negative')
   } finally {
     isParsing.value = false
   }
@@ -446,7 +502,7 @@ async function saveImported(data) {
     body: { transactions: data }
   })
   await loadTransactions()
-  notify(`${response.count} transaction(s) importée(s).`)
+  notify(`${response.count} transaction(s) importée(s).`, 'positive')
 }
 
 async function predictAllTransactions() {
@@ -462,7 +518,7 @@ async function predictAllTransactions() {
       }))
     }
     await loadTransactions()
-    notify(updated ? `${updated} transaction(s) catégorisée(s).` : 'Aucune catégorie n’a pu être déduite.')
+    notify(updated ? `${updated} transaction(s) catégorisée(s).` : 'Aucune catégorie n’a pu être déduite.', updated ? 'positive' : 'default')
   } finally {
     isPredictingAll.value = false
   }
@@ -472,7 +528,7 @@ async function magicTransaction(transaction) {
   const ok = await categorize(transaction)
   if (ok) {
     await loadTransactions()
-    notify('Catégorie mise à jour.')
+    notify('Catégorie mise à jour.', 'positive')
   } else {
     notify('Aucune catégorie n’a pu être déduite.')
   }
@@ -524,11 +580,8 @@ function findCategoryForPrediction(allCategories, predictedName, typeTransaction
   }) || null
 }
 
-function notify(message) {
-  notice.value = message
-  setTimeout(() => {
-    if (notice.value === message) notice.value = ''
-  }, 4000)
+function notify(message, tone = 'default') {
+  show(message, { tone })
 }
 
 const isIncome = (transaction) => transaction.typeTransaction === 'revenu'

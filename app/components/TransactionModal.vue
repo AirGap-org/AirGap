@@ -6,7 +6,13 @@
       :tone="form.type === 'income' ? 'positive' : 'negative'"
       @update:model-value="$emit('update:modelValue', $event)"
   >
-    <form id="transaction-form" class="space-y-4" @submit.prevent="submitForm">
+    <form
+        id="transaction-form"
+        class="space-y-4"
+        @submit.prevent="submitForm(false)"
+        @keydown.meta.enter.prevent="submitForm(false)"
+        @keydown.ctrl.enter.prevent="submitForm(false)"
+    >
       <p v-if="formError" role="alert" class="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
         {{ formError }}
       </p>
@@ -17,6 +23,7 @@
           <input
               id="tx-amount"
               v-model.number="form.amount"
+              data-autofocus
               type="number"
               step="0.01"
               min="0"
@@ -120,6 +127,20 @@
             class="input-base"
             aria-label="Date de la transaction"
         >
+        <div class="mt-2 flex gap-1.5">
+          <button
+              v-for="quick in quickDates"
+              :key="quick.label"
+              type="button"
+              class="cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+              :class="form.date === quick.value
+                ? 'border-primary/40 bg-primary/10 text-primary-600'
+                : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground'"
+              @click="form.date = quick.value"
+          >
+            {{ quick.label }}
+          </button>
+        </div>
       </div>
 
       <p
@@ -132,6 +153,15 @@
     </form>
 
     <template #footer>
+      <button
+          v-if="!isEditing"
+          type="button"
+          class="btn btn-ghost mr-auto text-[13px]"
+          :disabled="isLoading"
+          @click="submitForm(true)"
+      >
+        Enregistrer et nouveau
+      </button>
       <button type="button" class="btn btn-ghost" @click="closeModal">Annuler</button>
       <button type="submit" form="transaction-form" class="btn btn-primary" :disabled="isLoading">
         {{ isLoading ? 'Enregistrement…' : (isEditing ? 'Enregistrer' : 'Ajouter') }}
@@ -141,14 +171,17 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
+import { useToast } from '~/composables/useToast'
 
 const props = defineProps({
   modelValue: Boolean,
   transaction: { type: Object, default: null }
 })
 const emit = defineEmits(['update:modelValue', 'transaction-added', 'transaction-updated'])
+
+const { show } = useToast()
 
 const isLoading = ref(false)
 const isLoadingCategories = ref(true)
@@ -158,6 +191,11 @@ const allAccounts = ref([])
 
 const isEditing = computed(() => Boolean(props.transaction))
 const today = () => toDateInput(new Date())
+const yesterday = () => {
+  const date = new Date()
+  date.setDate(date.getDate() - 1)
+  return toDateInput(date)
+}
 
 function toDateInput(value) {
   const date = new Date(value)
@@ -174,6 +212,11 @@ const form = ref({
   date: today(),
 })
 
+const quickDates = computed(() => [
+  { label: 'Aujourd’hui', value: today() },
+  { label: 'Hier', value: yesterday() },
+])
+
 onMounted(async () => {
   try {
     isLoadingCategories.value = true
@@ -183,7 +226,9 @@ onMounted(async () => {
     ])
     allCategories.value = categoriesResponse.categories || []
     allAccounts.value = accountsResponse.accounts || []
-    if (!form.value.accountId) {
+    if (!isEditing.value) {
+      applySavedDefaults()
+    } else if (!form.value.accountId) {
       form.value.accountId = allAccounts.value.find((account) => !account.isArchived)?.id ?? null
     }
   } catch (error) {
@@ -213,9 +258,52 @@ const filteredCategories = computed(() => {
   return allCategories.value.filter((category) => category.typeTransaction === wantedType)
 })
 
+function savedCategoryKey(type = form.value.type) {
+  return type === 'income' ? 'airgap:last-category-income' : 'airgap:last-category-expense'
+}
+
+function applySavedDefaults() {
+  if (isEditing.value || typeof window === 'undefined') return
+
+  const savedAccount = localStorage.getItem('airgap:last-account')
+  if (activeAccounts.value.some((account) => account.id === savedAccount)) {
+    form.value.accountId = savedAccount
+  } else if (!form.value.accountId) {
+    form.value.accountId = activeAccounts.value[0]?.id ?? null
+  }
+
+  if (!form.value.categoryId) {
+    const savedCategory = localStorage.getItem(savedCategoryKey())
+    if (filteredCategories.value.some((category) => String(category.id) === savedCategory)) {
+      form.value.categoryId = savedCategory
+    }
+  }
+}
+
+function resetForm() {
+  form.value = {
+    description: '',
+    amount: '',
+    type: 'expense',
+    accountId: null,
+    categoryId: null,
+    date: today(),
+  }
+  applySavedDefaults()
+}
+
 watch(() => form.value.type, (newType, oldType) => {
   if (oldType && oldType !== newType) {
-    form.value.categoryId = null
+    const savedCategory = localStorage.getItem(savedCategoryKey(newType))
+    form.value.categoryId = filteredCategories.value.some((category) => String(category.id) === savedCategory)
+        ? savedCategory
+        : null
+  }
+})
+
+watch(() => props.modelValue, (open) => {
+  if (open && !props.transaction) {
+    resetForm()
   }
 })
 
@@ -233,18 +321,11 @@ watch(() => props.transaction, (transaction) => {
           : today(),
     }
   } else {
-    form.value = {
-      description: '',
-      amount: '',
-      type: 'expense',
-      accountId: allAccounts.value.find((account) => !account.isArchived)?.id ?? null,
-      categoryId: null,
-      date: today(),
-    }
+    resetForm()
   }
 }, { immediate: true })
 
-async function submitForm() {
+async function submitForm(keepOpen = false) {
   formError.value = ''
 
   if (!form.value.date) {
@@ -275,20 +356,43 @@ async function submitForm() {
       accountId: form.value.accountId,
     }
 
+    localStorage.setItem('airgap:last-account', form.value.accountId)
+    localStorage.setItem(savedCategoryKey(), form.value.categoryId)
+
     if (isEditing.value) {
       const response = await $fetch(`/api/transactions/${props.transaction.id}`, {
         method: 'PATCH',
         body: payload
       })
-      emit('transaction-updated', response.transaction || response)
+      emit('transaction-updated', { transaction: response.transaction || response, keepOpen: false })
+      show('Transaction mise à jour.', { tone: 'positive' })
+      closeModal()
     } else {
       const response = await $fetch('/api/transactions', {
         method: 'POST',
         body: payload
       })
-      emit('transaction-added', response.transaction || response)
+      emit('transaction-added', { transaction: response.transaction || response, keepOpen })
+      show('Transaction ajoutée.', { tone: 'positive' })
+
+      if (keepOpen) {
+        const type = form.value.type
+        const accountId = form.value.accountId
+        const categoryId = form.value.categoryId
+        form.value = {
+          description: '',
+          amount: '',
+          type,
+          accountId,
+          categoryId,
+          date: today(),
+        }
+        await nextTick()
+        document.getElementById('tx-amount')?.focus()
+      } else {
+        closeModal()
+      }
     }
-    closeModal()
   } catch (error) {
     console.error('Erreur transaction :', error)
     formError.value = error?.data?.statusMessage || error?.statusMessage || 'Erreur lors de l’enregistrement.'

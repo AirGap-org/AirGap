@@ -26,6 +26,12 @@
       </div>
 
       <ul class="max-h-80 overflow-y-auto p-2" role="listbox">
+        <li v-if="loadingTransactions && query.trim().length >= 2" class="px-3 py-3 text-center text-sm text-muted-foreground">
+          Recherche…
+        </li>
+        <li v-if="transactionResults.length" class="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          Transactions
+        </li>
         <li v-for="(item, index) in filtered" :key="item.id" role="option" :aria-selected="index === active">
           <button
               type="button"
@@ -39,7 +45,7 @@
             <span v-if="item.hint" class="shrink-0 text-xs text-muted-foreground">{{ item.hint }}</span>
           </button>
         </li>
-        <li v-if="!filtered.length" class="px-3 py-8 text-center text-sm text-muted-foreground">
+        <li v-if="!filtered.length && !loadingTransactions" class="px-3 py-8 text-center text-sm text-muted-foreground">
           Aucun résultat.
         </li>
       </ul>
@@ -60,6 +66,7 @@ import {
   LayoutDashboard,
   PieChart,
   Plus,
+  ReceiptText,
   Search,
   Settings,
   Tag,
@@ -77,6 +84,9 @@ const router = useRouter()
 const query = ref('')
 const active = ref(0)
 const inputRef = ref(null)
+const transactions = ref([])
+const loadingTransactions = ref(false)
+let transactionsLoaded = false
 
 const navigation = [
   { id: 'nav-home', label: 'Tableau de bord', hint: 'Aller', icon: LayoutDashboard, to: '/' },
@@ -93,18 +103,61 @@ const actions = [
   { id: 'action-add', label: 'Nouvelle transaction', hint: 'Action', icon: Plus, action: 'quick-add' },
 ]
 
-const items = computed(() => [...actions, ...navigation])
+const baseItems = computed(() => [...actions, ...navigation])
+
+const filteredBase = computed(() => {
+  const value = query.value.trim().toLowerCase()
+  if (!value) return baseItems.value
+  return baseItems.value.filter((item) => item.label.toLowerCase().includes(value))
+})
+
+const transactionResults = computed(() => {
+  const value = query.value.trim().toLowerCase()
+  if (value.length < 2) return []
+  return transactions.value
+      .filter((transaction) => [transaction.description, transaction.categoryName]
+          .filter(Boolean)
+          .some((text) => text.toLowerCase().includes(value)))
+      .slice(0, 5)
+      .map((transaction) => ({
+        id: `tx-${transaction.id}`,
+        label: transaction.description,
+        hint: `${transaction.typeTransaction === 'revenu' ? '+' : '-'} ${formatCurrency(transaction.amount)}`,
+        icon: ReceiptText,
+        transaction,
+      }))
+})
 
 const filtered = computed(() => {
-  const value = query.value.trim().toLowerCase()
-  if (!value) return items.value
-  return items.value.filter((item) => item.label.toLowerCase().includes(value))
+  if (query.value.trim().length >= 2) {
+    return [...transactionResults.value, ...filteredBase.value]
+  }
+  return filteredBase.value
 })
+
+async function loadTransactions() {
+  if (transactionsLoaded || loadingTransactions.value) return
+  loadingTransactions.value = true
+  try {
+    const response = await $fetch('/api/transactions')
+    transactions.value = (response.transactions || []).map((transaction) => ({
+      ...transaction,
+      amount: Number(transaction.amount),
+      categoryName: transaction.category?.name || '',
+    }))
+    transactionsLoaded = true
+  } catch (error) {
+    console.error('Erreur recherche transactions :', error)
+  } finally {
+    loadingTransactions.value = false
+  }
+}
 
 watch(() => props.modelValue, async (open) => {
   if (open) {
     query.value = ''
     active.value = 0
+    loadTransactions()
     await nextTick()
     inputRef.value?.focus()
   }
@@ -130,9 +183,21 @@ function run(item) {
     emit('quick-add')
     return
   }
+  if (item.transaction) {
+    router.push({ path: '/transactions', query: { tx: item.transaction.id } })
+    return
+  }
   if (item.to) {
     router.push(item.to)
   }
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0)
 }
 
 function close() {
