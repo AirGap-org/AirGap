@@ -201,7 +201,8 @@ Les principales :
 | `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Compose | Identifiants de la base pour Docker Compose |
 | `NUXT_OAUTH_GOOGLE_CLIENT_ID` / `_SECRET` | non | Active la connexion Google |
 | `NUXT_OAUTH_GITHUB_CLIENT_ID` / `_SECRET` | non | Active la connexion GitHub |
-| `AI_ENABLED` | non | `false` désactive tout appel au service IA |
+| `AI_ENABLED` | non | `false` désactive l'IA au build / en dev |
+| `NUXT_AI_ENABLED` | non | Override runtime de l'IA sur une image déjà buildée (`false` désactive) |
 | `AIRGAP_AI_PREDICT_URL` | non | URL du service de prédiction IA |
 | `TRUST_PROXY_HEADERS` | non | À activer uniquement derrière un proxy de confiance |
 | `TRUSTED_PROXY_CIDRS` | non | CIDR des proxys autorisés (ex. passerelle Cloudflare) |
@@ -223,7 +224,12 @@ Callbacks à déclarer chez le fournisseur :
 
 La catégorisation IA est optionnelle. Quand elle est activée, les libellés de
 transactions sont envoyés au service configuré par `AIRGAP_AI_PREDICT_URL`.
-Mettez `AI_ENABLED=false` pour désactiver tout appel sortant.
+Mettez `AI_ENABLED=false` pour désactiver tout appel sortant en développement.
+
+Sur une image déjà buildée (`.output`), `AI_ENABLED` n'est plus lu : utilisez
+l'override runtime `NUXT_AI_ENABLED=false` (idem `NUXT_AI_PREDICT_URL` pour
+l'URL). C'est la variable à définir dans le compose de production et dans les
+scripts qui lancent `node .output/server/index.mjs`.
 
 En production, `docker-compose.prod.yml` force l'URL interne
 `http://airgap-ai:8000/predire` : le service n'est joignable que sur le réseau
