@@ -24,7 +24,11 @@
         </button>
         <button type="button" class="btn btn-outline h-9" :disabled="isParsing" @click="importGuideOpen = true">
           <Upload class="h-4 w-4" aria-hidden="true" />
-          <span class="hidden sm:inline">{{ isParsing ? 'Import…' : 'Importer' }}</span>
+          <span class="hidden sm:inline">
+            {{ isParsing && importProgress
+                ? `Import ${importProgress.done}/${importProgress.total}`
+                : (isParsing ? 'Import…' : 'Importer') }}
+          </span>
         </button>
         <button
             type="button"
@@ -216,6 +220,7 @@ import { Keyboard, ListChecks, Plus, ReceiptText, Sparkles, Trash2, Upload } fro
 import BottomSheet from '~/components/BottomSheet.vue'
 import { useToast } from '~/composables/useToast'
 import { formatCurrency, formatSignedCurrency } from '~/lib/format'
+import { importInBatches } from '~/lib/importBatches'
 import {
   applyViewFilters,
   BUILTIN_TRANSACTION_VIEWS,
@@ -242,6 +247,7 @@ const loadedOffset = ref(0)
 const loading = ref(true)
 const loadingMore = ref(false)
 const isParsing = ref(false)
+const importProgress = ref(null)
 const isPredictingAll = ref(false)
 const isSavingDetail = ref(false)
 const selectionMode = ref(false)
@@ -766,15 +772,12 @@ async function handleFileUpload(file) {
       return
     }
 
-    const response = await $fetch('/api/transactions/classify', {
-      method: 'POST',
-      body: { transactions: formatted }
-    })
-    await saveImported(response.transactions)
+    await saveImported(formatted)
   } catch (error) {
     notify(`Erreur d’import : ${error?.message || 'fichier invalide'}`, 'negative')
   } finally {
     isParsing.value = false
+    importProgress.value = null
   }
 }
 
@@ -820,12 +823,34 @@ function transformCSVRow(row, accountId) {
 
 async function saveImported(data) {
   if (!data?.length) return
-  const response = await $fetch('/api/transactions/import', {
-    method: 'POST',
-    body: { transactions: data }
+
+  const summary = await importInBatches(data, {
+    classify: async (batch) => {
+      const response = await $fetch('/api/transactions/classify', {
+        method: 'POST',
+        body: { transactions: batch }
+      })
+      return response.transactions
+    },
+    save: (batch) => $fetch('/api/transactions/import', {
+      method: 'POST',
+      body: { transactions: batch }
+    }),
+    onProgress: (done, total) => {
+      importProgress.value = { done, total }
+    },
   })
+
   await loadTransactions()
-  notify(`${response.count} transaction(s) importée(s).`, 'positive')
+
+  const parts = [`${summary.imported} transaction(s) importée(s).`]
+  if (summary.skipped) parts.push(`${summary.skipped} ignorée(s).`)
+  if (summary.failedBatches) parts.push(`${summary.failedBatches} lot(s) en échec.`)
+  notify(parts.join(' '), summary.failedBatches ? (summary.imported ? 'default' : 'negative') : 'positive')
+
+  if (summary.failedBatches) {
+    console.error('Import CSV partiel : certains lots ont échoué.', summary.errors)
+  }
 }
 
 async function predictAllTransactions() {

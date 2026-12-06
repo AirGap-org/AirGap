@@ -150,7 +150,7 @@ const predictCategoryForTransaction = async (transaction: TransactionToClassify,
 export default defineEventHandler(async (event) => {
     const user = await requireAuth(event);
 
-    await enforceRateLimit('classify', user.id, 30)
+    await enforceRateLimit('classify', user.id, 60)
 
     const result = await readValidatedBody(event, (body) => classifySchema.safeParse(body));
 

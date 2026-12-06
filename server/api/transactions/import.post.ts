@@ -21,7 +21,7 @@ const importSchema = z.object({
 export default defineEventHandler(async (event) => {
     const user = await requireAuth(event);
 
-    await enforceRateLimit('import', user.id, 10)
+    await enforceRateLimit('import', user.id, 60)
 
     const body = await readValidatedBody(event, (b) => importSchema.safeParse(b));
 
