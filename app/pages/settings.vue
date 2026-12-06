@@ -102,15 +102,6 @@
           </div>
         </section>
 
-        <section id="import" class="card p-5">
-          <h2 class="text-sm font-semibold text-foreground">Import CSV</h2>
-          <p class="mt-0.5 text-sm text-muted-foreground">Réglez le format de vos relevés bancaires.</p>
-          <button type="button" class="btn btn-outline mt-4 h-9" @click="csvImportModalOpen = true">
-            <FileUp class="h-4 w-4" aria-hidden="true" />
-            Paramètres d'importation
-          </button>
-        </section>
-
         <section id="raccourcis" class="card p-5">
           <h2 class="text-sm font-semibold text-foreground">Raccourcis</h2>
           <p class="mt-0.5 text-sm text-muted-foreground">Pour aller plus vite au clavier.</p>
@@ -131,19 +122,16 @@
         </section>
       </div>
     </div>
-
-    <CsvImportModal :is-open="csvImportModalOpen" @update:isOpen="csvImportModalOpen = $event" />
   </div>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { ChevronRight, Download, FileUp, ShieldCheck, Tag, User } from 'lucide-vue-next'
+import { ChevronRight, Download, ShieldCheck, Tag, User } from 'lucide-vue-next'
 
 useHead({ title: 'AirGap | Paramètres' })
 definePageMeta({ middleware: ['authenticated'] })
 
-const csvImportModalOpen = ref(false)
 const theme = ref('system')
 const density = ref('comfortable')
 const sidebarCollapsed = ref(false)
@@ -151,7 +139,6 @@ const sidebarCollapsed = ref(false)
 const sections = [
   { id: 'apparence', label: 'Apparence' },
   { id: 'compte', label: 'Compte' },
-  { id: 'import', label: 'Import CSV' },
   { id: 'raccourcis', label: 'Raccourcis' },
 ]
 
