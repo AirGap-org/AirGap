@@ -125,7 +125,7 @@
       <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur md:px-8">
         <button
             type="button"
-            class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:h-9"
             aria-label="Ouvrir la palette de commandes"
             @click="paletteOpen = true"
         >
@@ -134,47 +134,27 @@
           <span class="kbd ml-auto hidden sm:inline-flex">⌘K</span>
         </button>
 
-        <details v-if="accountFilterAvailable" class="relative shrink-0 md:hidden">
-          <summary
-              class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden"
-              aria-label="Changer de compte"
-              title="Changer de compte"
-          >
-            <Wallet class="h-5 w-5" />
-          </summary>
-          <div class="absolute right-0 top-full z-50 mt-2 w-60 rounded-lg border border-border bg-popover p-1 shadow-xl">
-            <p class="px-2 py-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Compte actif</p>
-            <button
-                type="button"
-                class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent"
-                :class="selectedAccount === 'all' ? 'font-medium text-foreground' : 'text-muted-foreground'"
-                @click="chooseMobileAccount('all', $event)"
-            >
-              Tous les comptes
-            </button>
-            <button
-                v-for="account in activeAccounts"
-                :key="account.id"
-                type="button"
-                class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent"
-                :class="selectedAccount === account.id ? 'font-medium text-foreground' : 'text-muted-foreground'"
-                @click="chooseMobileAccount(account.id, $event)"
-            >
-              {{ account.accountName }}
-            </button>
-          </div>
-        </details>
+        <button
+            v-if="accountFilterAvailable"
+            type="button"
+            class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
+            aria-label="Changer de compte"
+            title="Changer de compte"
+            @click="mobileAccountOpen = true"
+        >
+          <Wallet class="h-5 w-5" />
+        </button>
 
         <NuxtLink
             to="/profile"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
             aria-label="Mon profil"
         >
           <User class="h-5 w-5" />
         </NuxtLink>
       </header>
 
-      <main class="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 md:px-8 md:pb-10 md:pt-8">
+      <main id="contenu" class="pb-safe mx-auto w-full max-w-6xl px-4 pt-6 md:px-8 md:pb-10 md:pt-8" tabindex="-1">
         <slot />
       </main>
     </div>
@@ -182,7 +162,7 @@
     <!-- Bottom nav mobile -->
     <nav
         aria-label="Navigation mobile"
-        class="fixed bottom-0 left-0 z-40 w-full border-t border-border bg-background/95 backdrop-blur md:hidden"
+        class="pb-safe-0 fixed bottom-0 left-0 z-40 w-full border-t border-border bg-background/95 backdrop-blur md:hidden"
     >
       <div class="flex h-16 items-center justify-around pb-1">
         <NuxtLink
@@ -197,6 +177,31 @@
         </NuxtLink>
       </div>
     </nav>
+
+    <BottomSheet v-model="mobileAccountOpen" title="Compte actif">
+      <div class="space-y-1 px-3 pb-3">
+        <button
+            type="button"
+            class="flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-sm transition-colors hover:bg-accent"
+            :class="selectedAccount === 'all' ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground'"
+            :aria-current="selectedAccount === 'all' ? 'true' : undefined"
+            @click="chooseMobileAccount('all')"
+        >
+          Tous les comptes
+        </button>
+        <button
+            v-for="account in activeAccounts"
+            :key="account.id"
+            type="button"
+            class="flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-sm transition-colors hover:bg-accent"
+            :class="selectedAccount === account.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground'"
+            :aria-current="selectedAccount === account.id ? 'true' : undefined"
+            @click="chooseMobileAccount(account.id)"
+        >
+          {{ account.accountName }}
+        </button>
+      </div>
+    </BottomSheet>
 
     <CommandPalette v-model="paletteOpen" @quick-add="openQuickAdd" />
 
@@ -229,6 +234,7 @@ import {
   Wallet,
 } from 'lucide-vue-next'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
+import BottomSheet from '~/components/BottomSheet.vue'
 
 const { loggedIn, user, clear: clearSession } = useUserSession()
 const route = useRoute()
@@ -238,11 +244,12 @@ const isDark = ref(false)
 const collapsed = ref(false)
 const paletteOpen = ref(false)
 const quickAddOpen = ref(false)
+const mobileAccountOpen = ref(false)
 const dataVersion = useState('data-version', () => 0)
 
-const { data: accountsData } = await useFetch('/api/accounts', { key: 'shell-accounts' })
+const { accounts } = await useAccounts()
 
-const activeAccounts = computed(() => (accountsData.value?.accounts ?? []).filter((account) => !account.isArchived))
+const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
 const accountScopedPaths = new Set(['/', '/transactions', '/budget'])
 const accountFilterAvailable = computed(() => accountScopedPaths.has(route.path))
 const selectedAccount = computed(() => {
@@ -301,10 +308,9 @@ async function setAccount(value) {
   await router.replace({ query })
 }
 
-function chooseMobileAccount(value, event) {
+function chooseMobileAccount(value) {
   setAccount(value)
-  const details = event?.currentTarget?.closest('details')
-  if (details) details.open = false
+  mobileAccountOpen.value = false
 }
 
 function toggleSidebar() {

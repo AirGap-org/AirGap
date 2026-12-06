@@ -4,7 +4,7 @@
         v-for="option in options"
         :key="option.value"
         type="button"
-        class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
+        class="min-h-11 cursor-pointer rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors sm:min-h-0 sm:py-1"
         :class="modelValue === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
         :aria-pressed="modelValue === option.value"
         @click="$emit('update:modelValue', option.value)"

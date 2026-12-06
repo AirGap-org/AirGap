@@ -259,7 +259,7 @@ html[data-density="compact"] {
     }
 
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50;
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 sm:min-h-0;
     }
 
     .btn-primary {
@@ -293,7 +293,7 @@ html[data-density="compact"] {
     }
 
     .input-base {
-        @apply flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring;
+        @apply flex h-11 w-full rounded-lg border border-input bg-card px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:h-9;
     }
 
     .badge {
@@ -312,6 +312,41 @@ html[data-density="compact"] {
     .no-scrollbar::-webkit-scrollbar {
         display: none;
     }
+}
+
+@layer utilities {
+    .pb-safe {
+        padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+
+    .pb-safe-0 {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .bottom-safe {
+        bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+}
+
+/* Bottom sheet */
+.sheet-enter-active,
+.sheet-leave-active {
+    transition: opacity 160ms ease;
+}
+
+.sheet-enter-active .sheet-panel,
+.sheet-leave-active .sheet-panel {
+    transition: transform 200ms ease;
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+    opacity: 0;
+}
+
+.sheet-enter-from .sheet-panel,
+.sheet-leave-to .sheet-panel {
+    transform: translateY(100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

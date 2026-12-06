@@ -1,6 +1,6 @@
 <template>
-  <div class="mb-4 space-y-3">
-    <div class="flex flex-wrap items-center gap-2">
+  <div class="contents md:block md:mb-4">
+    <div class="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-2 bg-background/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
       <div class="relative min-w-[200px] flex-1">
         <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input
@@ -39,6 +39,7 @@
       </span>
     </div>
 
+    <div class="space-y-3 pb-4 md:mt-3 md:pb-0">
     <div
         v-if="advancedOpen"
         id="transaction-advanced-filters"
@@ -223,6 +224,7 @@
         </button>
       </template>
     </AppModal>
+    </div>
   </div>
 </template>
 

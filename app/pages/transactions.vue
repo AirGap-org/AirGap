@@ -71,7 +71,7 @@
 
         <div v-else>
           <div v-for="group in groupedTransactions" :key="group.key">
-            <div class="sticky top-14 z-10 flex items-center justify-between border-b border-border bg-card/95 px-4 py-2 backdrop-blur">
+            <div class="z-10 flex items-center justify-between border-b border-border bg-card/95 px-4 py-2 backdrop-blur md:sticky md:top-14">
               <span class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{{ group.label }}</span>
               <span class="text-[11px] tabular-nums text-muted-foreground">{{ formatSignedCurrency(group.total) }}</span>
             </div>
@@ -86,14 +86,16 @@
                   activeRowId === transaction.id ? 'ring-1 ring-inset ring-primary/50' : '',
                 ]"
             >
-              <input
-                  type="checkbox"
-                  class="h-4 w-4 shrink-0 cursor-pointer appearance-none rounded border border-border bg-card transition-colors checked:border-primary checked:bg-primary"
-                  :checked="selectedIds.includes(transaction.id)"
-                  :aria-label="`Sélectionner ${transaction.description}`"
-                  @click.stop
-                  @change="toggleSelection(transaction.id)"
-              >
+              <label class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center" @click.stop>
+                <input
+                    type="checkbox"
+                    class="h-5 w-5 shrink-0 cursor-pointer appearance-none rounded border border-border bg-card transition-colors checked:border-primary checked:bg-primary"
+                    :checked="selectedIds.includes(transaction.id)"
+                    :aria-label="`Sélectionner ${transaction.description}`"
+                    @click.stop
+                    @change="toggleSelection(transaction.id)"
+                >
+              </label>
 
               <button
                   type="button"
@@ -135,37 +137,31 @@
       </aside>
     </div>
 
-    <!-- Detail mobile -->
-    <div v-if="mobileDetailOpen && selectedTransaction" class="fixed inset-0 z-50 flex items-end bg-black/40 backdrop-blur-sm min-[1120px]:hidden" @click.self="mobileDetailOpen = false">
-      <div class="max-h-[88vh] w-full overflow-hidden rounded-t-2xl border-t border-border bg-card">
-        <div class="flex items-center justify-between border-b border-border px-4 py-3">
-          <span class="text-sm font-medium">Détail</span>
-          <button type="button" class="btn btn-ghost h-8 px-2" @click="mobileDetailOpen = false">Fermer</button>
-        </div>
-        <div class="max-h-[76vh] overflow-hidden">
-          <TransactionDetail
-              :transaction="selectedTransaction"
-              :categories="categories"
-              :accounts="accounts"
-              :saving="isSavingDetail"
-              @save="saveDetail"
-              @delete="deleteTransaction"
-              @magic="magicTransaction"
-          />
-        </div>
+    <!-- Détail mobile -->
+    <BottomSheet v-model="mobileSheetOpen" title="Détail">
+      <div v-if="selectedTransaction" class="max-h-[76dvh] overflow-hidden">
+        <TransactionDetail
+            :transaction="selectedTransaction"
+            :categories="categories"
+            :accounts="accounts"
+            :saving="isSavingDetail"
+            @save="saveDetail"
+            @delete="deleteTransaction"
+            @magic="magicTransaction"
+        />
       </div>
-    </div>
+    </BottomSheet>
 
     <!-- Bulk bar -->
     <div
         v-if="selectedIds.length"
-        class="fixed bottom-20 left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-border bg-popover px-3 py-2 shadow-xl md:bottom-6"
+        class="bottom-safe fixed left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-border bg-popover px-3 py-2 shadow-xl md:bottom-6"
     >
       <span class="whitespace-nowrap text-sm text-foreground">{{ selectedIds.length }} sélectionnée{{ selectedIds.length > 1 ? 's' : '' }}</span>
       <span class="hidden h-4 w-px bg-border sm:block" />
 
       <select
-          class="input-base h-8 w-auto min-w-[130px] py-0 text-[13px]"
+          class="input-base h-11 w-auto min-w-[130px] py-0 text-[13px] sm:h-8"
           :value="''"
           :disabled="isBulkUpdating"
           aria-label="Assigner une catégorie à la sélection"
@@ -177,7 +173,7 @@
       </select>
 
       <select
-          class="input-base h-8 w-auto min-w-[130px] py-0 text-[13px]"
+          class="input-base h-11 w-auto min-w-[130px] py-0 text-[13px] sm:h-8"
           :value="''"
           :disabled="isBulkUpdating"
           aria-label="Déplacer la sélection vers un compte"
@@ -189,24 +185,24 @@
 
       <span class="hidden h-4 w-px bg-border sm:block" />
 
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" @click="setBulkType('revenu')">
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" @click="setBulkType('revenu')">
         Revenus
       </button>
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" @click="setBulkType('depense')">
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" @click="setBulkType('depense')">
         Dépenses
       </button>
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" title="Catégoriser avec l'IA" @click="bulkCategorize">
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" title="Catégoriser avec l'IA" @click="bulkCategorize">
         <Sparkles class="h-4 w-4" />
         IA
       </button>
 
       <span class="hidden h-4 w-px bg-border sm:block" />
 
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px] text-negative hover:bg-destructive/10" :disabled="isBulkUpdating" @click="bulkDelete">
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] text-negative hover:bg-destructive/10 sm:h-8" :disabled="isBulkUpdating" @click="bulkDelete">
         <Trash2 class="h-4 w-4" />
         Supprimer
       </button>
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" @click="clearSelection">Annuler</button>
+      <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" @click="clearSelection">Annuler</button>
 
       <span v-if="isBulkUpdating" class="ml-auto text-[12px] text-muted-foreground">Mise à jour…</span>
     </div>
@@ -236,9 +232,10 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { refDebounced } from '@vueuse/core'
+import { refDebounced, useMediaQuery } from '@vueuse/core'
 import Papa from 'papaparse'
 import { Keyboard, Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
+import BottomSheet from '~/components/BottomSheet.vue'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'
 import { formatCurrency, formatSignedCurrency } from '~/lib/format'
@@ -283,6 +280,13 @@ const selectedIds = ref([])
 const activeIndex = ref(-1)
 const helpOpen = ref(false)
 const mobileDetailOpen = ref(false)
+const isSplitView = useMediaQuery('(min-width: 1120px)')
+const mobileSheetOpen = computed({
+  get: () => mobileDetailOpen.value && !isSplitView.value,
+  set: (value) => {
+    mobileDetailOpen.value = value
+  },
+})
 const showTransactionModal = ref(false)
 const editingTransaction = ref(null)
 const fileInput = ref(null)
