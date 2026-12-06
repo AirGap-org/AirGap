@@ -47,6 +47,24 @@
         >
       </div>
 
+      <div v-if="isSavings">
+        <label for="account-rate" class="mb-1.5 block text-[13px] font-medium text-foreground">Taux annuel (optionnel)</label>
+        <div class="relative">
+          <input
+              id="account-rate"
+              v-model="form.interestRate"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              class="input-base pr-9 text-right tabular-nums"
+              placeholder="0,00"
+          >
+          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+        </div>
+        <p class="mt-1 text-xs text-muted-foreground">Sert à estimer les intérêts sur la page Comptes.</p>
+      </div>
+
       <div v-if="!isEditing">
         <label for="opening-balance" class="mb-1.5 block text-[13px] font-medium text-foreground">Solde initial (optionnel)</label>
         <div class="relative">
@@ -80,7 +98,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import Amount from '~/components/Amount.vue'
-import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from '~~/shared/accountTypes'
+import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, isSavingsAccountType } from '~~/shared/accountTypes'
 
 const props = defineProps({
   modelValue: Boolean,
@@ -97,8 +115,11 @@ const form = ref({
   accountName: '',
   accountType: 'courant',
   accountTypeLabel: '',
-  openingBalance: 0
+  openingBalance: 0,
+  interestRate: ''
 })
+
+const isSavings = computed(() => isSavingsAccountType(form.value.accountType))
 
 watch(() => props.account, (account) => {
   if (account) {
@@ -106,10 +127,11 @@ watch(() => props.account, (account) => {
       accountName: account.accountName || '',
       accountType: account.accountType || 'courant',
       accountTypeLabel: account.accountTypeLabel || '',
-      openingBalance: Number(account.openingBalance ?? 0)
+      openingBalance: Number(account.openingBalance ?? 0),
+      interestRate: account.interestRate === null || account.interestRate === undefined ? '' : String(account.interestRate)
     }
   } else {
-    form.value = { accountName: '', accountType: 'courant', accountTypeLabel: '', openingBalance: 0 }
+    form.value = { accountName: '', accountType: 'courant', accountTypeLabel: '', openingBalance: 0, interestRate: '' }
   }
   errorMessage.value = ''
 }, { immediate: true })
@@ -126,13 +148,24 @@ async function submitForm() {
     return
   }
 
+  const rawRate = typeof form.value.interestRate === 'string' ? form.value.interestRate.trim() : form.value.interestRate
+  const interestRate = isSavings.value && rawRate !== '' && rawRate !== null
+      ? Number(rawRate)
+      : null
+
+  if (isSavings.value && interestRate !== null && (Number.isNaN(interestRate) || interestRate < 0 || interestRate > 100)) {
+    errorMessage.value = 'Le taux annuel doit être compris entre 0 et 100 %.'
+    return
+  }
+
   isLoading.value = true
 
   try {
     const body = {
       accountName: form.value.accountName,
       accountType: form.value.accountType,
-      accountTypeLabel: form.value.accountType === 'autre' ? form.value.accountTypeLabel : null
+      accountTypeLabel: form.value.accountType === 'autre' ? form.value.accountTypeLabel : null,
+      interestRate
     }
 
     if (isEditing.value) {

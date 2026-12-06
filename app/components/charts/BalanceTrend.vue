@@ -43,7 +43,7 @@
             fill="var(--color-muted-foreground)"
             class="hidden sm:block"
         >
-          {{ formatCompact(grid.value) }}
+          {{ formatCompactCurrency(grid.value) }}
         </text>
       </g>
 
@@ -108,7 +108,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { formatCurrency } from '~/lib/format'
+import { formatCompactCurrency, formatCurrency } from '~/lib/format'
 
 const props = defineProps({
   data: { type: Array, default: () => [] },
@@ -185,11 +185,4 @@ const gridLines = computed(() => {
 function shouldShowLabel(index) {
   return points.value.length <= 7 || index % 2 === 0 || index === points.value.length - 1
 }
-
-const formatCompact = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  notation: 'compact',
-  maximumFractionDigits: 1,
-}).format(Number(value) || 0)
 </script>

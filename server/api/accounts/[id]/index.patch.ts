@@ -8,6 +8,7 @@ const schema = z.object({
     accountName: z.string().trim().min(1).max(255).optional(),
     accountType: z.enum(ACCOUNT_TYPES).optional(),
     accountTypeLabel: z.string().trim().max(255).optional().nullable(),
+    interestRate: z.number().finite().min(0, 'Le taux doit être positif').max(100, 'Le taux ne peut pas dépasser 100 %').optional().nullable(),
     isArchived: z.boolean().optional()
 }).strict().superRefine((data, ctx) => {
     if (data.accountType === 'autre' && data.accountTypeLabel !== undefined && !data.accountTypeLabel?.trim()) {

@@ -16,6 +16,8 @@ export const accounts = pgTable('accounts', {
     accountTypeLabel: varchar('accountTypeLabel', {length: 255}),
     // Solde initial (opening balance). Le solde courant est calculé.
     balance: decimal('balance', {precision: 15, scale: 3}).notNull(),
+    // Taux annuel saisi manuellement, uniquement pour les comptes d'épargne.
+    interestRate: decimal('interestRate', {precision: 5, scale: 2}),
     currency: varchar('currency', {length: 3}).notNull(),
     isArchived: boolean('isArchived').notNull().default(false),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
