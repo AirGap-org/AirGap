@@ -1,6 +1,6 @@
 ---
 name: AirGap redesign v3
-description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-hébergée, transactions en vue scindée, palette de commandes, densité et tokens sobres.
+description: Refonte UI/UX AirGap v3 — shell sidebar, palettes à deux couleurs, Sankey cashflow, toasts avec annulation, formulaire rapide et transactions en vue scindée.
 ---
 
 # AirGap — refonte v3
@@ -19,6 +19,7 @@ description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-héb
 - Bordures plutôt qu'ombres ; ombre réservée aux overlays.
 - Chiffres tabulaires, alignements stricts.
 - Densité élevée mais respiration généreuse.
+- Aucune couleur hardcodée hors tokens.
 
 ## 2. Typographie
 
@@ -28,53 +29,67 @@ description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-héb
 - Graisses 400 / 500 / 600 uniquement. Interdits : `font-black`, `tracking-tighter` sur du texte courant.
 - Montants : `tabular-nums`, 600.
 
-## 3. Tokens
+## 3. Tokens et palettes
 
-- Source unique : `app/assets/css/styles.css`.
-- Sémantiques : `--color-background`, `--color-card`, `--color-border`, `--color-muted`, `--color-muted-foreground`, `--color-primary`, `--color-destructive`, `--color-positive`, `--color-negative`, `--color-warning`.
-- Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
-  - `classic` (défaut) : vert sauge / brique ;
-  - `ocean` : bleu acier / terracotta doux ;
-  - `aurora` : violet grisé / rose poudré ;
-  - `prune` : prune / ambre doux ;
-  - `slate` : bleu-gris / vieux rose.
+Source unique : `app/assets/css/styles.css`.
+
+Sémantiques : `--color-background`, `--color-card`, `--color-border`, `--color-muted`, `--color-muted-foreground`, `--color-primary`, `--color-destructive`, `--color-positive`, `--color-negative`, `--color-warning`.
+
+Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
+
+| Palette | Revenus / accent (clair) | Dépenses (clair) |
+|---|---|---|
+| `classic` (défaut) | `#1f7a5a` | `#bf4f49` |
+| `ocean` | `#2e6fa8` | `#bd6741` |
+| `aurora` | `#6b4fa0` | `#b24d68` |
+| `prune` | `#7a4f72` | `#ac763a` |
+| `slate` | `#51647a` | `#a55a6a` |
+
 - La couleur A pilote l'accent et les revenus ; la couleur B pilote les dépenses et les graphiques.
 - En thème clair, les couleurs sont légèrement plus saturées ; le dark utilise des variantes plus lumineuses.
 - Persistance : `localStorage.palette` (ne pas confondre avec `theme` pour clair/sombre).
+- Migration des anciens accents : `emerald → classic`, `blue → ocean`, `violet/rose → aurora`, `amber/earth → prune`.
 - Densité via `html[data-density="compact"]` (`--row-py`, `--section-gap`).
-- Aucune couleur hardcodée hors tokens.
 
 ## 4. Shell
 
-- `AppShell.vue` : sidebar rétractable (256 px / 76 px), top bar (recherche + Ajouter), bottom nav mobile.
-- Sidebar : compte actif, sections Vue d'ensemble / Mouvements / Planification / Compte, thème, accent, déconnexion.
-- Breakpoints : sidebar `md`, split transactions `md`.
+- `AppShell.vue` : sidebar rétractable (256 px / 76 px), top bar (recherche + sélecteur de compte mobile), bottom nav mobile.
+- Sidebar : compte actif, sections Vue d'ensemble / Mouvements / Planification / Compte, thème, palette, déconnexion.
+- **Pas de bouton « Ajouter » dans la topbar** : l'ajout rapide passe par `N` ou `⌘/Ctrl + K`.
+- Breakpoints : sidebar `md`, vue scindée des transactions `min-[1120px]`, sheet mobile en dessous.
 - `CommandPalette.vue` : `⌘/Ctrl + K`, `n` quick add, `/` recherche.
+  - Recherche les transactions (description/catégorie) et ouvre le détail via `/transactions?tx=…`.
 - Le quick add global utilise `TransactionModal.vue` et incrémente `useState('data-version')`.
 
 ## 5. Composants
 
-- `PageHeader.vue`, `EmptyState.vue`, `AppModal.vue` (focus trap + restitution du focus).
+- `PageHeader.vue`, `EmptyState.vue`.
+- `AppModal.vue` : focus trap, focus initial (`data-autofocus`), restitution du focus, `Échap`, scroll lock.
 - `ToastViewport.vue` + `useToast()` : notifications globales, `aria-live`, action « Annuler ».
-- `ConfirmDialog.vue` + `useConfirm()` : confirmations destructives avec promesse.
+- `ConfirmDialog.vue` + `useConfirm()` : confirmations destructives avec promesse, focus sur « Annuler ».
 - `TransactionDetail.vue` : panneau d'édition (vue scindée à partir de 1120 px, sheet mobile).
-- `TransactionModal`, `AccountModal`, `BudgetModal`, `CategorieModal` : formulaires v3.
+- `TransactionModal.vue` : formulaire rapide (autofocus montant, dates Aujourd'hui/Hier, dernier compte/catégorie par type, `⌘/Ctrl + Entrée`, « Enregistrer et nouveau »).
+- `ThemePicker.vue` : pastilles bicolores des 5 palettes.
+- `AccountModal`, `BudgetModal`, `CategorieModal` : formulaires v3.
 - `CsvImportModal`, `TwoFactorSettings`, `TwoFactorVerify` : restylés.
 - `budgets/BudgetCard.vue` : progression + rythme (dans les temps / en avance / dépassé).
-- `charts/CashflowSankey.vue` : Sankey revenus → budget → dépenses, version simplifiée mobile.
-- `charts/CategoryBreakdown.vue` : barres horizontales par catégorie.
+- `charts/CashflowSankey.vue` : Sankey revenus → budget → dépenses.
+  - 800×500, centre fusionné (gap 0), nœuds extérieurs espacés de 6 px, **aucun gap à mi-parcours**.
+  - Top 4 revenus, top 3 dépenses, « Autres », nœud « Épargne » si surplus.
+  - Version mobile simplifiée : 3 catégories max, sans labels latéraux.
+- `charts/CategoryBreakdown.vue` : barres horizontales par catégorie (mois courant).
 - `charts/BalanceTrend.vue` : courbe de solde minimaliste.
 - `AnalyticsSection.vue` : agrégation, bascule 6 mois / année, layout.
 - Primitives `app/components/ui` conservées mais re-tokenisées ; `Card` sans ombre.
 
 ## 6. Écrans
 
-- **Vue d'ensemble** : hero patrimoine + comptes, revenus/dépenses, dernières transactions, budgets en cours, analyse.
-- **Transactions** : recherche, filtres type, compte, vue scindée, groupement par date, sélection multiple, import CSV, catégorisation IA.
+- **Vue d'ensemble** : hero patrimoine + comptes, revenus/dépenses, dernières transactions, budgets en cours, Sankey + catégories + solde.
+- **Transactions** : recherche, filtres type, **filtre de compte global**, vue scindée, groupement par date, sélection multiple, import CSV, catégorisation IA, `?tx` pour sélectionner un détail.
 - **Comptes** : patrimoine, cartes actives, archivés repliés.
 - **Budgets** : résumé, filtre mensuel/annuel, cartes.
 - **Catégories** : personnalisées / système.
-- **Paramètres** : apparence (thème, accent, densité, sidebar), compte, import, raccourcis.
+- **Paramètres** : apparence (thème, **palette**, densité, sidebar), compte, import, raccourcis.
 - **Profil** : identité, email, mot de passe, 2FA, session, suppression.
 - **Auth** : split-screen, OAuth sans requête externe (pas de favicon distant).
 - **À propos** : éditorial.
@@ -82,14 +97,17 @@ description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-héb
 ## 7. États et UX
 
 - Skeletons, empty states avec action, erreurs inline.
-- Confirmations destructives.
+- Suppression de transaction : retrait immédiat + toast « Annuler » (5 s), suppression réelle différée.
+- Confirmations destructives via `ConfirmDialog` (comptes, budgets, catégories).
+- Toasts de succès/erreur sur les actions courantes.
 - Focus visible, `prefers-reduced-motion`, cibles ≥ 44 px.
-- URL comme état (`account`, `q`).
+- URL comme état (`account`, `q`, `tx`).
 - Pas de spinner plein écran.
 
 ## 8. Vérifications
 
 - `npm run lint`, `npm run typecheck`, `npm run build`.
 - Vérifier desktop (sidebar + split) et mobile (bottom nav + sheet).
-- Thème clair/sombre, accents, densité, palette, raccourcis.
+- Thème clair/sombre, 5 palettes, densité, raccourcis.
+- Toasts + annulation, confirmations, focus trap, formulaire rapide.
 - `airgap-checks` passe.
