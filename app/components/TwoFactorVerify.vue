@@ -68,7 +68,6 @@
 <script setup lang="ts">
 useHead({ title: 'AirGap | Vérification 2FA' })
 
-const { fetch: refreshSession } = useUserSession()
 const mode = ref<'totp' | 'recovery'>('totp')
 const code = ref('')
 const recoveryCode = ref('')
@@ -94,9 +93,9 @@ async function handleVerify() {
     method: 'POST',
     body
   })
-      .then(async () => {
-        await refreshSession()
-        await navigateTo('/')
+      .then(() => {
+        // Navigation complète : la session complète est revalidée côté serveur.
+        window.location.replace('/')
       })
       .catch((error) => {
         const data = (error as { data?: { message?: string } }).data

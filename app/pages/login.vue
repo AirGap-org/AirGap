@@ -100,10 +100,9 @@
 <script setup lang="ts">
 import { Github, Lock, ShieldCheck, Sparkles } from 'lucide-vue-next'
 
-definePageMeta({ middleware: ['guest'] })
+definePageMeta({ middleware: ['guest'], layout: 'auth' })
 useHead({ title: 'AirGap | Se connecter' })
 
-const { fetch: refreshSession } = useUserSession()
 const { data: oauthProviders } = await useFetch('/api/auth/providers')
 const hasOAuthProvider = computed(() => Boolean(oauthProviders.value?.google || oauthProviders.value?.github))
 const credentials = ref({ email: '', password: '' })
@@ -115,23 +114,22 @@ if (route.query.error === 'wrong_provider') {
 }
 
 async function handleLogin() {
-  await $fetch('/api/auth/login', {
-    method: 'POST',
-    body: {
-      email: credentials.value.email,
-      password: credentials.value.password,
-    }
-  })
-      .then(async (res) => {
-        if ('requiresTwoFactor' in res && res.requiresTwoFactor) {
-          await navigateTo('/auth/2fa')
-          return
-        }
-        await refreshSession()
-        await navigateTo('/')
-      })
-      .catch((error) => {
-        errorMessage.value = error?.data?.message || 'Email ou mot de passe incorrect'
-      })
+  errorMessage.value = ''
+  try {
+    const response = await $fetch<{ requiresTwoFactor?: boolean }>('/api/auth/login', {
+      method: 'POST',
+      body: {
+        email: credentials.value.email,
+        password: credentials.value.password,
+      }
+    })
+
+    // Navigation complète : le serveur revalide le cookie et rend la page cible.
+    // Cela évite les courses entre refreshSession() et les middlewares d'auth.
+    window.location.replace(response.requiresTwoFactor ? '/auth/2fa' : '/')
+  } catch (error) {
+    const data = (error as { data?: { message?: string } }).data
+    errorMessage.value = data?.message || 'Email ou mot de passe incorrect'
+  }
 }
 </script>
