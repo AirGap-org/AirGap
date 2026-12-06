@@ -25,7 +25,7 @@
     </div>
 
     <template v-else>
-      <div class="card p-5">
+      <div class="card p-6">
         <CashflowSankey :sources="sankeyData.sources" :expenses="sankeyData.expenses" />
       </div>
 

@@ -19,11 +19,11 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
 const themes = [
-  { id: 'classic', label: 'Classique — vert / brique', income: '#2f7d5f', expense: '#b4554f' },
-  { id: 'ocean', label: 'Océan — bleu acier / terracotta', income: '#3b6ea5', expense: '#b87352' },
-  { id: 'aurora', label: 'Aurore — violet / rose poudré', income: '#6b5b95', expense: '#a8576b' },
-  { id: 'prune', label: 'Prune — prune / ambre doux', income: '#7a5a72', expense: '#a9824f' },
-  { id: 'slate', label: 'Ardoise — bleu-gris / vieux rose', income: '#5a6b7d', expense: '#a1707a' },
+  { id: 'classic', label: 'Classique — vert / brique', income: '#1f7a5a', expense: '#bf4f49' },
+  { id: 'ocean', label: 'Océan — bleu acier / terracotta', income: '#2e6fa8', expense: '#bd6741' },
+  { id: 'aurora', label: 'Aurore — violet / rose poudré', income: '#6b4fa0', expense: '#b24d68' },
+  { id: 'prune', label: 'Prune — prune / ambre doux', income: '#7a4f72', expense: '#ac763a' },
+  { id: 'slate', label: 'Ardoise — bleu-gris / vieux rose', income: '#51647a', expense: '#a55a6a' },
 ]
 
 const legacyMapping = {

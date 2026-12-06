@@ -29,8 +29,8 @@
     <!-- Desktop : Sankey -->
     <svg
         v-if="hasFlow"
-        class="mt-2 hidden h-auto w-full md:block"
-        viewBox="0 0 760 340"
+        class="mt-4 hidden h-auto w-full md:block"
+        viewBox="0 0 800 440"
         role="img"
         :aria-label="`Cashflow : ${formatCurrency(totalIncome)} de revenus vers ${formatCurrency(totalExpense)} de dépenses.`"
         @mouseleave="hovered = null"
@@ -62,18 +62,18 @@
         />
         <text
             :x="centerBarX + centerBarWidth / 2"
-            :y="centerY - 10"
+            :y="centerY - 12"
             text-anchor="middle"
-            font-size="12"
+            font-size="13"
             fill="var(--color-foreground)"
         >
           Budget
         </text>
         <text
             :x="centerBarX + centerBarWidth / 2"
-            :y="centerY + centerHeight + 16"
+            :y="centerY + centerHeight + 18"
             text-anchor="middle"
-            font-size="10"
+            font-size="11"
             fill="var(--color-muted-foreground)"
         >
           {{ formatCurrency(total) }}
@@ -99,7 +99,7 @@
             :x="sourceBarX - 10"
             :y="sourceLabels[index].y + (sourceLabels[index].showAmount ? -2 : 3)"
             text-anchor="end"
-            font-size="12"
+            font-size="13"
             fill="var(--color-foreground)"
         >
           {{ truncate(node.name) }}
@@ -107,9 +107,9 @@
         <text
             v-if="sourceLabels[index].showAmount"
             :x="sourceBarX - 10"
-            :y="sourceLabels[index].y + 12"
+            :y="sourceLabels[index].y + 13"
             text-anchor="end"
-            font-size="10"
+            font-size="11"
             fill="var(--color-muted-foreground)"
         >
           {{ formatCurrency(node.amount) }}
@@ -135,7 +135,7 @@
         <text
             :x="expenseBarX + barWidth + 10"
             :y="destinationLabels[index].y + (destinationLabels[index].showAmount ? -2 : 3)"
-            font-size="12"
+            font-size="13"
             fill="var(--color-foreground)"
         >
           {{ truncate(node.name) }}
@@ -143,8 +143,8 @@
         <text
             v-if="destinationLabels[index].showAmount"
             :x="expenseBarX + barWidth + 10"
-            :y="destinationLabels[index].y + 12"
-            font-size="10"
+            :y="destinationLabels[index].y + 13"
+            font-size="11"
             fill="var(--color-muted-foreground)"
         >
           {{ formatCurrency(node.amount) }}
@@ -154,7 +154,7 @@
     </svg>
 
     <!-- Mobile : version simplifiée -->
-    <div v-if="hasFlow" class="mt-3 space-y-4 md:hidden">
+    <div v-if="hasFlow" class="mt-4 space-y-4 md:hidden">
       <div>
         <p class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Revenus</p>
         <ul class="mt-2 space-y-2">
@@ -213,17 +213,17 @@ const props = defineProps({
   expenses: { type: Array, default: () => [] },
 })
 
-const plotTop = 36
-const plotBottom = 306
+const plotTop = 50
+const plotBottom = 400
 const usable = plotBottom - plotTop
-const centerRatio = 0.7
+const centerRatio = 0.66
 const centerHeight = usable * centerRatio
 const centerY = plotTop + (usable - centerHeight) / 2
-const sourceBarX = 128
+const sourceBarX = 158
 const barWidth = 10
-const centerBarX = 374
+const centerBarX = 420
 const centerBarWidth = 12
-const expenseBarX = 622
+const expenseBarX = 640
 
 const hovered = ref(null)
 
@@ -252,7 +252,7 @@ const sourceLabels = computed(() => layoutLabels(sourceNodes.value))
 const destinationLabels = computed(() => layoutLabels(destinationNodes.value))
 
 function layoutLabels(nodes) {
-  const minGap = 15
+  const minGap = 20
   const labels = nodes.map((node) => ({ y: node.y + node.h / 2, showAmount: node.h > 26 }))
 
   for (let index = 1; index < labels.length; index++) {
@@ -334,7 +334,7 @@ const hoveredShare = computed(() => {
 })
 
 function linkOpacity(nodeId, kind) {
-  if (hovered.value === null) return kind === 'income' ? 0.22 : 0.18
+  if (hovered.value === null) return kind === 'income' ? 0.24 : 0.20
   if (hovered.value === 'center' || hovered.value === nodeId) return 0.5
   return 0.04
 }

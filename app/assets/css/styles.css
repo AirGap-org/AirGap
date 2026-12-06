@@ -69,14 +69,14 @@ html[data-palette="classic"] {
     --accent-300: #9cc9b6;
     --accent-400: #6fae94;
     --accent-500: #4f9478;
-    --accent-600: #2f7d5f;
-    --accent-700: #26654d;
+    --accent-600: #1f7a5a;
+    --accent-700: #17634a;
     --accent-800: #20513f;
     --accent-900: #1b4234;
     --accent-950: #0d241c;
 
-    --positive: #2f7d5f;
-    --negative: #b4554f;
+    --positive: #1f7a5a;
+    --negative: #bf4f49;
 }
 
 html.dark,
@@ -109,14 +109,14 @@ html[data-palette="ocean"] {
     --accent-300: #9bbfde;
     --accent-400: #6fa0cc;
     --accent-500: #4d84b8;
-    --accent-600: #3b6ea5;
-    --accent-700: #315b87;
+    --accent-600: #2e6fa8;
+    --accent-700: #255a8a;
     --accent-800: #2a4c6f;
     --accent-900: #243f5c;
     --accent-950: #152736;
 
-    --positive: #3b6ea5;
-    --negative: #b87352;
+    --positive: #2e6fa8;
+    --negative: #bd6741;
 }
 
 html.dark[data-palette="ocean"] {
@@ -132,14 +132,14 @@ html[data-palette="aurora"] {
     --accent-300: #bdb0d6;
     --accent-400: #9c8ac0;
     --accent-500: #7f6ba8;
-    --accent-600: #6b5b95;
-    --accent-700: #584a7c;
+    --accent-600: #6b4fa0;
+    --accent-700: #574080;
     --accent-800: #493e66;
     --accent-900: #3d3556;
     --accent-950: #221e30;
 
-    --positive: #6b5b95;
-    --negative: #a8576b;
+    --positive: #6b4fa0;
+    --negative: #b24d68;
 }
 
 html.dark[data-palette="aurora"] {
@@ -155,14 +155,14 @@ html[data-palette="prune"] {
     --accent-300: #d4b4c6;
     --accent-400: #bd8fa8;
     --accent-500: #a06f8a;
-    --accent-600: #7a5a72;
-    --accent-700: #64485d;
+    --accent-600: #7a4f72;
+    --accent-700: #633f5d;
     --accent-800: #523b4c;
     --accent-900: #45323f;
     --accent-950: #261b22;
 
-    --positive: #7a5a72;
-    --negative: #a9824f;
+    --positive: #7a4f72;
+    --negative: #ac763a;
 }
 
 html.dark[data-palette="prune"] {
@@ -178,14 +178,14 @@ html[data-palette="slate"] {
     --accent-300: #b3c1ce;
     --accent-400: #8fa3b5;
     --accent-500: #6f8599;
-    --accent-600: #5a6b7d;
-    --accent-700: #4a5766;
+    --accent-600: #51647a;
+    --accent-700: #415065;
     --accent-800: #3e4854;
     --accent-900: #363e48;
     --accent-950: #24282f;
 
-    --positive: #5a6b7d;
-    --negative: #a1707a;
+    --positive: #51647a;
+    --negative: #a55a6a;
 }
 
 html.dark[data-palette="slate"] {

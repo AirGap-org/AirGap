@@ -39,6 +39,7 @@ description: Refonte UI/UX AirGap v3 — shell sidebar, Inter Variable auto-héb
   - `prune` : prune / ambre doux ;
   - `slate` : bleu-gris / vieux rose.
 - La couleur A pilote l'accent et les revenus ; la couleur B pilote les dépenses et les graphiques.
+- En thème clair, les couleurs sont légèrement plus saturées ; le dark utilise des variantes plus lumineuses.
 - Persistance : `localStorage.palette` (ne pas confondre avec `theme` pour clair/sombre).
 - Densité via `html[data-density="compact"]` (`--row-py`, `--section-gap`).
 - Aucune couleur hardcodée hors tokens.
