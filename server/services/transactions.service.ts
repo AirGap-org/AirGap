@@ -1,4 +1,4 @@
-import {and, desc, eq, isNull, or} from 'drizzle-orm'
+import {and, desc, eq, inArray, isNull, or} from 'drizzle-orm'
 import {accounts, assoTransactionsCategories, categories, transactions} from "~~/drizzle/schema";
 import type {TransactionType} from "~~/drizzle/schema";
 import {db} from "#server/db";
@@ -184,6 +184,55 @@ export const getUserTransactions = async (userId: string, accountId?: string) =>
         description: decryptText(row.description || ''),
         category: row.categoryName ? {id: row.categoryId, name: row.categoryName} : null
     }));
+}
+
+export type BulkTransactionUpdate =
+    | { action: 'category'; categoryId: string | null }
+    | { action: 'account'; accountId: string }
+    | { action: 'type'; typeTransaction: TransactionType }
+
+export const bulkUpdateTransactions = async (
+    userId: string,
+    ids: string[],
+    update: BulkTransactionUpdate
+) => {
+    const uniqueIds = [...new Set(ids)]
+
+    return await db.transaction(async (tx) => {
+        const owned = await tx.select({ id: transactions.id })
+            .from(transactions)
+            .where(and(eq(transactions.userId, userId), inArray(transactions.id, uniqueIds)))
+
+        if (owned.length !== uniqueIds.length) {
+            throw createError({ statusCode: 404, message: 'Transaction introuvable' })
+        }
+
+        const now = new Date()
+
+        if (update.action === 'category') {
+            await tx.delete(assoTransactionsCategories)
+                .where(inArray(assoTransactionsCategories.transactionId, uniqueIds))
+
+            if (update.categoryId) {
+                await tx.insert(assoTransactionsCategories).values(
+                    uniqueIds.map((transactionId) => ({
+                        transactionId,
+                        categoryId: update.categoryId as string,
+                    }))
+                )
+            }
+        } else if (update.action === 'account') {
+            await tx.update(transactions)
+                .set({ accountId: update.accountId, importSignature: null, updatedAt: now })
+                .where(and(eq(transactions.userId, userId), inArray(transactions.id, uniqueIds)))
+        } else {
+            await tx.update(transactions)
+                .set({ typeTransaction: update.typeTransaction, updatedAt: now })
+                .where(and(eq(transactions.userId, userId), inArray(transactions.id, uniqueIds)))
+        }
+
+        return uniqueIds.length
+    })
 }
 
 export const createTransaction = async (data: TransactionInsert, categoryId?: string | null) => {

@@ -153,15 +153,56 @@
     <!-- Bulk bar -->
     <div
         v-if="selectedIds.length"
-        class="fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-popover px-3 py-2 shadow-xl md:bottom-6"
+        class="fixed bottom-20 left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-border bg-popover px-3 py-2 shadow-xl md:bottom-6"
     >
       <span class="whitespace-nowrap text-sm text-foreground">{{ selectedIds.length }} sélectionnée{{ selectedIds.length > 1 ? 's' : '' }}</span>
-      <span class="h-4 w-px bg-border" />
-      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px] text-negative hover:bg-destructive/10" @click="bulkDelete">
+      <span class="hidden h-4 w-px bg-border sm:block" />
+
+      <select
+          class="input-base h-8 w-auto min-w-[130px] py-0 text-[13px]"
+          :value="''"
+          :disabled="isBulkUpdating"
+          aria-label="Assigner une catégorie à la sélection"
+          @change="assignBulkCategory"
+      >
+        <option value="" disabled>Catégorie…</option>
+        <option value="none">Sans catégorie</option>
+        <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+      </select>
+
+      <select
+          class="input-base h-8 w-auto min-w-[130px] py-0 text-[13px]"
+          :value="''"
+          :disabled="isBulkUpdating"
+          aria-label="Déplacer la sélection vers un compte"
+          @change="assignBulkAccount"
+      >
+        <option value="" disabled>Compte…</option>
+        <option v-for="account in activeAccounts" :key="account.id" :value="account.id">{{ account.accountName }}</option>
+      </select>
+
+      <span class="hidden h-4 w-px bg-border sm:block" />
+
+      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" @click="setBulkType('revenu')">
+        Revenus
+      </button>
+      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" @click="setBulkType('depense')">
+        Dépenses
+      </button>
+      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" :disabled="isBulkUpdating" title="Catégoriser avec l'IA" @click="bulkCategorize">
+        <Sparkles class="h-4 w-4" />
+        IA
+      </button>
+
+      <span class="hidden h-4 w-px bg-border sm:block" />
+
+      <button type="button" class="btn btn-ghost h-8 px-2 text-[13px] text-negative hover:bg-destructive/10" :disabled="isBulkUpdating" @click="bulkDelete">
         <Trash2 class="h-4 w-4" />
         Supprimer
       </button>
       <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" @click="clearSelection">Annuler</button>
+
+      <span v-if="isBulkUpdating" class="ml-auto text-[12px] text-muted-foreground">Mise à jour…</span>
     </div>
 
     <AppModal v-model="helpOpen" title="Raccourcis clavier" description="Parcourez et modifiez vos transactions sans quitter le clavier.">
@@ -193,6 +234,7 @@ import { refDebounced } from '@vueuse/core'
 import Papa from 'papaparse'
 import { Keyboard, Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
 import { useToast } from '~/composables/useToast'
+import { useConfirm } from '~/composables/useConfirm'
 import {
   applyViewFilters,
   BUILTIN_TRANSACTION_VIEWS,
@@ -208,6 +250,7 @@ const route = useRoute()
 const router = useRouter()
 const dataVersion = useState('data-version', () => 0)
 const { show } = useToast()
+const { confirm } = useConfirm()
 const pendingDeletes = new Map()
 
 const transactions = ref([])
@@ -216,6 +259,7 @@ const categories = ref([])
 const loading = ref(true)
 const isParsing = ref(false)
 const isPredictingAll = ref(false)
+const isBulkUpdating = ref(false)
 const isSavingDetail = ref(false)
 
 const searchQuery = ref(typeof route.query.q === 'string' ? route.query.q : '')
@@ -607,6 +651,84 @@ function bulkDelete() {
       },
     },
   })
+}
+
+async function assignBulkCategory(event) {
+  const value = event.target.value
+  event.target.value = ''
+  if (!value) return
+
+  await runBulkUpdate({
+    action: 'category',
+    ids: [...selectedIds.value],
+    categoryId: value === 'none' ? null : value,
+  })
+}
+
+async function assignBulkAccount(event) {
+  const accountId = event.target.value
+  event.target.value = ''
+  if (!accountId) return
+
+  const account = accounts.value.find((item) => item.id === accountId)
+  const accepted = await confirm({
+    title: 'Déplacer les transactions ?',
+    description: `${selectedIds.value.length} transaction(s) seront rattachées à « ${account?.accountName ?? 'ce compte'} ». Les budgets liés à l’ancien compte peuvent être impactés.`,
+    confirmLabel: 'Déplacer',
+  })
+  if (!accepted) return
+
+  await runBulkUpdate({ action: 'account', ids: [...selectedIds.value], accountId })
+}
+
+async function setBulkType(typeTransaction) {
+  await runBulkUpdate({ action: 'type', ids: [...selectedIds.value], typeTransaction })
+}
+
+async function runBulkUpdate(payload) {
+  if (!payload.ids.length || isBulkUpdating.value) return
+
+  try {
+    isBulkUpdating.value = true
+    const response = await $fetch('/api/transactions/bulk', { method: 'PATCH', body: payload })
+    clearSelection()
+    await loadTransactions()
+    refreshNuxtData('overview-transactions')
+    refreshNuxtData('dashboard')
+    show(`${response.count} transaction(s) mise(s) à jour.`, { tone: 'positive' })
+  } catch (error) {
+    show(error?.data?.message || 'Impossible de mettre à jour la sélection.', { tone: 'negative' })
+  } finally {
+    isBulkUpdating.value = false
+  }
+}
+
+async function bulkCategorize() {
+  if (!selectedIds.value.length || isBulkUpdating.value) return
+
+  const selection = transactions.value.filter((transaction) => selectedIds.value.includes(transaction.id))
+  isBulkUpdating.value = true
+  let updated = 0
+
+  try {
+    for (let index = 0; index < selection.length; index += 3) {
+      const batch = selection.slice(index, index + 3)
+      await Promise.all(batch.map(async (transaction) => {
+        if (await categorize(transaction)) updated++
+      }))
+    }
+
+    clearSelection()
+    await loadTransactions()
+    refreshNuxtData('overview-transactions')
+    refreshNuxtData('dashboard')
+    show(
+        updated ? `${updated} transaction(s) catégorisée(s).` : 'Aucune catégorie n’a pu être déduite.',
+        updated ? { tone: 'positive' } : {}
+    )
+  } finally {
+    isBulkUpdating.value = false
+  }
 }
 
 function onFileSelected(event) {
