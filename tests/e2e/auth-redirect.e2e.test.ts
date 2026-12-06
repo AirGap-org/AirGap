@@ -42,10 +42,13 @@ describe('redirections d’authentification', () => {
         expect(sessionCookie).toContain('nuxt-auth-session=')
     })
 
-    it('affiche la page de connexion sans session', async () => {
+    it('affiche la page de connexion sans session, sans la chrome de l’application', async () => {
         const response = await fetch(url('/login'))
         expect(response.status).toBe(200)
-        expect(await response.text()).toContain('Se connecter')
+        const html = await response.text()
+        expect(html).toContain('Se connecter')
+        expect(html).not.toContain('Tableau de bord')
+        expect(html).not.toContain('Aller au contenu')
     })
 
     it('redirige /login vers le dashboard avec une session valide', async () => {
@@ -69,6 +72,7 @@ describe('redirections d’authentification', () => {
     it('laisse accéder au dashboard avec une session valide', async () => {
         const response = await fetch(url('/'), withCookie(sessionCookie))
         expect(response.status).toBe(200)
-        expect(await response.text()).toContain('AirGap')
+        const html = await response.text()
+        expect(html).toContain('Tableau de bord')
     })
 })
