@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {accounts, assoTransactionsCategories, categories, transactions} from "~~/drizzle/schema";
 import type {TransactionType} from "~~/drizzle/schema";
 import {db} from "#server/db";
-import {transactionSignature} from "#server/utils/signature";
+import {transactionSignature, legacyTransactionSignature} from "#server/utils/signature";
 
 /**
  * Types et utilitaires
@@ -390,15 +390,18 @@ export const importTransactionsBulk = async (userId: string, rawTransactions: Im
         }).from(categories).where(or(eq(categories.userId, userId), isNull(categories.userId))))
             .map(c => [c.name.toLowerCase().trim(), c.id]));
 
-        const existingSignatures = await tx.select({ signature: transactions.importSignature })
+        const existingSignaturesRows = await tx.select({ signature: transactions.importSignature })
             .from(transactions)
             .where(eq(transactions.userId, userId));
 
-        const signatures = new Set(
-            existingSignatures
+        const existingSignatures = new Set(
+            existingSignaturesRows
                 .map(row => row.signature)
                 .filter((signature): signature is string => Boolean(signature))
         );
+
+        const importedSignatures = new Set<string>();
+        const occurrences = new Map<string, number>();
 
         let importedCount = 0;
 
@@ -406,24 +409,39 @@ export const importTransactionsBulk = async (userId: string, rawTransactions: Im
         const associatedCategories: (string | null)[] = [];
 
         for (const t of rawTransactions) {
-            const amount = Math.abs(Number(t.amount));
+            const signedAmount = Number(t.amount);
+            const amount = Math.abs(signedAmount);
             const dateObj = new Date(t.date);
             const cleanDesc = t.description?.trim() || 'Import CSV';
+            const accountId = t.accountId ?? null;
 
-            const signature = transactionSignature(dateObj, amount, cleanDesc)
+            const occurrenceKey = [
+                dateObj.toISOString().slice(0, 10),
+                String(signedAmount),
+                cleanDesc.toLowerCase(),
+                accountId ?? ''
+            ].join('|');
+            const occurrence = occurrences.get(occurrenceKey) ?? 0;
+            occurrences.set(occurrenceKey, occurrence + 1);
 
-            if (signatures.has(signature)) {
+            const signature = transactionSignature(dateObj, signedAmount, cleanDesc, { accountId, occurrence });
+
+            if (
+                existingSignatures.has(signature)
+                || existingSignatures.has(legacyTransactionSignature(dateObj, signedAmount, cleanDesc))
+                || importedSignatures.has(signature)
+            ) {
                 continue;
             }
 
-            signatures.add(signature)
+            importedSignatures.add(signature)
 
-            const typeValue: TransactionType = t.typeTransaction ?? (Number(t.amount) >= 0 ? 'revenu' : 'depense');
+            const typeValue: TransactionType = t.typeTransaction ?? (signedAmount >= 0 ? 'revenu' : 'depense');
             const matchedId = await resolveCategory(tx, t, typeValue, categoryMap, userId);
 
             transactionsToInsert.push({
                 userId,
-                accountId: t.accountId ?? null,
+                accountId,
                 description: encryptText(cleanDesc),
                 amount: String(amount),
                 date: dateObj,
