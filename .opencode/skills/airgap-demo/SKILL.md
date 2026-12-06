@@ -27,6 +27,7 @@ NUXT_DATABASE_URL="postgresql://airgap:airgap_demo_password@127.0.0.1:55433/airg
 NUXT_APP_SECRET="fedcba9876543210fedcba9876543210" \
 ENCRYPTION_KEY="0123456789abcdef0123456789abcdef" \
 AI_ENABLED=false PORT=3100 HOST=127.0.0.1 \
+NUXT_AI_ENABLED=false \
 node .output/server/index.mjs
 ```
 
