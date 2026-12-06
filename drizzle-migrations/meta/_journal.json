@@ -78,6 +78,13 @@
       "when": 1796566957281,
       "tag": "0010_savings_rate",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796574917965,
+      "tag": "0011_two_factor_recovery",
+      "breakpoints": true
     }
   ]
 }

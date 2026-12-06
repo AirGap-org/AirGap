@@ -1,4 +1,5 @@
 export * from './users';
+export * from './twoFactorRecoveryCodes';
 export * from './budgets';
 export * from './transactions';
 export * from './categories';
@@ -7,4 +8,5 @@ export * from './assoBudgetCategories';
 export * from './assoTransactionsCategories';
 export * from './assoAccountsCategories';
 export * from './senderRecipient';
+export * from './recurrences';
 export * from './typeTransactions';

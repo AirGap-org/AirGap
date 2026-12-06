@@ -95,6 +95,10 @@
               <span class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Authentification à deux facteurs</span>
               <ChevronRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </NuxtLink>
+            <NuxtLink to="/profile#export" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
+              <span class="flex items-center gap-2"><Download class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Exporter mes données</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </NuxtLink>
           </div>
         </section>
 
@@ -134,7 +138,7 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { ChevronRight, FileUp, ShieldCheck, Tag, User } from 'lucide-vue-next'
+import { ChevronRight, Download, FileUp, ShieldCheck, Tag, User } from 'lucide-vue-next'
 
 useHead({ title: 'AirGap | Paramètres' })
 definePageMeta({ middleware: ['authenticated'] })
