@@ -3,21 +3,23 @@
     <PageHeader
         title="Vue d'ensemble"
         description="Votre situation financière, sans bruit."
-    />
+    >
+      <template #actions>
+        <SegmentedControl v-model="period" :options="periodOptions" aria-label="Période d’analyse" />
+      </template>
+    </PageHeader>
 
     <div class="grid gap-4 lg:grid-cols-3">
       <section class="card p-6 lg:col-span-2">
         <p class="stat-label">{{ netWorthLabel }}</p>
         <div v-if="loading" class="mt-2 h-10 w-48 animate-pulse rounded-md bg-muted" />
-        <p v-else class="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-foreground">
-          {{ formatCurrency(balance) }}
-        </p>
+        <Amount v-else :value="balance" class="mt-1 block text-4xl font-semibold tracking-tight text-foreground" />
 
         <div v-if="!loading && balanceChange !== null" class="mt-2 flex items-center gap-2 text-[13px] text-muted-foreground">
           <span class="delta" :class="balanceChange >= 0 ? 'text-positive' : 'text-negative'">
             {{ formatPercent(balanceChange) }}
           </span>
-          <span>vs mois dernier</span>
+          <span>{{ previousPeriodLabel }}</span>
         </div>
 
         <div class="mt-6 divide-y divide-border border-t border-border">
@@ -33,27 +35,27 @@
               <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="accountId === account.id ? 'bg-primary' : 'bg-border'" />
               <span class="truncate text-sm">{{ account.name }}</span>
             </span>
-            <span class="shrink-0 text-sm font-medium tabular-nums">{{ formatCurrency(account.currentBalance) }}</span>
+            <Amount :value="account.currentBalance" class="shrink-0 text-sm font-medium" />
           </button>
         </div>
       </section>
 
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <section class="card p-5">
-          <p class="stat-label">Revenus ce mois</p>
-          <p class="stat-value mt-1">{{ formatCurrency(monthlyIncome) }}</p>
+          <p class="stat-label">Revenus {{ periodLabel }}</p>
+          <Amount :value="periodIncome" class="stat-value mt-1 block" />
           <p v-if="incomeChange !== null" class="mt-1 text-[13px] text-muted-foreground">
             <span class="delta" :class="incomeChange >= 0 ? 'text-positive' : 'text-negative'">{{ formatPercent(incomeChange) }}</span>
-            <span class="ml-1">vs mois dernier</span>
+            <span class="ml-1">{{ previousPeriodLabel }}</span>
           </p>
         </section>
 
         <section class="card p-5">
-          <p class="stat-label">Dépenses ce mois</p>
-          <p class="stat-value mt-1 text-negative">{{ formatCurrency(monthlyExpense) }}</p>
+          <p class="stat-label">Dépenses {{ periodLabel }}</p>
+          <Amount :value="periodExpense" tone="negative" class="stat-value mt-1 block" />
           <p v-if="expenseChange !== null" class="mt-1 text-[13px] text-muted-foreground">
             <span class="delta" :class="expenseChange <= 0 ? 'text-positive' : 'text-negative'">{{ formatPercent(expenseChange) }}</span>
-            <span class="ml-1">vs mois dernier</span>
+            <span class="ml-1">{{ previousPeriodLabel }}</span>
           </p>
         </section>
       </div>
@@ -73,9 +75,12 @@
                 {{ transaction.categoryName || 'Sans catégorie' }} · {{ formatDate(transaction.date) }}
               </p>
             </div>
-            <span class="shrink-0 text-sm font-medium tabular-nums" :class="transaction.typeTransaction === 'revenu' ? 'text-positive' : 'text-negative'">
-              {{ transaction.typeTransaction === 'revenu' ? '+' : '-' }} {{ formatCurrency(transaction.amount) }}
-            </span>
+            <Amount
+                :value="transaction.typeTransaction === 'revenu' ? transaction.amount : -transaction.amount"
+                signed
+                tone="auto"
+                class="shrink-0 text-sm font-medium"
+            />
           </li>
         </ul>
         <EmptyState v-else :icon="ReceiptText" title="Aucune transaction" description="Vos mouvements récents apparaîtront ici." />
@@ -90,8 +95,10 @@
           <li v-for="budget in budgetSnapshot" :key="budget.id" class="px-5" :style="{ paddingTop: 'var(--row-py)', paddingBottom: 'var(--row-py)' }">
             <div class="flex items-center justify-between gap-3">
               <p class="truncate text-sm font-medium text-foreground">{{ budget.name }}</p>
-              <p class="shrink-0 text-sm tabular-nums" :class="budget.over ? 'text-negative' : 'text-muted-foreground'">
-                {{ formatCurrency(budget.spent) }} / {{ formatCurrency(budget.amount) }}
+              <p class="shrink-0 text-sm">
+                <Amount :value="budget.spent" :class="budget.over ? 'text-negative' : 'text-muted-foreground'" />
+                /
+                <Amount :value="budget.amount" :class="budget.over ? 'text-negative' : 'text-muted-foreground'" />
               </p>
             </div>
             <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -107,14 +114,28 @@
       </section>
     </div>
 
-    <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" />
+    <ClientOnly>
+      <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" :period="period" />
+      <template #fallback>
+        <div class="mt-8 space-y-4">
+          <div class="card h-96 animate-pulse" />
+          <div class="grid gap-4 lg:grid-cols-2">
+            <div class="card h-72 animate-pulse" />
+            <div class="card h-72 animate-pulse" />
+          </div>
+        </div>
+      </template>
+    </ClientOnly>
   </div>
 </template>
 
 <script setup>
 import { computed, watch } from 'vue'
 import { PieChart, ReceiptText } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import SegmentedControl from '~/components/SegmentedControl.vue'
 import { computeBudgetSpent } from '~/lib/budgetSpent'
+import { formatPercent } from '~/lib/format'
 
 useHead({ title: 'AirGap | Vue d\'ensemble' })
 definePageMeta({ middleware: ['authenticated'] })
@@ -125,13 +146,42 @@ const requestFetch = useRequestFetch()
 const dataVersion = useState('data-version', () => 0)
 
 const accountId = ref(typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all')
+const period = ref(parsePeriod(route.query.period))
+
+const periodOptions = [
+    { value: 'month', label: 'Mois' },
+    { value: 'quarter', label: 'Trimestre' },
+    { value: 'year', label: 'Année' },
+]
+
+const periodLabels = {
+    month: 'ce mois',
+    quarter: 'ce trimestre',
+    year: 'cette année',
+}
+
+const previousPeriodLabels = {
+    month: 'vs mois précédent',
+    quarter: 'vs trimestre précédent',
+    year: 'vs année précédente',
+}
+
+function parsePeriod(value) {
+    return value === 'quarter' || value === 'year' ? value : 'month'
+}
+
+const periodLabel = computed(() => periodLabels[period.value])
+const previousPeriodLabel = computed(() => previousPeriodLabels[period.value])
 
 const { data: dashboard, pending: loading, error, refresh: refreshDashboard } = useAsyncData(
     'dashboard',
     () => requestFetch('/api/dashboard', {
-      query: accountId.value !== 'all' ? { accountId: accountId.value } : {}
+      query: {
+        ...(accountId.value !== 'all' ? { accountId: accountId.value } : {}),
+        period: period.value,
+      }
     }),
-    { lazy: true, server: true, watch: [accountId] }
+    { lazy: true, server: true, watch: [accountId, period] }
 )
 
 const { data: budgetsData, refresh: refreshBudgets } = await useFetch('/api/budgets', { key: 'overview-budgets' })
@@ -158,42 +208,52 @@ watch(() => route.query.account, (value) => {
   if (next !== accountId.value) accountId.value = next
 })
 
+watch(period, async (value) => {
+  const query = { ...route.query }
+  if (value === 'month') delete query.period
+  else query.period = value
+  await router.replace({ query })
+})
+
+watch(() => route.query.period, (value) => {
+  const next = parsePeriod(value)
+  if (next !== period.value) period.value = next
+})
+
 const balance = computed(() => dashboard.value?.netWorth ?? 0)
-const monthlyIncome = computed(() => dashboard.value?.currentMonth.income ?? 0)
-const monthlyExpense = computed(() => dashboard.value?.currentMonth.expense ?? 0)
-const prevIncome = computed(() => dashboard.value?.previousMonth.income ?? 0)
-const prevExpense = computed(() => dashboard.value?.previousMonth.expense ?? 0)
+const periodIncome = computed(() => dashboard.value?.currentPeriod.income ?? 0)
+const periodExpense = computed(() => dashboard.value?.currentPeriod.expense ?? 0)
+const prevIncome = computed(() => dashboard.value?.previousPeriod.income ?? 0)
+const prevExpense = computed(() => dashboard.value?.previousPeriod.expense ?? 0)
 const recentTransactions = computed(() => (dashboard.value?.recentTransactions ?? []).slice(0, 5))
 
 const netWorthLabel = computed(() => accountId.value === 'all' ? 'Patrimoine total' : 'Solde du compte')
 
-const incomeChange = computed(() => prevIncome.value === 0 ? null : ((monthlyIncome.value - prevIncome.value) / Math.abs(prevIncome.value)) * 100)
-const expenseChange = computed(() => prevExpense.value === 0 ? null : ((monthlyExpense.value - prevExpense.value) / Math.abs(prevExpense.value)) * 100)
+const incomeChange = computed(() => prevIncome.value === 0 ? null : ((periodIncome.value - prevIncome.value) / Math.abs(prevIncome.value)) * 100)
+const expenseChange = computed(() => prevExpense.value === 0 ? null : ((periodExpense.value - prevExpense.value) / Math.abs(prevExpense.value)) * 100)
 const balanceChange = computed(() => {
-  const current = monthlyIncome.value - monthlyExpense.value
+  const current = periodIncome.value - periodExpense.value
   const previous = prevIncome.value - prevExpense.value
   return previous === 0 ? null : ((current - previous) / Math.abs(previous)) * 100
 })
 
 const budgetSnapshot = computed(() => {
-  const transactions = transactionsData.value?.transactions ?? []
-  return (budgetsData.value?.budgets ?? []).slice(0, 3).map((budget) => {
-    const spent = computeBudgetSpent(budget, transactions)
-    const amount = Number(budget.amount) || 0
-    return {
-      ...budget,
-      spent,
-      over: spent > amount,
-      progress: amount > 0 ? (spent / amount) * 100 : 0,
-    }
-  })
+  const transactions = (transactionsData.value?.transactions ?? [])
+      .filter((transaction) => accountId.value === 'all' || transaction.accountId === accountId.value)
+  return (budgetsData.value?.budgets ?? [])
+      .filter((budget) => accountId.value === 'all' || budget.accountId === accountId.value)
+      .slice(0, 3)
+      .map((budget) => {
+        const spent = computeBudgetSpent(budget, transactions)
+        const amount = Number(budget.amount) || 0
+        return {
+          ...budget,
+          spent,
+          over: spent > amount,
+          progress: amount > 0 ? (spent / amount) * 100 : 0,
+        }
+      })
 })
 
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0)
-const formatPercent = (value) => {
-  if (value === null) return '-'
-  const formatted = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(value)
-  return `${value > 0 ? '+' : ''}${formatted}%`
-}
 const formatDate = (value) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(new Date(value))
 </script>

@@ -9,7 +9,7 @@
         class="relative w-full max-w-lg overflow-hidden rounded-xl border border-border bg-popover shadow-2xl"
     >
       <div class="flex items-center gap-2 border-b border-border px-4">
-        <Search class="h-4 w-4 text-muted-foreground" />
+        <Search class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <input
             ref="inputRef"
             v-model="query"
@@ -40,7 +40,7 @@
               @mouseenter="active = index"
               @click="run(item)"
           >
-            <component :is="item.icon" class="h-4 w-4 shrink-0 text-muted-foreground" />
+            <component :is="item.icon" class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
             <span v-if="item.hint" class="shrink-0 text-xs text-muted-foreground">{{ item.hint }}</span>
           </button>
@@ -73,6 +73,7 @@ import {
   User,
   Wallet,
 } from 'lucide-vue-next'
+import { formatCurrency as formatCurrencyFull } from '~/lib/format'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -193,11 +194,7 @@ function run(item) {
 }
 
 function formatCurrency(value) {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0)
+  return formatCurrencyFull(value, { maximumFractionDigits: 0 })
 }
 
 function close() {

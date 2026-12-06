@@ -3,7 +3,7 @@
     <PageHeader title="Catégories" description="Organisez vos revenus et dépenses.">
       <template #actions>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
-          <Plus class="h-4 w-4" />
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Nouvelle catégorie
         </button>
       </template>
@@ -28,7 +28,7 @@
             description="Créez une catégorie pour affiner votre suivi."
         >
           <button type="button" class="btn btn-primary mt-1" @click="openCreate">
-            <Plus class="h-4 w-4" />
+            <Plus class="h-4 w-4" aria-hidden="true" />
             Créer une catégorie
           </button>
         </EmptyState>
@@ -38,9 +38,12 @@
             <div class="flex min-w-0 items-center gap-2.5">
               <span class="h-2 w-2 shrink-0 rounded-full" :class="category.typeTransaction === 'revenu' ? 'bg-positive' : 'bg-negative'" />
               <span class="truncate text-sm text-foreground">{{ category.name }}</span>
-              <span class="badge shrink-0" :class="category.typeTransaction === 'revenu' ? 'border-positive/30 text-positive' : 'border-negative/30 text-negative'">
+              <Badge
+                  class="shrink-0"
+                  :tone="category.typeTransaction === 'revenu' ? 'positive' : 'negative'"
+              >
                 {{ category.typeTransaction === 'revenu' ? 'Revenu' : 'Dépense' }}
-              </span>
+              </Badge>
             </div>
 
             <div class="flex shrink-0 items-center gap-1">
@@ -50,7 +53,7 @@
                   aria-label="Modifier la catégorie"
                   @click="openEdit(category)"
               >
-                <SquarePen class="h-4 w-4" />
+                <SquarePen class="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                   type="button"
@@ -58,7 +61,7 @@
                   aria-label="Supprimer la catégorie"
                   @click="remove(category)"
               >
-                <Trash2 class="h-4 w-4" />
+                <Trash2 class="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </li>
@@ -94,37 +97,24 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { Plus, SquarePen, Tag, Trash2 } from 'lucide-vue-next'
+import Badge from '~/components/Badge.vue'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'
 
 useHead({ title: 'AirGap | Catégories' })
 definePageMeta({ middleware: ['authenticated'] })
 
-const dataVersion = useState('data-version', () => 0)
 const { show } = useToast()
 const { confirm } = useConfirm()
-const loading = ref(true)
-const categories = ref([])
 const showModal = ref(false)
 const selectedCategory = ref(null)
 
+const { categories, pending: loading, refresh } = await useCategories()
+
 const defaultCategories = computed(() => categories.value.filter((category) => category.isDefault))
 const userCategories = computed(() => categories.value.filter((category) => !category.isDefault))
-
-onMounted(loadCategories)
-watch(dataVersion, loadCategories)
-
-async function loadCategories() {
-  loading.value = true
-  try {
-    const response = await $fetch('/api/categories')
-    categories.value = response.categories || response || []
-  } finally {
-    loading.value = false
-  }
-}
 
 function openCreate() {
   selectedCategory.value = null
@@ -138,7 +128,7 @@ function openEdit(category) {
 
 async function onSaved() {
   showModal.value = false
-  await loadCategories()
+  await refresh()
   notify('Catégorie enregistrée.', 'positive')
 }
 
@@ -153,7 +143,7 @@ async function remove(category) {
 
   try {
     await $fetch(`/api/categories/${category.id}`, { method: 'DELETE' })
-    categories.value = categories.value.filter((item) => item.id !== category.id)
+    await refresh()
     notify('Catégorie supprimée.', 'positive')
   } catch {
     notify('Impossible de supprimer : elle est peut-être utilisée.', 'negative')

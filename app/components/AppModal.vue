@@ -28,7 +28,7 @@
             aria-label="Fermer"
             @click="close"
         >
-          <X class="h-4 w-4" />
+          <X class="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -44,8 +44,9 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { X } from 'lucide-vue-next'
+import { useDialogFocus } from '~/composables/useDialogFocus'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -57,73 +58,10 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const dialogRef = ref(null)
-let previouslyFocused = null
 
 function close() {
   emit('update:modelValue', false)
 }
 
-function getFocusable() {
-  if (!dialogRef.value) return []
-  return Array.from(dialogRef.value.querySelectorAll(
-      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-  )).filter((element) => element.offsetParent !== null || element === document.activeElement)
-}
-
-async function focusFirst() {
-  await nextTick()
-  const focusable = getFocusable()
-  const preferred = focusable.find((element) => element.hasAttribute('data-autofocus')) || focusable[0] || dialogRef.value
-  preferred?.focus?.()
-}
-
-function onKeydown(event) {
-  if (!props.modelValue) return
-
-  if (event.key === 'Escape') {
-    close()
-    return
-  }
-
-  if (event.key !== 'Tab') return
-
-  const focusable = getFocusable()
-  if (!focusable.length) {
-    event.preventDefault()
-    dialogRef.value?.focus()
-    return
-  }
-
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
-
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
-watch(() => props.modelValue, (open) => {
-  if (typeof document === 'undefined') return
-
-  document.body.style.overflow = open ? 'hidden' : ''
-
-  if (open) {
-    previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    focusFirst()
-  } else {
-    previouslyFocused?.focus?.()
-    previouslyFocused = null
-  }
-})
-
-onMounted(() => document.addEventListener('keydown', onKeydown))
-onUnmounted(() => {
-  document.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
-  previouslyFocused?.focus?.()
-})
+useDialogFocus(() => props.modelValue, dialogRef, close)
 </script>

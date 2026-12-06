@@ -3,7 +3,7 @@
     <PageHeader title="Budgets" description="Des enveloppes claires, un rythme maîtrisé.">
       <template #actions>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
-          <Plus class="h-4 w-4" />
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Nouveau budget
         </button>
       </template>
@@ -12,33 +12,24 @@
     <section class="card mb-4 grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
       <div class="p-5">
         <p class="stat-label">Total alloué</p>
-        <p class="stat-value mt-1">{{ formatCurrency(totals.amount) }}</p>
+        <Amount :value="totals.amount" class="stat-value mt-1 block" />
       </div>
       <div class="p-5">
         <p class="stat-label">Dépensé</p>
-        <p class="stat-value mt-1">{{ formatCurrency(totals.spent) }}</p>
+        <Amount :value="totals.spent" class="stat-value mt-1 block" />
       </div>
       <div class="p-5">
         <p class="stat-label">Reste</p>
-        <p class="stat-value mt-1" :class="totals.remaining < 0 ? 'text-negative' : 'text-positive'">
-          {{ formatCurrency(totals.remaining) }}
-        </p>
+        <Amount
+            :value="totals.remaining"
+            :tone="totals.remaining < 0 ? 'negative' : 'positive'"
+            class="stat-value mt-1 block"
+        />
       </div>
     </section>
 
     <div class="mb-4 flex items-center justify-between gap-3">
-      <div class="flex gap-1 rounded-lg border border-border bg-muted p-1">
-        <button
-            v-for="filter in periodFilters"
-            :key="filter.value"
-            type="button"
-            class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
-            :class="periodFilter === filter.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
-            @click="periodFilter = filter.value"
-        >
-          {{ filter.label }}
-        </button>
-      </div>
+      <SegmentedControl v-model="periodFilter" :options="periodFilters" aria-label="Filtrer par période" />
       <p class="text-sm text-muted-foreground">{{ visibleBudgets.length }} budget{{ visibleBudgets.length > 1 ? 's' : '' }}</p>
     </div>
 
@@ -53,7 +44,7 @@
         description="Créez une enveloppe pour suivre une catégorie de dépenses."
     >
       <button type="button" class="btn btn-primary mt-1" @click="openCreate">
-        <Plus class="h-4 w-4" />
+        <Plus class="h-4 w-4" aria-hidden="true" />
         Créer un budget
       </button>
     </EmptyState>
@@ -81,6 +72,8 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { PieChart, Plus } from 'lucide-vue-next'
+import Amount from '~/components/Amount.vue'
+import SegmentedControl from '~/components/SegmentedControl.vue'
 import BudgetCard from '~/components/budgets/BudgetCard.vue'
 import { computeBudgetSpent } from '~/lib/budgetSpent'
 import { useToast } from '~/composables/useToast'
@@ -98,6 +91,9 @@ const transactions = ref([])
 const showModal = ref(false)
 const editingBudget = ref(null)
 const periodFilter = ref('all')
+const route = useRoute()
+
+const accountFilter = computed(() => typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all')
 
 const periodFilters = [
   { value: 'all', label: 'Tous' },
@@ -106,7 +102,10 @@ const periodFilters = [
 ]
 
 const visibleBudgets = computed(() => {
-  const sorted = [...budgets.value].sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
+  const scoped = budgets.value.filter((budget) =>
+      accountFilter.value === 'all' || budget.accountId === accountFilter.value
+  )
+  const sorted = [...scoped].sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
   if (periodFilter.value === 'all') return sorted
   return sorted.filter((budget) => budgetPeriod(budget) === periodFilter.value)
 })
@@ -182,9 +181,4 @@ async function remove(budget) {
 function notify(message, tone = 'default') {
   show(message, { tone })
 }
-
-const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR'
-}).format(Number(value) || 0)
 </script>

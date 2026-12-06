@@ -9,9 +9,9 @@
           Une gestion d'argent saine, chiffrée et locale. Vous seul gardez le contrôle.
         </p>
         <ul class="mt-8 space-y-3 text-sm text-muted-foreground">
-          <li class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-primary-600" /> Chiffré de bout en bout</li>
-          <li class="flex items-center gap-2"><Lock class="h-4 w-4 text-primary-600" /> Sans revente de données</li>
-          <li class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-primary-600" /> Catégorisation assistée</li>
+          <li class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-primary-600" aria-hidden="true" /> Chiffré de bout en bout</li>
+          <li class="flex items-center gap-2"><Lock class="h-4 w-4 text-primary-600" aria-hidden="true" /> Sans revente de données</li>
+          <li class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-primary-600" aria-hidden="true" /> Catégorisation assistée</li>
         </ul>
       </div>
 
@@ -79,7 +79,7 @@
                 class="btn btn-outline w-full"
                 @click="navigateTo('/auth/github', { external: true })"
             >
-              <Github class="h-4 w-4" />
+              <Github class="h-4 w-4" aria-hidden="true" />
               Continuer avec GitHub
             </button>
           </div>

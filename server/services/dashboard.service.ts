@@ -8,6 +8,33 @@ type PeriodRange = {
     end: Date
 }
 
+export type DashboardPeriod = 'month' | 'quarter' | 'year'
+
+const resolvePeriodRanges = (period: DashboardPeriod, now: Date): { current: PeriodRange; previous: PeriodRange } => {
+    const year = now.getFullYear()
+    const monthIndex = now.getMonth()
+
+    if (period === 'year') {
+        return {
+            current: { start: new Date(year, 0, 1), end: new Date(year + 1, 0, 1) },
+            previous: { start: new Date(year - 1, 0, 1), end: new Date(year, 0, 1) },
+        }
+    }
+
+    if (period === 'quarter') {
+        const startMonth = Math.floor(monthIndex / 3) * 3
+        return {
+            current: { start: new Date(year, startMonth, 1), end: new Date(year, startMonth + 3, 1) },
+            previous: { start: new Date(year, startMonth - 3, 1), end: new Date(year, startMonth, 1) },
+        }
+    }
+
+    return {
+        current: monthRange(year, monthIndex),
+        previous: monthRange(year, monthIndex - 1),
+    }
+}
+
 const aggregatePeriod = async (userId: string, range?: PeriodRange, accountId?: string) => {
     const conditions = [eq(transactions.userId, userId)]
 
@@ -37,17 +64,16 @@ const monthRange = (year: number, monthIndex: number): PeriodRange => ({
     end: new Date(year, monthIndex + 1, 1)
 })
 
-export const getDashboard = async (userId: string, accountId?: string) => {
+export const getDashboard = async (userId: string, accountId?: string, period: DashboardPeriod = 'month') => {
     const now = new Date()
-    const current = monthRange(now.getFullYear(), now.getMonth())
-    const previous = monthRange(now.getFullYear(), now.getMonth() - 1)
+    const { current, previous } = resolvePeriodRanges(period, now)
 
     const recentConditions = [eq(transactions.userId, userId)]
     if (accountId) {
         recentConditions.push(eq(transactions.accountId, accountId))
     }
 
-    const [totals, currentMonth, previousMonth, recentRows, accountRows] = await Promise.all([
+    const [totals, currentPeriod, previousPeriod, recentRows, accountRows] = await Promise.all([
         aggregatePeriod(userId, undefined, accountId),
         aggregatePeriod(userId, current, accountId),
         aggregatePeriod(userId, previous, accountId),
@@ -76,6 +102,11 @@ export const getDashboard = async (userId: string, accountId?: string) => {
         totals,
         netWorth,
         selectedAccountId: accountId ?? null,
+        period,
+        periodRange: {
+            start: current.start,
+            end: current.end,
+        },
         accounts: accountRows.map((account) => ({
             id: account.id,
             name: account.accountName,
@@ -85,8 +116,8 @@ export const getDashboard = async (userId: string, accountId?: string) => {
             currency: account.currency,
             isArchived: account.isArchived
         })),
-        currentMonth,
-        previousMonth,
+        currentPeriod,
+        previousPeriod,
         recentTransactions: recentRows.map((row) => ({
             id: row.id,
             amount: Number(row.amount),
