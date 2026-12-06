@@ -88,7 +88,7 @@
             :x="sourceBarX"
             :y="node.y"
             :width="barWidth"
-            :height="Math.max(node.h - 2, 1)"
+            :height="Math.max(node.h, 1)"
             rx="3"
             :fill="colorFor(node.kind)"
         />
@@ -125,7 +125,7 @@
             :x="expenseBarX"
             :y="node.y"
             :width="barWidth"
-            :height="Math.max(node.h - 2, 1)"
+            :height="Math.max(node.h, 1)"
             rx="3"
             :fill="colorFor(node.kind)"
         />
