@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { db } from '#server/db'
 import { accounts, budgets, transactions } from '~~/drizzle/schema'
+import { isSavingsAccountType } from '~~/shared/accountTypes'
 import type { AccountType } from '~~/shared/accountTypes'
 
 export type AccountInput = {
@@ -8,12 +9,14 @@ export type AccountInput = {
     accountType: AccountType
     accountTypeLabel?: string | null
     openingBalance?: number
+    interestRate?: number | null
 }
 
 export type AccountUpdate = {
     accountName?: string
     accountType?: AccountType
     accountTypeLabel?: string | null
+    interestRate?: number | null
     isArchived?: boolean
 }
 
@@ -39,6 +42,7 @@ export const getAccountsWithBalances = async (userId: string, includeArchived = 
         accountType: accounts.accountType,
         accountTypeLabel: accounts.accountTypeLabel,
         openingBalance: accounts.balance,
+        interestRate: accounts.interestRate,
         currency: accounts.currency,
         isArchived: accounts.isArchived,
         createdAt: accounts.createdAt,
@@ -53,6 +57,7 @@ export const getAccountsWithBalances = async (userId: string, includeArchived = 
             accounts.accountType,
             accounts.accountTypeLabel,
             accounts.balance,
+            accounts.interestRate,
             accounts.currency,
             accounts.isArchived,
             accounts.createdAt
@@ -62,6 +67,7 @@ export const getAccountsWithBalances = async (userId: string, includeArchived = 
     return rows.map((row) => ({
         ...row,
         openingBalance: Number(row.openingBalance),
+        interestRate: row.interestRate === null ? null : Number(row.interestRate),
         currentBalance: Number(row.currentBalance)
     }))
 }
@@ -104,6 +110,9 @@ export const createAccount = async (userId: string, data: AccountInput) => {
         accountType: data.accountType,
         accountTypeLabel: data.accountType === 'autre' ? (data.accountTypeLabel?.trim() || null) : null,
         balance: String(data.openingBalance ?? 0),
+        interestRate: isSavingsAccountType(data.accountType) && data.interestRate != null
+            ? String(data.interestRate)
+            : null,
         currency: 'EUR',
         isArchived: false
     }).returning()
@@ -127,12 +136,18 @@ export const updateAccount = async (userId: string, accountId: string, data: Acc
     const nextLabel = nextType === 'autre'
         ? (data.accountTypeLabel !== undefined ? (data.accountTypeLabel?.trim() || null) : existing.accountTypeLabel)
         : null
+    const nextInterestRate = isSavingsAccountType(nextType)
+        ? (data.interestRate !== undefined
+            ? (data.interestRate === null ? null : String(data.interestRate))
+            : existing.interestRate)
+        : null
 
     const [updated] = await db.update(accounts)
         .set({
             accountName: data.accountName?.trim() ?? existing.accountName,
             accountType: nextType,
             accountTypeLabel: nextLabel,
+            interestRate: nextInterestRate,
             isArchived: data.isArchived ?? existing.isArchived,
             updatedAt: new Date()
         })

@@ -55,6 +55,9 @@
           <Amount :value="account.currentBalance" class="mt-4 block text-2xl font-semibold text-foreground" />
           <p class="mt-0.5 text-xs text-muted-foreground">
             Solde initial <Amount :value="account.openingBalance" />
+            <template v-if="account.interestRate !== null && account.interestRate !== undefined">
+              · Taux {{ formatRate(account.interestRate, { maximumFractionDigits: 2 }) }}
+            </template>
           </p>
 
           <div class="mt-4 flex flex-wrap gap-1.5">
@@ -64,6 +67,8 @@
           </div>
         </article>
       </div>
+
+      <SavingsSection :accounts="activeAccounts" @updated="refresh" />
 
       <details v-if="archivedAccounts.length" class="mt-6">
         <summary class="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
@@ -102,6 +107,8 @@ import { computed, ref } from 'vue'
 import { Plus, Wallet } from 'lucide-vue-next'
 import Amount from '~/components/Amount.vue'
 import Badge from '~/components/Badge.vue'
+import SavingsSection from '~/components/SavingsSection.vue'
+import { formatRate } from '~/lib/format'
 import { getAccountTypeLabel } from '~~/shared/accountTypes'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'

@@ -71,6 +71,13 @@
       "when": 1796565941290,
       "tag": "0009_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796566957281,
+      "tag": "0010_savings_rate",
+      "breakpoints": true
     }
   ]
 }

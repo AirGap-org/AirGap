@@ -704,6 +704,36 @@ describe('E2E CRUD', () => {
         expect((await alice.json(`/api/calendar?year=${current.getFullYear()}&accountId=pas-un-uuid`)).status).toBe(400)
     })
 
+    it('enregistre un taux annuel sur les comptes d’épargne uniquement', async () => {
+        const savings = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Livret taux ${suffix}`,
+            accountType: 'ldds',
+            openingBalance: 1200,
+            interestRate: 3.5
+        })
+        expect(savings.status).toBe(200)
+
+        const current = await alice.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Courant taux ${suffix}`,
+            accountType: 'courant',
+            openingBalance: 0,
+            interestRate: 9
+        })
+        expect(current.status).toBe(200)
+
+        const accounts = await alice.json<{ accounts: Array<{ id: string; interestRate: number | null }> }>('/api/accounts')
+        expect(accounts.body.accounts.find((account) => account.id === savings.body.account.id)?.interestRate).toBe(3.5)
+        expect(accounts.body.accounts.find((account) => account.id === current.body.account.id)?.interestRate).toBeNull()
+
+        const update = await alice.patch(`/api/accounts/${savings.body.account.id}`, { interestRate: 4.2 })
+        expect(update.status).toBe(200)
+
+        const updated = await alice.json<{ accounts: Array<{ id: string; interestRate: number | null }> }>('/api/accounts')
+        expect(updated.body.accounts.find((account) => account.id === savings.body.account.id)?.interestRate).toBe(4.2)
+
+        expect((await alice.patch(`/api/accounts/${savings.body.account.id}`, { interestRate: 150 })).status).toBe(400)
+    })
+
     it('crée, liste et supprime un virement entre deux comptes', async () => {
         const now = new Date().toISOString()
 
