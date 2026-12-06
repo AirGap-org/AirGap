@@ -1,4 +1,6 @@
 import {and, desc, eq, inArray, isNull, or, sql} from 'drizzle-orm'
+import {alias} from 'drizzle-orm/pg-core'
+import {randomUUID} from 'node:crypto'
 import {accounts, assoTransactionsCategories, categories, transactions} from "~~/drizzle/schema";
 import type {TransactionType} from "~~/drizzle/schema";
 import {db} from "#server/db";
@@ -60,12 +62,18 @@ const resolveCategory = async (
  */
 
 export const getTransactionById = async (transactionId: string, userId: string) => {
+    const transferAccount = alias(accounts, 'transferAccount')
+
     const rows = await db.select({
         id: transactions.id,
         amount: transactions.amount,
         description: transactions.description,
         date: transactions.date,
         typeTransaction: transactions.typeTransaction,
+        transferId: transactions.transferId,
+        transferDirection: transactions.transferDirection,
+        transferAccountId: transactions.transferAccountId,
+        transferAccountName: transferAccount.accountName,
         accountId: transactions.accountId,
         accountName: accounts.accountName,
         devise: transactions.devise,
@@ -74,6 +82,7 @@ export const getTransactionById = async (transactionId: string, userId: string) 
     })
         .from(transactions)
         .leftJoin(accounts, eq(transactions.accountId, accounts.id))
+        .leftJoin(transferAccount, eq(transactions.transferAccountId, transferAccount.id))
         .leftJoin(assoTransactionsCategories, eq(transactions.id, assoTransactionsCategories.transactionId))
         .leftJoin(categories, eq(assoTransactionsCategories.categoryId, categories.id))
         .where(and(eq(transactions.id, transactionId), eq(transactions.userId, userId)))
@@ -92,18 +101,32 @@ export const getTransactionById = async (transactionId: string, userId: string) 
 export const deleteTransaction = async (transactionId: string, userId: string) => {
     return await db.transaction(async (tx) => {
         // Vérifier l'appartenance AVANT de toucher aux associations.
-        const owned = await tx.select({ id: transactions.id })
+        const owned = await tx.select({ id: transactions.id, transferId: transactions.transferId })
             .from(transactions)
             .where(and(eq(transactions.id, transactionId), eq(transactions.userId, userId)))
             .limit(1);
 
         if (!owned[0]) return undefined;
 
+        // Un virement est composé de deux écritures : on supprime la paire.
+        const targetIds = owned[0].transferId
+            ? (await tx.select({ id: transactions.id })
+                .from(transactions)
+                .where(and(
+                    eq(transactions.userId, userId),
+                    eq(transactions.transferId, owned[0].transferId)
+                )))
+                .map((row) => row.id)
+            : [transactionId];
+
         await tx.delete(assoTransactionsCategories)
-            .where(eq(assoTransactionsCategories.transactionId, transactionId));
+            .where(inArray(assoTransactionsCategories.transactionId, targetIds));
 
         const [deleted] = await tx.delete(transactions)
-            .where(and(eq(transactions.id, transactionId), eq(transactions.userId, userId)))
+            .where(and(
+                eq(transactions.userId, userId),
+                inArray(transactions.id, targetIds)
+            ))
             .returning();
 
         return deleted;
@@ -124,12 +147,19 @@ export const updateTransaction = async (
 
     return await db.transaction(async (tx) => {
         // Vérifier l'appartenance AVANT de modifier les associations.
-        const owned = await tx.select({ id: transactions.id })
+        const owned = await tx.select({ id: transactions.id, transferId: transactions.transferId })
             .from(transactions)
             .where(and(eq(transactions.id, transactionId), eq(transactions.userId, userId)))
             .limit(1);
 
         if (!owned[0]) return undefined;
+
+        if (owned[0].transferId) {
+            throw createError({
+                statusCode: 400,
+                message: 'Un virement ne peut pas être modifié. Supprimez-le puis recréez-le.'
+            });
+        }
 
         const [updated] = await tx.update(transactions)
             .set({...finalUpdateData, importSignature: null, updatedAt: new Date()})
@@ -174,6 +204,7 @@ export const getUserTransactions = async (
     pagination: TransactionPagination = {}
 ) => {
     const conditions = transactionConditions(userId, accountId)
+    const transferAccount = alias(accounts, 'transferAccount')
 
     const query = db.select({
         id: transactions.id,
@@ -181,6 +212,10 @@ export const getUserTransactions = async (
         description: transactions.description,
         date: transactions.date,
         typeTransaction: transactions.typeTransaction,
+        transferId: transactions.transferId,
+        transferDirection: transactions.transferDirection,
+        transferAccountId: transactions.transferAccountId,
+        transferAccountName: transferAccount.accountName,
         accountId: transactions.accountId,
         accountName: accounts.accountName,
         categoryName: categories.name,
@@ -188,6 +223,7 @@ export const getUserTransactions = async (
     })
         .from(transactions)
         .leftJoin(accounts, eq(transactions.accountId, accounts.id))
+        .leftJoin(transferAccount, eq(transactions.transferAccountId, transferAccount.id))
         .leftJoin(assoTransactionsCategories, eq(transactions.id, assoTransactionsCategories.transactionId))
         .leftJoin(categories, eq(assoTransactionsCategories.categoryId, categories.id))
         .where(and(...conditions))
@@ -227,12 +263,19 @@ export const bulkUpdateTransactions = async (
     const uniqueIds = [...new Set(ids)]
 
     return await db.transaction(async (tx) => {
-        const owned = await tx.select({ id: transactions.id })
+        const owned = await tx.select({ id: transactions.id, transferId: transactions.transferId })
             .from(transactions)
             .where(and(eq(transactions.userId, userId), inArray(transactions.id, uniqueIds)))
 
         if (owned.length !== uniqueIds.length) {
             throw createError({ statusCode: 404, message: 'Transaction introuvable' })
+        }
+
+        if (owned.some((row) => row.transferId)) {
+            throw createError({
+                statusCode: 400,
+                message: 'Les virements ne peuvent pas être modifiés en masse.'
+            })
         }
 
         const now = new Date()
@@ -277,6 +320,63 @@ export const createTransaction = async (data: TransactionInsert, categoryId?: st
             });
         }
         return newTx;
+    });
+}
+
+export type TransferInput = {
+    userId: string
+    fromAccountId: string
+    toAccountId: string
+    amount: number
+    date: Date
+    description?: string | null
+}
+
+/**
+ * Crée un virement entre deux comptes : deux écritures liées par le même
+ * transferId, une sortie sur le compte d'origine et une entrée sur la
+ * destination. Aucune catégorie n'est associée.
+ */
+export const createTransfer = async (data: TransferInput) => {
+    const transferId = randomUUID();
+    const amount = String(Math.abs(data.amount));
+    const description = encryptText(data.description?.trim() || 'Virement');
+    const now = new Date();
+
+    const write = {
+        userId: data.userId,
+        typeTransaction: 'transfert' as const,
+        transferId,
+        description,
+        devise: 'EUR',
+        amount,
+        recurrence: 'Aucune',
+        startRecurrence: data.date,
+        date: data.date,
+        createdAt: now,
+        updatedAt: now,
+    };
+
+    return await db.transaction(async (tx) => {
+        const [outgoing, incoming] = await tx.insert(transactions).values([
+            {
+                ...write,
+                accountId: data.fromAccountId,
+                transferAccountId: data.toAccountId,
+                transferDirection: 'out' as const,
+            },
+            {
+                ...write,
+                accountId: data.toAccountId,
+                transferAccountId: data.fromAccountId,
+                transferDirection: 'in' as const,
+            },
+        ]).returning();
+
+        return {
+            transferId,
+            transfer: { outgoing, incoming },
+        };
     });
 }
 

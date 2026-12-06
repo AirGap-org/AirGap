@@ -2,7 +2,7 @@ import {pgTable, uuid, timestamp, numeric, varchar, text, index, uniqueIndex} fr
 import {accounts} from './accounts';
 import {relations} from "drizzle-orm";
 import {senderRecipient} from "./senderRecipient";
-import {typeTransactionEnum} from "./typeTransactions";
+import {typeTransactionEnum, transferDirectionEnum} from "./typeTransactions";
 import {assoTransactionsCategories} from "./assoTransactionsCategories";
 import {users} from "./users";
 
@@ -13,6 +13,11 @@ export const transactions = pgTable('transactions', {
     accountId: uuid('accountId').references(() => accounts.id),
     senderRecipientId: uuid('senderRecipientId').references(() => senderRecipient.id),
     typeTransaction: typeTransactionEnum().notNull(),
+    // Virement entre deux comptes : les deux écritures partagent le même transferId.
+    transferId: uuid('transferId'),
+    transferDirection: transferDirectionEnum('transferDirection'),
+    // Compte d'en face (destination pour une sortie, origine pour une entrée).
+    transferAccountId: uuid('transferAccountId').references(() => accounts.id),
     description: text('description').notNull(),
     devise: varchar('devise', { length: 3 }).notNull(),
     amount: numeric('amount').notNull(),
@@ -28,6 +33,7 @@ export const transactions = pgTable('transactions', {
         index('transactions_user_date_idx').on(table.userId, table.date),
         index('transactions_user_type_idx').on(table.userId, table.typeTransaction),
         index('transactions_account_idx').on(table.accountId),
+        index('transactions_transfer_idx').on(table.transferId),
         uniqueIndex('transactions_user_signature_idx').on(table.userId, table.importSignature),
     ];
 });

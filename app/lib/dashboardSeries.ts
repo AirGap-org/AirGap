@@ -21,6 +21,16 @@ export type BalancePoint = {
 const isIncome = (transaction: DashboardTransaction): boolean =>
     transaction.typeStr === 'income' || transaction.typeTransactionsId === 1
 
+const isTransfer = (transaction: DashboardTransaction): boolean =>
+    transaction.typeStr === 'transfer-in' || transaction.typeStr === 'transfer-out'
+
+const signedAmount = (transaction: DashboardTransaction): number => {
+    const amount = Math.abs(Number(transaction.amount))
+    if (transaction.typeStr === 'expense' || transaction.typeStr === 'transfer-out') return -amount
+    if (transaction.typeStr) return amount
+    return Number(transaction.amount) < 0 ? -amount : amount
+}
+
 const monthKey = (date: Date): string => date.toLocaleString('fr-FR', { month: 'short' })
 
 const dayKey = (date: Date): string => date.toLocaleDateString('fr-FR', {
@@ -66,7 +76,7 @@ export const buildIncomeExpenseSeries = (
         const amount = Math.abs(Number(transaction.amount))
         if (isIncome(transaction)) {
             entry.income += amount
-        } else {
+        } else if (!isTransfer(transaction)) {
             entry.expense += amount
         }
     }
@@ -114,21 +124,13 @@ export const buildPeriodBalanceSeries = (
         let running = initialBalance
         for (const transaction of sorted) {
             const date = new Date(transaction.date)
-            const amount = Math.abs(Number(transaction.amount))
-            const signed = transaction.typeStr === 'expense' || (!transaction.typeStr && Number(transaction.amount) < 0)
-                ? -amount
-                : amount
-            running += signed
+            running += signedAmount(transaction)
             points.set(dayKey(date), running)
         }
     } else {
         let running = initialBalance
         for (const transaction of sorted) {
-            const amount = Math.abs(Number(transaction.amount))
-            const signed = transaction.typeStr === 'expense' || (!transaction.typeStr && Number(transaction.amount) < 0)
-                ? -amount
-                : amount
-            running += signed
+            running += signedAmount(transaction)
             points.set(monthKey(new Date(transaction.date)), running)
         }
     }
@@ -162,13 +164,8 @@ export const buildBalanceSeries = (
 
     for (const transaction of sorted) {
         const date = new Date(transaction.date)
-        const amount = Math.abs(Number(transaction.amount))
 
-        if (transaction.typeStr === 'expense' || (!transaction.typeStr && Number(transaction.amount) < 0)) {
-            running -= amount
-        } else {
-            running += amount
-        }
+        running += signedAmount(transaction)
 
         if (date.getFullYear() === year) {
             points.set(dayKey(date), running)

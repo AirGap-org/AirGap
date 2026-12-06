@@ -12,22 +12,33 @@
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <Amount
-              :value="isIncome ? transaction.amount : -transaction.amount"
+              :value="signedAmount"
               signed
               tone="auto"
               class="block text-2xl font-semibold"
           />
           <p class="mt-1 text-sm text-muted-foreground">
-            {{ formatDate(transaction.date) }} · {{ transaction.accountName || 'Compte inconnu' }}
+            {{ formatDate(transaction.date) }} · {{ subtitle }}
           </p>
         </div>
-        <Badge class="shrink-0" :tone="isIncome ? 'positive' : 'negative'">
-          {{ isIncome ? 'Revenu' : 'Dépense' }}
+        <Badge class="shrink-0" :tone="badgeTone">
+          {{ badgeLabel }}
         </Badge>
       </div>
     </div>
 
-    <form class="flex-1 space-y-4 overflow-y-auto px-5 py-4" @submit.prevent="submit">
+    <div v-if="isTransfer" class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      <div>
+        <p class="text-[13px] font-medium text-muted-foreground">Description</p>
+        <p class="mt-1 text-sm text-foreground">{{ transaction.description || 'Virement' }}</p>
+      </div>
+      <p class="rounded-lg border border-border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground">
+        Un virement n'est ni un revenu ni une dépense : il déplace de l'argent entre vos comptes.
+        Pour le corriger, supprimez-le puis recréez-le.
+      </p>
+    </div>
+
+    <form v-else class="flex-1 space-y-4 overflow-y-auto px-5 py-4" @submit.prevent="submit">
       <div>
         <label class="mb-1.5 block text-[13px] font-medium text-foreground" for="detail-description">Description</label>
         <input id="detail-description" v-model="form.description" type="text" required class="input-base">
@@ -85,10 +96,11 @@
     </form>
 
     <div class="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
-      <button type="button" class="btn btn-ghost text-[13px]" @click="$emit('magic', transaction)">
+      <button v-if="!isTransfer" type="button" class="btn btn-ghost text-[13px]" @click="$emit('magic', transaction)">
         <Sparkles class="h-4 w-4" aria-hidden="true" />
         Catégoriser (IA)
       </button>
+      <span v-else class="text-[13px] text-muted-foreground">Virement entre comptes</span>
       <button type="button" class="btn btn-ghost text-[13px] text-negative hover:bg-destructive/10" @click="$emit('delete', transaction)">
         <Trash2 class="h-4 w-4" aria-hidden="true" />
         Supprimer
@@ -117,7 +129,33 @@ const error = ref('')
 const form = ref({ description: '', amount: 0, date: '', accountId: '', categoryId: '' })
 
 const isIncome = computed(() => props.transaction?.typeTransaction === 'revenu')
+const isTransfer = computed(() => props.transaction?.typeTransaction === 'transfert')
+const isIncomingTransfer = computed(() => isTransfer.value && props.transaction?.transferDirection === 'in')
 const activeAccounts = computed(() => props.accounts.filter((account) => !account.isArchived))
+
+const signedAmount = computed(() => {
+  const amount = Number(props.transaction?.amount) || 0
+  if (isTransfer.value) return isIncomingTransfer.value ? amount : -amount
+  return isIncome.value ? amount : -amount
+})
+
+const badgeTone = computed(() => {
+  if (isTransfer.value) return 'neutral'
+  return isIncome.value ? 'positive' : 'negative'
+})
+
+const badgeLabel = computed(() => {
+  if (isTransfer.value) return 'Virement'
+  return isIncome.value ? 'Revenu' : 'Dépense'
+})
+
+const subtitle = computed(() => {
+  if (!isTransfer.value) return props.transaction?.accountName || 'Compte inconnu'
+
+  const current = props.transaction?.accountName || 'Compte'
+  const other = props.transaction?.transferAccountName || 'Compte'
+  return isIncomingTransfer.value ? `${other} → ${current}` : `${current} → ${other}`
+})
 
 const filteredCategories = computed(() => {
   const wantedType = isIncome.value ? 'revenu' : 'depense'

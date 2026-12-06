@@ -48,7 +48,11 @@ const aggregatePeriod = async (userId: string, range?: PeriodRange, accountId?: 
 
     const [row] = await db.select({
         income: sql<string>`COALESCE(SUM(CASE WHEN ${transactions.typeTransaction} = 'revenu' THEN ${transactions.amount}::numeric ELSE 0 END), 0)`,
-        expense: sql<string>`COALESCE(SUM(CASE WHEN ${transactions.typeTransaction} = 'revenu' THEN 0 ELSE ${transactions.amount}::numeric END), 0)`
+        expense: sql<string>`COALESCE(SUM(CASE
+            WHEN ${transactions.typeTransaction} = 'revenu' THEN 0
+            WHEN ${transactions.typeTransaction} = 'transfert' THEN 0
+            ELSE ${transactions.amount}::numeric
+        END), 0)`
     })
         .from(transactions)
         .where(and(...conditions))
@@ -83,6 +87,7 @@ export const getDashboard = async (userId: string, accountId?: string, period: D
             description: transactions.description,
             date: transactions.date,
             typeTransaction: transactions.typeTransaction,
+            transferDirection: transactions.transferDirection,
             categoryName: categories.name
         })
             .from(transactions)
@@ -113,6 +118,8 @@ export const getDashboard = async (userId: string, accountId?: string, period: D
             type: account.accountType,
             typeLabel: account.accountTypeLabel,
             currentBalance: account.currentBalance,
+            openingBalance: account.openingBalance,
+            movements: account.currentBalance - account.openingBalance,
             currency: account.currency,
             isArchived: account.isArchived
         })),
@@ -124,6 +131,7 @@ export const getDashboard = async (userId: string, accountId?: string, period: D
             description: decryptText(row.description || ''),
             date: row.date,
             typeTransaction: row.typeTransaction,
+            transferDirection: row.transferDirection,
             categoryName: row.categoryName
         }))
     }

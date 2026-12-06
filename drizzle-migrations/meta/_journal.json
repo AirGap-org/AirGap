@@ -64,6 +64,13 @@
       "when": 1795443792648,
       "tag": "0008_multi_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796565941290,
+      "tag": "0009_transfers",
+      "breakpoints": true
     }
   ]
 }
