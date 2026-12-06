@@ -6,6 +6,15 @@
         <button
             type="button"
             class="btn btn-ghost h-9"
+            title="Aide des raccourcis clavier"
+            aria-label="Aide des raccourcis clavier"
+            @click="helpOpen = true"
+        >
+          <Keyboard class="h-4 w-4" />
+        </button>
+        <button
+            type="button"
+            class="btn btn-ghost h-9"
             :disabled="isPredictingAll"
             title="Catégoriser toutes les transactions avec l'IA"
             aria-label="Catégoriser toutes les transactions avec l'IA"
@@ -70,8 +79,12 @@
             <div
                 v-for="transaction in group.items"
                 :key="transaction.id"
+                :data-transaction-row="transaction.id"
                 class="row group cursor-pointer border-b border-border last:border-0"
-                :class="selectedId === transaction.id ? 'bg-accent' : ''"
+                :class="[
+                  selectedId === transaction.id ? 'bg-accent' : '',
+                  activeRowId === transaction.id ? 'ring-1 ring-inset ring-primary/50' : '',
+                ]"
             >
               <input
                   type="checkbox"
@@ -82,7 +95,12 @@
                   @change="toggleSelection(transaction.id)"
               >
 
-              <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" @click="selectTransaction(transaction)">
+              <button
+                  type="button"
+                  class="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  :aria-current="activeRowId === transaction.id ? 'true' : undefined"
+                  @click="selectTransaction(transaction)"
+              >
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-medium text-foreground">{{ transaction.description }}</p>
                   <p class="truncate text-xs text-muted-foreground">
@@ -146,6 +164,20 @@
       <button type="button" class="btn btn-ghost h-8 px-2 text-[13px]" @click="clearSelection">Annuler</button>
     </div>
 
+    <AppModal v-model="helpOpen" title="Raccourcis clavier" description="Parcourez et modifiez vos transactions sans quitter le clavier.">
+      <dl class="divide-y divide-border text-sm">
+        <div v-for="shortcut in shortcuts" :key="shortcut.keys" class="flex items-center justify-between gap-4 py-2">
+          <dt class="text-muted-foreground">{{ shortcut.description }}</dt>
+          <dd class="flex shrink-0 gap-1">
+            <kbd v-for="key in shortcut.keys.split(' ')" :key="key" class="kbd">{{ key }}</kbd>
+          </dd>
+        </div>
+      </dl>
+      <p class="mt-3 text-[13px] text-muted-foreground">
+        Les raccourcis sont désactivés pendant la saisie dans un champ.
+      </p>
+    </AppModal>
+
     <TransactionModal
         v-model="showTransactionModal"
         :transaction="editingTransaction"
@@ -156,10 +188,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { refDebounced } from '@vueuse/core'
 import Papa from 'papaparse'
-import { Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
+import { Keyboard, Plus, ReceiptText, Sparkles, Trash2, Upload } from 'lucide-vue-next'
 import { useToast } from '~/composables/useToast'
 import {
   applyViewFilters,
@@ -193,6 +225,8 @@ const customViews = ref([])
 const accountFilter = ref(typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all')
 const selectedId = ref(null)
 const selectedIds = ref([])
+const activeIndex = ref(-1)
+const helpOpen = ref(false)
 const mobileDetailOpen = ref(false)
 const showTransactionModal = ref(false)
 const editingTransaction = ref(null)
@@ -217,6 +251,21 @@ const groupedTransactions = computed(() => {
   }
   return Array.from(groups.values()).sort((a, b) => (a.key < b.key ? 1 : -1))
 })
+
+const navigableTransactions = computed(() => groupedTransactions.value.flatMap((group) => group.items))
+const activeRowId = computed(() => navigableTransactions.value[activeIndex.value]?.id ?? null)
+
+const shortcuts = [
+  { keys: 'j k', description: 'Transaction suivante / précédente' },
+  { keys: '↓ ↑', description: 'Transaction suivante / précédente' },
+  { keys: 'Entrée', description: 'Ouvrir le détail' },
+  { keys: 'e', description: 'Éditer le détail' },
+  { keys: 'x', description: 'Sélectionner pour les actions groupées' },
+  { keys: 'Échap', description: 'Fermer le détail mobile' },
+  { keys: '?', description: 'Afficher cette aide' },
+  { keys: 'n', description: 'Nouvelle transaction' },
+  { keys: '⌘K', description: 'Palette de commandes' },
+]
 
 watch(accountFilter, async () => {
   const query = { ...route.query }
@@ -245,6 +294,10 @@ watch([filters, debouncedSearch], () => {
   if (!selectedIds.value.length) return
   const visible = new Set(filteredTransactions.value.map((transaction) => transaction.id))
   selectedIds.value = selectedIds.value.filter((id) => visible.has(id))
+}, { deep: true })
+
+watch([filters, debouncedSearch], () => {
+  activeIndex.value = -1
 }, { deep: true })
 
 async function syncQuery() {
@@ -309,6 +362,7 @@ function loadViews() {
 }
 
 onMounted(async () => {
+  window.addEventListener('keydown', onKeydown)
   loadViews()
   await Promise.all([loadAccounts(), loadCategories()])
   await loadTransactions()
@@ -318,6 +372,10 @@ onMounted(async () => {
     const transaction = transactions.value.find((item) => item.id === requested)
     if (transaction) selectTransaction(transaction)
   }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 
 async function loadAccounts() {
@@ -349,12 +407,96 @@ async function loadTransactions() {
 function selectTransaction(transaction) {
   selectedId.value = transaction.id
   mobileDetailOpen.value = true
+  const index = navigableTransactions.value.findIndex((item) => item.id === transaction.id)
+  if (index >= 0) activeIndex.value = index
 
   if (route.query.tx) {
     const query = { ...route.query }
     delete query.tx
     router.replace({ query })
   }
+}
+
+function scrollActiveIntoView() {
+  nextTick(() => {
+    const id = activeRowId.value
+    if (!id) return
+    document.querySelector(`[data-transaction-row="${id}"]`)?.scrollIntoView({ block: 'nearest' })
+  })
+}
+
+function moveActive(delta) {
+  const total = navigableTransactions.value.length
+  if (!total) return
+
+  const next = activeIndex.value < 0
+      ? (delta > 0 ? 0 : total - 1)
+      : Math.min(total - 1, Math.max(0, activeIndex.value + delta))
+
+  activeIndex.value = next
+  selectedId.value = navigableTransactions.value[next].id
+  scrollActiveIntoView()
+}
+
+function openActive() {
+  const transaction = navigableTransactions.value[activeIndex.value]
+  if (transaction) selectTransaction(transaction)
+}
+
+async function editActive() {
+  if (activeIndex.value < 0) moveActive(1)
+  if (!navigableTransactions.value[activeIndex.value]) return
+
+  openActive()
+  await nextTick()
+  const fields = Array.from(document.querySelectorAll('#detail-description'))
+  const visible = fields.find((element) => element.offsetParent !== null)
+  visible?.focus()
+}
+
+function toggleActiveSelection() {
+  const transaction = navigableTransactions.value[activeIndex.value]
+  if (transaction) toggleSelection(transaction.id)
+}
+
+function isTypingTarget(target) {
+  if (!target) return false
+  return target.tagName === 'INPUT'
+      || target.tagName === 'TEXTAREA'
+      || target.tagName === 'SELECT'
+      || target.isContentEditable
+}
+
+function onKeydown(event) {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+  if (isTypingTarget(event.target)) return
+  if (showTransactionModal.value || helpOpen.value) return
+  if (document.querySelector('[role="dialog"]')) return
+
+  if (event.key === 'Escape' && mobileDetailOpen.value) {
+    mobileDetailOpen.value = false
+    event.preventDefault()
+    return
+  }
+
+  if (event.key === '?') {
+    helpOpen.value = true
+    event.preventDefault()
+    return
+  }
+
+  if (!navigableTransactions.value.length) return
+
+  if (event.key === 'Enter' && event.target?.closest?.('button, a, [role="button"]')) return
+
+  if (event.key === 'j' || event.key === 'ArrowDown') moveActive(1)
+  else if (event.key === 'k' || event.key === 'ArrowUp') moveActive(-1)
+  else if (event.key === 'Enter') openActive()
+  else if (event.key === 'x') toggleActiveSelection()
+  else if (event.key === 'e') editActive()
+  else return
+
+  event.preventDefault()
 }
 
 function toggleSelection(id) {
