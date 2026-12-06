@@ -220,6 +220,7 @@ import { Keyboard, ListChecks, Plus, ReceiptText, Sparkles, Trash2, Upload } fro
 import BottomSheet from '~/components/BottomSheet.vue'
 import { useToast } from '~/composables/useToast'
 import { formatCurrency, formatSignedCurrency } from '~/lib/format'
+import { decodeCsvBuffer, transformCsvRow } from '~/lib/csvImport'
 import { importInBatches } from '~/lib/importBatches'
 import {
   applyViewFilters,
@@ -759,20 +760,21 @@ async function handleFileUpload(file) {
   isParsing.value = true
   try {
     const results = await parseCSV(file)
-    const formatted = results.data
-        .filter((row) => Object.keys(row).some((key) =>
-            key.toLowerCase().includes('montant')
-            || key.toLowerCase().includes('amount')
-            || key.toLowerCase().includes('solde')
-        ))
-        .map((row) => transformCSVRow(row, targetAccount))
+    const formatted = []
+    let ignored = 0
+
+    for (const row of results.data) {
+      const result = transformCsvRow(row, targetAccount)
+      if (result.ok) formatted.push(result.transaction)
+      else ignored++
+    }
 
     if (!formatted.length) {
       notify('Aucune ligne exploitable dans ce fichier.', 'negative')
       return
     }
 
-    await saveImported(formatted)
+    await saveImported(formatted, ignored)
   } catch (error) {
     notify(`Erreur d’import : ${error?.message || 'fichier invalide'}`, 'negative')
   } finally {
@@ -782,46 +784,21 @@ async function handleFileUpload(file) {
 }
 
 function parseCSV(file) {
-  return new Promise((resolve, reject) => {
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      encoding: 'ISO-8859-1',
-      worker: false,
-      complete: resolve,
-      error: reject,
+  return file.arrayBuffer().then((buffer) => {
+    const { text } = decodeCsvBuffer(buffer)
+    return new Promise((resolve, reject) => {
+      Papa.parse(text, {
+        header: true,
+        skipEmptyLines: true,
+        worker: false,
+        complete: resolve,
+        error: reject,
+      })
     })
   })
 }
 
-function transformCSVRow(row, accountId) {
-  const keys = Object.keys(row)
-  const amountKey = keys.find((key) => key.toLowerCase().includes('montant') || key.toLowerCase().includes('amount'))
-  const dateKey = keys.find((key) => key.toLowerCase().includes('date') && !key.toLowerCase().includes('valeur'))
-  const descriptionKey = keys.find((key) => key.toLowerCase().includes('libell') || key.toLowerCase().includes('label'))
-
-  const rawAmount = row[amountKey]
-  const amount = typeof rawAmount === 'string'
-      ? Number.parseFloat(rawAmount.replaceAll(/\s/g, '').replace(',', '.'))
-      : Number(rawAmount)
-
-  let date = new Date()
-  if (dateKey && row[dateKey]) {
-    const value = row[dateKey]
-    date = value.includes('/') ? new Date(value.split('/').reverse().join('-')) : new Date(value)
-  }
-
-  return {
-    date,
-    description: descriptionKey ? (row[descriptionKey] || 'Import CSV') : 'Import CSV',
-    amount,
-    accountId,
-    selectedCategoryId: null,
-    status: 'missing_category',
-  }
-}
-
-async function saveImported(data) {
+async function saveImported(data, preSkipped = 0) {
   if (!data?.length) return
 
   const summary = await importInBatches(data, {
@@ -843,8 +820,9 @@ async function saveImported(data) {
 
   await loadTransactions()
 
+  const skipped = summary.skipped + preSkipped
   const parts = [`${summary.imported} transaction(s) importée(s).`]
-  if (summary.skipped) parts.push(`${summary.skipped} ignorée(s).`)
+  if (skipped) parts.push(`${skipped} ignorée(s).`)
   if (summary.failedBatches) parts.push(`${summary.failedBatches} lot(s) en échec.`)
   notify(parts.join(' '), summary.failedBatches ? (summary.imported ? 'default' : 'negative') : 'positive')
 
