@@ -1,10 +1,9 @@
 import { createTOTPKeyURI } from '@oslojs/otp'
 import { encodeBase32 } from '@oslojs/encoding'
 import QRCode from 'qrcode'
-import { getUserTwoFactorSecret, updateUserTwoFactor } from '#server/services/user.service'
+import { getUserTwoFactorSecret, savePendingTwoFactorSecret } from '#server/services/user.service'
 import { checkRateLimit, consumeRateLimitAttempt } from '#server/utils/rateLimit'
 import { assertTwoFactorCanBeConfigured } from '#server/utils/twoFactor'
-import { updateUserSession } from '#server/utils/auth'
 
 export default defineEventHandler(async (event) => {
     const session = await requireAuth(event)
@@ -29,11 +28,13 @@ export default defineEventHandler(async (event) => {
     const otpauthUrl = createTOTPKeyURI('AirGap', session.email, secretBytes, 30, 6)
     const qrCode = await QRCode.toDataURL(otpauthUrl)
 
-    const [updated] = await updateUserTwoFactor(session.id, false, secret)
+    // Enregistre uniquement le secret en attente : la 2FA n'est activée
+    // qu'après validation du code dans /api/auth/2fa/enable.
+    const [updated] = await savePendingTwoFactorSecret(session.id, secret)
 
-    if (updated) {
-        await updateUserSession(event, { sessionVersion: updated.sessionVersion })
+    if (!updated) {
+        throw createError({ statusCode: 404, message: 'Utilisateur introuvable' })
     }
 
-    return { qrCode, secret }
+    return { qrCode, secret, otpauthUrl }
 })

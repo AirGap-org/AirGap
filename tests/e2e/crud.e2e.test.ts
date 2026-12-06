@@ -382,14 +382,17 @@ describe('E2E CRUD', () => {
         expect((await bob.json(`/api/budgets/${bobBudget.body.budget.id}`)).status).toBe(200)
     })
 
-    it('refuse la reconfiguration 2FA quand elle est active', async () => {
+    it('force la vérification 2FA d’une session ouverte quand elle est activée ailleurs', async () => {
         await db.update(users).set({ twoFactorEnabled: true }).where(eq(users.id, aliceUser.id))
 
         try {
             const response = await alice.post('/api/auth/2fa/setup', {})
-            expect(response.status).toBe(409)
+            expect(response.status).toBe(403)
+            expect(response.body.message).toContain('2FA')
         } finally {
             await db.update(users).set({ twoFactorEnabled: false }).where(eq(users.id, aliceUser.id))
+            // La session marquée « 2FA en attente » se répare via l'endpoint de statut.
+            expect((await alice.json('/api/auth/2fa/status')).status).toBe(200)
         }
     })
 

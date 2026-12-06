@@ -21,6 +21,7 @@
     "db:check-emails": "tsx scripts/check-email-duplicates.ts",
     "db:backfill-signatures": "tsx scripts/backfill-signatures.ts",
     "db:reencrypt": "tsx scripts/reencrypt.ts",
+    "2fa:reset": "tsx --env-file-if-exists=.env scripts/reset-2fa.ts",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

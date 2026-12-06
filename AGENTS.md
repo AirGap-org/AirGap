@@ -177,6 +177,13 @@ Voir le skill `airgap-deploy` pour la procédure et le rollback.
 - Vérifier l'isolation `userId` et les IDOR sur chaque nouvelle route.
 - Les secrets d'exploitation vivent hors du dépôt (variables GitLab protégées
   ou coffre local).
+- L'activation 2FA doit rester atomique : `twoFactorEnabled` et les codes de
+  secours sont écrits dans la même transaction. Un échec ne doit jamais laisser
+  un compte activé sans codes.
+- Un compte avec `twoFactorEnabled = true` mais sans secret valide reste bloqué
+  (pas de fail-open). L'utilisateur est orienté vers l'administrateur et la
+  procédure de réinitialisation documentée dans le README :
+  `npm run 2fa:reset -- email` ou `scripts/reset-2fa.sh email` en production.
 
 Voir le skill `airgap-security`.
 

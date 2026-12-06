@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { verifyTOTP } from '@oslojs/otp'
 import { decodeBase32 } from '@oslojs/encoding'
-import { getUserTwoFactorSecret, updateUserTwoFactor } from '#server/services/user.service'
+import { getUserTwoFactorSecret } from '#server/services/user.service'
 import { checkRateLimit, consumeRateLimitAttempt, resetRateLimit } from '#server/utils/rateLimit'
 import { updateUserSession } from '#server/utils/auth'
-import { generateTwoFactorRecoveryCodes } from '#server/services/twoFactorRecovery.service'
+import { enableTwoFactorWithRecoveryCodes } from '#server/services/twoFactorRecovery.service'
 
 const schema = z.object({
     code: z.string().length(6)
@@ -43,14 +43,17 @@ export default defineEventHandler(async (event) => {
     await resetRateLimit('2fa-enable', session.id)
     await resetRateLimit('2fa-setup', session.id)
 
-    const [updated] = await updateUserTwoFactor(session.id, true, user.twoFactorSecret)
+    // Activation + codes de secours dans une seule transaction. Si l'une des
+    // deux opérations échoue, la 2FA reste désactivée.
+    const { recoveryCodes, sessionVersion } = await enableTwoFactorWithRecoveryCodes(
+        session.id,
+        user.twoFactorSecret
+    )
 
     await updateUserSession(event, {
         twoFactorEnabled: true,
-        ...(updated ? { sessionVersion: updated.sessionVersion } : {})
+        sessionVersion
     })
-
-    const recoveryCodes = await generateTwoFactorRecoveryCodes(session.id)
 
     return { success: true, recoveryCodes }
 })

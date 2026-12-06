@@ -136,3 +136,38 @@ export const getUserTwoFactorSecret = async (userId: string) => {
         twoFactorSecret: user.twoFactorSecret ? decryptText(user.twoFactorSecret) : null
     }
 }
+
+/**
+ * Indique si la 2FA est active et si un secret est bien enregistré, sans
+ * déchiffrer ce secret. Utilisé par l'endpoint de statut : une session en
+ * attente de vérification doit pouvoir détecter une configuration cassée.
+ */
+export const getUserTwoFactorState = async (userId: string) => {
+    const user = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+        columns: {
+            twoFactorEnabled: true,
+            twoFactorSecret: true
+        }
+    })
+
+    return {
+        enabled: Boolean(user?.twoFactorEnabled),
+        hasSecret: Boolean(user?.twoFactorSecret)
+    }
+}
+
+/**
+ * Enregistre un secret TOTP en attente de confirmation.
+ * Ne touche ni à twoFactorEnabled ni à sessionVersion : afficher le QR code
+ * ne doit pas activer la 2FA ni invalider les autres sessions.
+ */
+export const savePendingTwoFactorSecret = async (userId: string, secret: string) => {
+    return db.update(users)
+        .set({
+            twoFactorSecret: encryptText(secret),
+            updatedAt: new Date()
+        })
+        .where(eq(users.id, userId))
+        .returning({ id: users.id })
+}
