@@ -255,7 +255,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:search', 'update:filters', 'apply-view', 'save-view', 'delete-view'])
 
-const advancedOpen = ref(false)
+const advancedOpen = ref(countActiveFilters(props.filters) > 0)
 const saveOpen = ref(false)
 const viewName = ref('')
 

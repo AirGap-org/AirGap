@@ -335,13 +335,13 @@ watch(dataVersion, () => loadTransactions())
 watch(filters, syncQuery, { deep: true })
 watch(debouncedSearch, syncQuery)
 watch([filters, debouncedSearch], () => {
-  if (!selectedIds.value.length) return
+  activeIndex.value = -1
   const visible = new Set(filteredTransactions.value.map((transaction) => transaction.id))
   selectedIds.value = selectedIds.value.filter((id) => visible.has(id))
-}, { deep: true })
-
-watch([filters, debouncedSearch], () => {
-  activeIndex.value = -1
+  if (selectedId.value && !visible.has(selectedId.value)) {
+    selectedId.value = null
+    mobileDetailOpen.value = false
+  }
 }, { deep: true })
 
 async function syncQuery() {
