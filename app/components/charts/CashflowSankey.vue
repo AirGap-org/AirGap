@@ -30,7 +30,7 @@
     <svg
         v-if="hasFlow"
         class="mt-4 hidden h-auto w-full md:block"
-        viewBox="0 0 800 520"
+        viewBox="0 0 800 500"
         role="img"
         :aria-label="`Cashflow : ${formatCurrency(totalIncome)} de revenus vers ${formatCurrency(totalExpense)} de dépenses.`"
         @mouseleave="hovered = null"
@@ -213,14 +213,13 @@ const props = defineProps({
   expenses: { type: Array, default: () => [] },
 })
 
-const plotTop = 56
-const plotBottom = 476
+const plotTop = 50
+const plotBottom = 456
 const usable = plotBottom - plotTop
-const centerRatio = 0.78
+const centerRatio = 0.72
 const centerHeight = usable * centerRatio
 const centerY = plotTop + (usable - centerHeight) / 2
-const nodeGap = 12
-const linkGap = 12
+const nodeGap = 6
 const sourceBarX = 158
 const barWidth = 10
 const centerBarX = 420
@@ -298,34 +297,30 @@ function ribbon(x1, y1, h1, x2, y2, h2) {
 
 const links = computed(() => {
   const totalValue = total.value || 1
-  const sourceCount = sourceNodes.value.length
-  const destinationCount = destinationNodes.value.length
-  const incomingAvailable = centerHeight - linkGap * Math.max(sourceCount - 1, 0)
-  const outgoingAvailable = centerHeight - linkGap * Math.max(destinationCount - 1, 0)
 
   let incomingOffset = 0
   const incoming = sourceNodes.value.map((node) => {
-    const endHeight = (Number(node.amount || 0) / totalValue) * incomingAvailable
+    const endHeight = (Number(node.amount || 0) / totalValue) * centerHeight
     const link = {
       id: `source-${node.id}`,
       nodeId: node.id,
       kind: node.kind,
       path: ribbon(sourceBarX + barWidth, node.y, node.h, centerBarX, centerY + incomingOffset, endHeight),
     }
-    incomingOffset += endHeight + linkGap
+    incomingOffset += endHeight
     return link
   })
 
   let outgoingOffset = 0
   const outgoing = destinationNodes.value.map((node) => {
-    const startHeight = (Number(node.amount || 0) / totalValue) * outgoingAvailable
+    const startHeight = (Number(node.amount || 0) / totalValue) * centerHeight
     const link = {
       id: `destination-${node.id}`,
       nodeId: node.id,
       kind: node.kind,
       path: ribbon(centerBarX + centerBarWidth, centerY + outgoingOffset, startHeight, expenseBarX, node.y, node.h),
     }
-    outgoingOffset += startHeight + linkGap
+    outgoingOffset += startHeight
     return link
   })
 
