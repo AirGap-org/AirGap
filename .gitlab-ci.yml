@@ -29,6 +29,7 @@ stages:
   - build
   - prepare
   - deploy
+  - verify
 
 variables:
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
@@ -221,20 +222,101 @@ deploy-production:
       AIRGAP_IMAGE="$IMAGE" docker compose -f docker-compose.prod.yml pull airgap
       AIRGAP_IMAGE="$IMAGE" docker compose -f docker-compose.prod.yml up -d --no-deps airgap
 
+      healthy=0
       for i in $(seq 1 45); do
         container=$(docker compose -f docker-compose.prod.yml ps -q airgap)
         status=$(docker inspect --format '{{.State.Health.Status}}' "$container" 2>/dev/null || echo starting)
         if [ "$status" = "healthy" ]; then
-          exit 0
+          healthy=1
+          break
         fi
         sleep 2
       done
 
-      docker compose -f docker-compose.prod.yml logs --tail=50 airgap
-      exit 1
+      if [ "$healthy" != "1" ]; then
+        docker compose -f docker-compose.prod.yml logs --tail=50 airgap
+        exit 1
+      fi
+
+      echo "Application healthy."
+
+      # Smoke test IA : avertissement non bloquant (l'IA est optionnelle).
+      if ! docker compose -f docker-compose.prod.yml exec -T airgap node - <<'NODE'
+      fetch("http://airgap-ai:8000/predire", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ libelle: "TEST SMOKE AIRGAP", montant: -10 }),
+        signal: AbortSignal.timeout(10000)
+      }).then(async (response) => {
+        const text = await response.text();
+        if (!response.ok) {
+          console.error("AI HTTP " + response.status + ": " + text.slice(0, 200));
+          process.exit(1);
+        }
+        const payload = text ? JSON.parse(text) : {};
+        const category = payload.categorie || payload.category || payload.categoryName || payload.nomCategorie;
+        if (!category) {
+          console.error("AI response without category: " + text.slice(0, 200));
+          process.exit(1);
+        }
+        console.log("AI OK: " + category);
+      }).catch((error) => {
+        console.error("AI check failed: " + error.message);
+        process.exit(1);
+      });
+      NODE
+      then
+        echo "WARNING: smoke test IA en échec (application déployée et saine)." >&2
+      fi
       REMOTE
 
       ssh -i "$SSH_PRIVATE_KEY" -p "${SSH_PORT:-22}" -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" "docker logout '$CI_REGISTRY' || true"
   rules:
+    - if: $CI_COMMIT_TAG
+      when: manual
+
+# Vérifie fonctionnellement le service IA depuis le réseau Docker interne.
+# Manuel : à lancer après un déploiement ou pour diagnostiquer l'IA.
+ai-smoke-test:
+  <<: *ssh_defaults
+  stage: verify
+  variables:
+    GIT_STRATEGY: none
+  needs: []
+  script:
+    - |
+      ssh -i "$SSH_PRIVATE_KEY" -p "${SSH_PORT:-22}" -o IdentitiesOnly=yes \
+        "$SSH_USER@$SSH_HOST" \
+        "PROD_DIR='$PROD_DIR' bash -s" <<'REMOTE'
+      set -eu
+      cd "$PROD_DIR"
+      docker compose -f docker-compose.prod.yml exec -T airgap node - <<'NODE'
+      fetch("http://airgap-ai:8000/predire", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ libelle: "TEST SMOKE AIRGAP", montant: -10 }),
+        signal: AbortSignal.timeout(10000)
+      }).then(async (response) => {
+        const text = await response.text();
+        if (!response.ok) {
+          console.error("AI HTTP " + response.status + ": " + text.slice(0, 200));
+          process.exit(1);
+        }
+        const payload = text ? JSON.parse(text) : {};
+        const category = payload.categorie || payload.category || payload.categoryName || payload.nomCategorie;
+        if (!category) {
+          console.error("AI response without category: " + text.slice(0, 200));
+          process.exit(1);
+        }
+        console.log("AI OK: " + category);
+      }).catch((error) => {
+        console.error("AI check failed: " + error.message);
+        process.exit(1);
+      });
+      NODE
+      REMOTE
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
     - if: $CI_COMMIT_TAG
       when: manual
