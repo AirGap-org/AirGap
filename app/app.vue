@@ -32,8 +32,9 @@ onMounted(() => {
     emerald: 'classic',
     blue: 'ocean',
     violet: 'aurora',
-    amber: 'earth',
+    amber: 'prune',
     rose: 'aurora',
+    earth: 'prune',
   }
   const storedPalette = localStorage.getItem('palette')
   const legacyAccent = localStorage.getItem('accent')

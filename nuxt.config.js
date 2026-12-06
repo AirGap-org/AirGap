@@ -63,7 +63,7 @@ export default defineNuxtConfig({
             script: [
                 {
                     tagPosition: 'head',
-                    innerHTML: "(function(){try{var h=document.documentElement;var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)h.classList.add('dark');var m={emerald:'classic',blue:'ocean',violet:'aurora',amber:'earth',rose:'aurora'};var p=localStorage.getItem('palette');if(!p){var a=localStorage.getItem('accent');p=a?m[a]:null;}h.dataset.palette=p||'classic';var de=localStorage.getItem('density');if(de)h.dataset.density=de;var s=localStorage.getItem('sidebar');if(s==='collapsed')h.dataset.sidebar='collapsed';}catch(e){}})();",
+                    innerHTML: "(function(){try{var h=document.documentElement;var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)h.classList.add('dark');var m={emerald:'classic',blue:'ocean',violet:'aurora',amber:'prune',rose:'aurora',earth:'prune'};var p=localStorage.getItem('palette');if(!p){var a=localStorage.getItem('accent');p=a?m[a]:null;}h.dataset.palette=p||'classic';var de=localStorage.getItem('density');if(de)h.dataset.density=de;var s=localStorage.getItem('sidebar');if(s==='collapsed')h.dataset.sidebar='collapsed';}catch(e){}})();",
                 },
             ],
              link: [

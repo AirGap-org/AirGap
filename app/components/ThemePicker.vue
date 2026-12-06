@@ -1,10 +1,10 @@
 <template>
-  <div class="flex items-center gap-2" role="group" aria-label="Palette de couleurs">
+  <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Palette de couleurs">
     <button
         v-for="theme in themes"
         :key="theme.id"
         type="button"
-        class="h-6 w-6 rounded-full transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        class="h-5 w-5 rounded-full transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         :class="current === theme.id ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : 'ring-1 ring-black/10 dark:ring-white/20'"
         :style="{ background: `linear-gradient(135deg, ${theme.income} 0 50%, ${theme.expense} 50% 100%)` }"
         :title="theme.label"
@@ -19,18 +19,20 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
 const themes = [
-  { id: 'classic', label: 'Classique — vert / rouge', income: '#059669', expense: '#dc2626' },
-  { id: 'ocean', label: 'Océan — bleu / corail', income: '#2563eb', expense: '#ea580c' },
-  { id: 'aurora', label: 'Aurore — violet / rose', income: '#7c3aed', expense: '#e11d48' },
-  { id: 'earth', label: 'Terre — olive / terracotta', income: '#65a30d', expense: '#c2410c' },
+  { id: 'classic', label: 'Classique — vert / brique', income: '#2f7d5f', expense: '#b4554f' },
+  { id: 'ocean', label: 'Océan — bleu acier / terracotta', income: '#3b6ea5', expense: '#b87352' },
+  { id: 'aurora', label: 'Aurore — violet / rose poudré', income: '#6b5b95', expense: '#a8576b' },
+  { id: 'prune', label: 'Prune — prune / ambre doux', income: '#7a5a72', expense: '#a9824f' },
+  { id: 'slate', label: 'Ardoise — bleu-gris / vieux rose', income: '#5a6b7d', expense: '#a1707a' },
 ]
 
 const legacyMapping = {
   emerald: 'classic',
   blue: 'ocean',
   violet: 'aurora',
-  amber: 'earth',
+  amber: 'prune',
   rose: 'aurora',
+  earth: 'prune',
 }
 
 const current = ref('classic')

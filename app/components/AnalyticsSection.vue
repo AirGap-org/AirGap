@@ -16,23 +16,26 @@
       </div>
     </div>
 
-    <div v-if="pending" class="grid gap-4 xl:grid-cols-3">
-      <div class="card h-80 animate-pulse xl:col-span-2" />
-      <div class="card h-80 animate-pulse" />
+    <div v-if="pending" class="space-y-4">
+      <div class="card h-96 animate-pulse" />
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div class="card h-72 animate-pulse" />
+        <div class="card h-72 animate-pulse" />
+      </div>
     </div>
 
     <template v-else>
-      <div class="grid gap-4 xl:grid-cols-3">
-        <div class="card p-5 xl:col-span-2">
-          <CashflowChart :data="cashflowSeries" />
-        </div>
+      <div class="card p-5">
+        <CashflowSankey :sources="sankeyData.sources" :expenses="sankeyData.expenses" />
+      </div>
+
+      <div class="mt-4 grid gap-4 lg:grid-cols-2">
         <div class="card p-5">
           <CategoryBreakdown :data="categorySeries" :total="categoryTotal" :month-label="monthLabel" />
         </div>
-      </div>
-
-      <div class="card mt-4 p-5">
-        <BalanceTrend :data="balanceSeries" />
+        <div class="card p-5">
+          <BalanceTrend :data="balanceSeries" />
+        </div>
       </div>
     </template>
   </section>
@@ -40,7 +43,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import CashflowChart from '~/components/charts/CashflowChart.vue'
+import CashflowSankey from '~/components/charts/CashflowSankey.vue'
 import CategoryBreakdown from '~/components/charts/CategoryBreakdown.vue'
 import BalanceTrend from '~/components/charts/BalanceTrend.vue'
 
@@ -99,14 +102,38 @@ const monthly = computed(() => {
 
 const startIndex = computed(() => range.value === '6m' ? Math.max(0, currentMonthIndex - 5) : 0)
 
-const cashflowSeries = computed(() => monthly.value
-    .slice(startIndex.value)
-    .map((month) => ({
-      label: month.label,
-      income: month.income,
-      expense: month.expense,
-      net: month.income - month.expense,
-    })))
+const rangeStartKey = computed(() => monthly.value[startIndex.value]?.key ?? `${currentYear}-01`)
+
+const sankeyData = computed(() => {
+  const income = new Map()
+  const expense = new Map()
+
+  for (const transaction of data.value?.transactions ?? []) {
+    const date = new Date(transaction.date)
+    if (date.getFullYear() !== currentYear) continue
+    const key = `${currentYear}-${String(date.getMonth() + 1).padStart(2, '0')}`
+    if (key < rangeStartKey.value) continue
+    const name = transaction.category?.name || 'Autre'
+    const amount = Math.abs(Number(transaction.amount) || 0)
+    if (transaction.typeStr === 'income') income.set(name, (income.get(name) || 0) + amount)
+    else expense.set(name, (expense.get(name) || 0) + amount)
+  }
+
+  return {
+    sources: topWithOthers(income, 4),
+    expenses: topWithOthers(expense, 3),
+  }
+})
+
+function topWithOthers(totals, limit) {
+  const sorted = [...totals.entries()]
+      .map(([name, amount]) => ({ name, amount }))
+      .sort((left, right) => right.amount - left.amount)
+  const top = sorted.slice(0, limit)
+  const rest = sorted.slice(limit).reduce((sum, item) => sum + item.amount, 0)
+  if (rest > 0) top.push({ name: 'Autres', amount: rest })
+  return top
+}
 
 const balanceSeries = computed(() => {
   let running = Number(data.value?.initialBalance || 0)

@@ -10,7 +10,14 @@
     >
       <div class="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold tracking-tight text-foreground">{{ title }}</h2>
+          <div class="flex items-center gap-2">
+            <span
+                v-if="tone !== 'none'"
+                class="h-2 w-2 shrink-0 rounded-full"
+                :class="tone === 'positive' ? 'bg-positive' : 'bg-negative'"
+            />
+            <h2 class="text-base font-semibold tracking-tight text-foreground">{{ title }}</h2>
+          </div>
           <p v-if="description" class="mt-0.5 text-sm text-muted-foreground">{{ description }}</p>
         </div>
         <button
@@ -42,6 +49,7 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   title: { type: String, required: true },
   description: { type: String, default: '' },
+  tone: { type: String, default: 'none' },
 })
 
 const emit = defineEmits(['update:modelValue'])

@@ -165,11 +165,6 @@
           </div>
         </details>
 
-        <button type="button" class="btn btn-primary h-9 shrink-0 px-3" @click="openQuickAdd">
-          <Plus class="h-4 w-4" />
-          <span class="hidden sm:inline">Ajouter</span>
-        </button>
-
         <NuxtLink
             to="/profile"
             class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
@@ -223,7 +218,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PieChart,
-  Plus,
   Search,
   Settings,
   Sun,

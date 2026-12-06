@@ -3,6 +3,7 @@
       :model-value="modelValue"
       :title="isEditing ? 'Modifier la transaction' : 'Nouvelle transaction'"
       :description="isEditing ? 'Ajustez les informations du mouvement.' : 'Enregistrez un revenu ou une dépense.'"
+      :tone="form.type === 'income' ? 'positive' : 'negative'"
       @update:model-value="$emit('update:modelValue', $event)"
   >
     <form id="transaction-form" class="space-y-4" @submit.prevent="submitForm">
@@ -33,16 +34,16 @@
         <div class="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted p-1">
           <button
               type="button"
-              class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-              :class="form.type === 'expense' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+              class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors"
+              :class="form.type === 'expense' ? 'border-negative/30 bg-negative/10 text-negative' : 'border-transparent text-muted-foreground hover:text-foreground'"
               @click="form.type = 'expense'"
           >
             Dépense
           </button>
           <button
               type="button"
-              class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-              :class="form.type === 'income' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+              class="cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium transition-colors"
+              :class="form.type === 'income' ? 'border-positive/30 bg-positive/10 text-positive' : 'border-transparent text-muted-foreground hover:text-foreground'"
               @click="form.type = 'income'"
           >
             Revenu
