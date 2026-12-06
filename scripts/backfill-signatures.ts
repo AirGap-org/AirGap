@@ -6,6 +6,10 @@ import { transactionSignature } from '../server/utils/signature'
  * Calcule les signatures d'import manquantes sur les transactions existantes.
  * Idempotent : les lignes déjà signées sont ignorées.
  *
+ * La signature v2 inclut le compte et un numéro d'occurrence : deux
+ * transactions identiques le même jour reçoivent donc deux signatures
+ * distinctes. Les occurrences sont calculées par utilisateur.
+ *
  * Usage :
  *   NUXT_DATABASE_URL="postgresql://..." npm run db:backfill-signatures
  */
@@ -24,12 +28,13 @@ const run = async () => {
     const { rows } = await pool.query<{
         id: string
         userId: string
+        accountId: string | null
         date: Date
         amount: string
         description: string | null
-    }>('SELECT id, "userId", date, amount, description FROM transactions WHERE import_signature IS NULL')
+    }>('SELECT id, "userId", "accountId", date, amount, description FROM transactions WHERE import_signature IS NULL ORDER BY date, id')
 
-    const seen = new Set<string>()
+    const occurrences = new Map<string, number>()
     let updated = 0
     let skipped = 0
 
@@ -41,14 +46,20 @@ const run = async () => {
             continue
         }
 
-        const signature = transactionSignature(row.date, row.amount, description)
+        const occurrenceKey = [
+            row.userId,
+            new Date(row.date).toISOString().slice(0, 10),
+            String(Number(row.amount)),
+            description.trim().toLowerCase(),
+            row.accountId ?? ''
+        ].join('|')
+        const occurrence = occurrences.get(occurrenceKey) ?? 0
+        occurrences.set(occurrenceKey, occurrence + 1)
 
-        if (seen.has(signature)) {
-            skipped++
-            continue
-        }
-
-        seen.add(signature)
+        const signature = transactionSignature(row.date, row.amount, description, {
+            accountId: row.accountId,
+            occurrence
+        })
 
         await pool.query('UPDATE transactions SET import_signature = $1 WHERE id = $2', [signature, row.id])
         updated++
