@@ -189,12 +189,12 @@
 
       <div v-if="savings > 0" class="flex items-center justify-between text-[13px]">
         <span class="text-muted-foreground">Épargne</span>
-        <span class="font-medium tabular-nums" :style="{ color: 'var(--accent-500)' }">+ {{ formatCurrency(savings) }}</span>
+        <span class="font-medium tabular-nums" :style="{ color: 'var(--color-primary-600)' }">+ {{ formatCurrency(savings) }}</span>
       </div>
     </div>
 
     <div v-else class="mt-4 flex flex-col items-center justify-center gap-2 py-10 text-center">
-      <ArrowRightLeft class="h-6 w-6 text-muted-foreground" />
+      <ArrowRightLeft class="h-6 w-6 text-muted-foreground" aria-hidden="true" />
       <p class="text-sm font-medium text-foreground">Aucun flux</p>
       <p class="text-sm text-muted-foreground">Ajoutez des revenus et des dépenses pour voir le cashflow.</p>
     </div>

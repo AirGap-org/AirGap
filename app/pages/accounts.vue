@@ -3,7 +3,7 @@
     <PageHeader title="Comptes" description="Tous vos soldes au même endroit.">
       <template #actions>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
-          <Plus class="h-4 w-4" />
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Ajouter un compte
         </button>
       </template>
@@ -30,7 +30,7 @@
         description="Créez votre premier compte pour commencer à suivre vos finances."
     >
       <button type="button" class="btn btn-primary mt-1" @click="openCreate">
-        <Plus class="h-4 w-4" />
+        <Plus class="h-4 w-4" aria-hidden="true" />
         Créer un compte
       </button>
     </EmptyState>
@@ -48,7 +48,7 @@
               <p class="truncate text-xs text-muted-foreground">{{ getAccountTypeLabel(account.accountType, account.accountTypeLabel) }}</p>
             </div>
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <Wallet class="h-4 w-4" />
+              <Wallet class="h-4 w-4" aria-hidden="true" />
             </span>
           </div>
 

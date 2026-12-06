@@ -3,7 +3,7 @@
     <PageHeader title="Catégories" description="Organisez vos revenus et dépenses.">
       <template #actions>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
-          <Plus class="h-4 w-4" />
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Nouvelle catégorie
         </button>
       </template>
@@ -28,7 +28,7 @@
             description="Créez une catégorie pour affiner votre suivi."
         >
           <button type="button" class="btn btn-primary mt-1" @click="openCreate">
-            <Plus class="h-4 w-4" />
+            <Plus class="h-4 w-4" aria-hidden="true" />
             Créer une catégorie
           </button>
         </EmptyState>
@@ -53,7 +53,7 @@
                   aria-label="Modifier la catégorie"
                   @click="openEdit(category)"
               >
-                <SquarePen class="h-4 w-4" />
+                <SquarePen class="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                   type="button"
@@ -61,7 +61,7 @@
                   aria-label="Supprimer la catégorie"
                   @click="remove(category)"
               >
-                <Trash2 class="h-4 w-4" />
+                <Trash2 class="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </li>

@@ -28,7 +28,7 @@
             aria-label="Fermer"
             @click="close"
         >
-          <X class="h-4 w-4" />
+          <X class="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 

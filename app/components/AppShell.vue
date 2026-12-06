@@ -4,6 +4,8 @@
   </template>
 
   <div v-else class="min-h-screen bg-background text-foreground">
+    <a href="#contenu" class="skip-link">Aller au contenu</a>
+
     <!-- Sidebar desktop -->
     <aside
         class="fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-background transition-[width] duration-200 md:flex"
@@ -19,7 +21,7 @@
             aria-label="Réduire la barre latérale"
             @click="toggleSidebar"
         >
-          <PanelLeftClose class="h-4 w-4" />
+          <PanelLeftClose class="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -30,7 +32,7 @@
             aria-label="Déployer la barre latérale"
             @click="toggleSidebar"
         >
-          <PanelLeftOpen class="h-4 w-4" />
+          <PanelLeftOpen class="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -68,7 +70,7 @@
               active-class="nav-link-active"
               :title="collapsed ? link.label : undefined"
           >
-            <component :is="link.icon" class="h-4 w-4 shrink-0" />
+            <component :is="link.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
             <span v-if="!collapsed">{{ link.label }}</span>
           </NuxtLink>
         </div>
@@ -86,8 +88,8 @@
               :aria-label="isDark ? 'Activer le thème clair' : 'Activer le thème sombre'"
               @click="toggleTheme"
           >
-            <Sun v-if="isDark" class="h-4 w-4" />
-            <Moon v-else class="h-4 w-4" />
+            <Sun v-if="isDark" class="h-4 w-4" aria-hidden="true" />
+            <Moon v-else class="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -98,8 +100,8 @@
             :aria-label="isDark ? 'Activer le thème clair' : 'Activer le thème sombre'"
             @click="toggleTheme"
         >
-          <Sun v-if="isDark" class="h-4 w-4" />
-          <Moon v-else class="h-4 w-4" />
+          <Sun v-if="isDark" class="h-4 w-4" aria-hidden="true" />
+          <Moon v-else class="h-4 w-4" aria-hidden="true" />
         </button>
 
         <div v-if="!collapsed" class="mb-3 px-1">
@@ -114,7 +116,7 @@
             :title="collapsed ? 'Déconnexion' : undefined"
             @click="logout"
         >
-          <LogOut class="h-4 w-4 shrink-0" />
+          <LogOut class="h-4 w-4 shrink-0" aria-hidden="true" />
           <span v-if="!collapsed">Déconnexion</span>
         </button>
       </div>
@@ -126,10 +128,9 @@
         <button
             type="button"
             class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:h-9"
-            aria-label="Ouvrir la palette de commandes"
             @click="paletteOpen = true"
         >
-          <Search class="h-4 w-4 shrink-0" />
+          <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
           <span class="truncate">Rechercher…</span>
           <span class="kbd ml-auto hidden sm:inline-flex">⌘K</span>
         </button>
@@ -142,7 +143,7 @@
             title="Changer de compte"
             @click="mobileAccountOpen = true"
         >
-          <Wallet class="h-5 w-5" />
+          <Wallet class="h-5 w-5" aria-hidden="true" />
         </button>
 
         <NuxtLink
@@ -150,7 +151,7 @@
             class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
             aria-label="Mon profil"
         >
-          <User class="h-5 w-5" />
+          <User class="h-5 w-5" aria-hidden="true" />
         </NuxtLink>
       </header>
 
@@ -172,7 +173,7 @@
             class="flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
             active-class="text-primary-600 font-medium"
         >
-          <component :is="item.icon" class="h-5 w-5" />
+          <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
           <span>{{ item.label }}</span>
         </NuxtLink>
       </div>

@@ -14,7 +14,7 @@
             aria-label="Modifier le budget"
             @click="$emit('edit', budget)"
         >
-          <SquarePen class="h-4 w-4" />
+          <SquarePen class="h-4 w-4" aria-hidden="true" />
         </button>
         <button
             type="button"
@@ -22,7 +22,7 @@
             aria-label="Supprimer le budget"
             @click="$emit('delete', budget)"
         >
-          <Trash2 class="h-4 w-4" />
+          <Trash2 class="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>

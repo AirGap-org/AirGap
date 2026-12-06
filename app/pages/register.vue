@@ -9,9 +9,9 @@
           Comptes, budgets et transactions — dans une interface calme, chiffrée et locale.
         </p>
         <ul class="mt-8 space-y-3 text-sm text-muted-foreground">
-          <li class="flex items-center gap-2"><Wallet class="h-4 w-4 text-primary-600" /> Tous vos comptes réunis</li>
-          <li class="flex items-center gap-2"><PieChart class="h-4 w-4 text-primary-600" /> Des budgets lisibles</li>
-          <li class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-primary-600" /> Vos données restent chez vous</li>
+          <li class="flex items-center gap-2"><Wallet class="h-4 w-4 text-primary-600" aria-hidden="true" /> Tous vos comptes réunis</li>
+          <li class="flex items-center gap-2"><PieChart class="h-4 w-4 text-primary-600" aria-hidden="true" /> Des budgets lisibles</li>
+          <li class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-primary-600" aria-hidden="true" /> Vos données restent chez vous</li>
         </ul>
       </div>
 
@@ -80,7 +80,7 @@
                 class="btn btn-outline w-full"
                 @click="navigateTo('/auth/github', { external: true })"
             >
-              <Github class="h-4 w-4" />
+              <Github class="h-4 w-4" aria-hidden="true" />
               S'enregistrer avec GitHub
             </button>
           </div>

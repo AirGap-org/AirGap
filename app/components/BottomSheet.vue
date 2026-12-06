@@ -15,7 +15,7 @@
         >
           <div
               class="flex touch-none items-center justify-center pb-1 pt-3"
-              aria-hidden="true"
+             aria-hidden="true"
               @pointerdown="startDrag"
               @pointermove="moveDrag"
               @pointerup="endDrag"
@@ -32,7 +32,7 @@
                 aria-label="Fermer"
                 @click="close"
             >
-              <X class="h-4 w-4" />
+              <X class="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 

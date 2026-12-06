@@ -86,11 +86,11 @@
 
     <div class="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
       <button type="button" class="btn btn-ghost text-[13px]" @click="$emit('magic', transaction)">
-        <Sparkles class="h-4 w-4" />
+        <Sparkles class="h-4 w-4" aria-hidden="true" />
         Catégoriser (IA)
       </button>
       <button type="button" class="btn btn-ghost text-[13px] text-negative hover:bg-destructive/10" @click="$emit('delete', transaction)">
-        <Trash2 class="h-4 w-4" />
+        <Trash2 class="h-4 w-4" aria-hidden="true" />
         Supprimer
       </button>
     </div>

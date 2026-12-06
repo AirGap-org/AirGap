@@ -65,6 +65,12 @@ Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
 
 - `PageHeader.vue`, `EmptyState.vue`.
 - `AppModal.vue` : focus trap, focus initial (`data-autofocus`), restitution du focus, `Échap`, scroll lock.
+  - Le comportement vient de `useDialogFocus()` (partagé avec `BottomSheet`).
+- `BottomSheet.vue` : sheet mobile avec poignée, geste de fermeture, `role="dialog"`, safe area basse.
+- `Amount.vue` : montant formaté (`formatCurrency` / `formatSignedCurrency` de `app/lib/format.ts`), `signed`, `tone` (`auto`, `positive`, `negative`).
+- `Badge.vue` : variantes `neutral`, `positive`, `negative`, `warning`, `primary`.
+- `SegmentedControl.vue` : groupes de boutons pilotés par `v-model`, `role="group"` + `aria-label`.
+- `useAccounts()` / `useCategories()` : fetch partagés (`useAsyncData` + clé stable), invalidés par `data-version`.
 - `ToastViewport.vue` + `useToast()` : notifications globales, `aria-live`, action « Annuler ».
 - `ConfirmDialog.vue` + `useConfirm()` : confirmations destructives avec promesse, focus sur « Annuler ».
 - `TransactionDetail.vue` : panneau d'édition (vue scindée à partir de 1120 px, sheet mobile).
@@ -86,6 +92,9 @@ Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
 
 - **Vue d'ensemble** : hero patrimoine + comptes, revenus/dépenses, dernières transactions, budgets en cours, Sankey + catégories + solde.
 - **Transactions** : recherche, filtres type, **filtre de compte global**, vue scindée, groupement par date, sélection multiple, import CSV, catégorisation IA, `?tx` pour sélectionner un détail.
+  - Liste paginée : première page de 100, bouton « Charger plus » ; l'API `GET /api/transactions?limit=&offset=` renvoie `total` et `hasMore`.
+  - Recherche et filtres s'appliquent côté client ; les pages restantes sont chargées à la demande quand un filtre est actif.
+  - Sur mobile, la barre de filtres est sticky sous le header ; les en-têtes de date ne le sont qu'à partir de `md`.
 - **Comptes** : patrimoine, cartes actives, archivés repliés.
 - **Budgets** : résumé, filtre mensuel/annuel, cartes.
 - **Catégories** : personnalisées / système.
@@ -103,8 +112,22 @@ Palettes à **deux couleurs** via `html[data-palette]` et `ThemePicker.vue` :
 - Focus visible, `prefers-reduced-motion`, cibles ≥ 44 px.
 - URL comme état (`account`, `q`, `tx`).
 - Pas de spinner plein écran.
+- Safe areas : `pb-safe`, `pb-safe-0`, `bottom-safe` dans `styles.css` pour la bottom nav, le contenu et les barres flottantes.
 
-## 8. Vérifications
+## 8. Accessibilité
+
+- Skip link « Aller au contenu » dans `AppShell`, cible `main#contenu`.
+- `AppModal` et `BottomSheet` : `role="dialog"`, `aria-modal`, focus trap, restitution du focus, `Échap`.
+- Icônes décoratives : `aria-hidden="true"` (Lucide) ; boutons icône seule : `aria-label`.
+- `aria-live` sur les toasts et le compteur de résultats ; `aria-current` sur la ligne active et la navigation.
+- Contrastes vérifiés (AA, texte normal) sur les 5 palettes, clair et sombre :
+  - `muted-foreground` ≥ 4.59:1.
+  - `negative` clair : ocean `#a8552f`, prune `#8f5f2a` (corrigés), les autres ≥ 4.5:1.
+  - `warning` clair `#b45309`, sombre `#f59e0b`.
+  - En sombre, `primary-600/700` pointent sur `accent-400` pour les liens et badges.
+- `prefers-reduced-motion` neutralise transitions et animations.
+
+## 9. Vérifications
 
 - `npm run lint`, `npm run typecheck`, `npm run build`.
 - Vérifier desktop (sidebar + split) et mobile (bottom nav + sheet).

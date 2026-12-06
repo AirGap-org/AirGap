@@ -32,7 +32,7 @@
         </p>
         <div class="mt-4 flex flex-wrap gap-2">
           <a href="https://gitlab.com/Akahira/AirGap" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-            <Github class="h-4 w-4" />
+            <Github class="h-4 w-4" aria-hidden="true" />
             GitLab
           </a>
           <a href="https://discord.gg/XD3B7bUUPC" target="_blank" rel="noopener noreferrer" class="btn btn-outline">

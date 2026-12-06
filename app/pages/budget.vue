@@ -3,7 +3,7 @@
     <PageHeader title="Budgets" description="Des enveloppes claires, un rythme maîtrisé.">
       <template #actions>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
-          <Plus class="h-4 w-4" />
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Nouveau budget
         </button>
       </template>
@@ -44,7 +44,7 @@
         description="Créez une enveloppe pour suivre une catégorie de dépenses."
     >
       <button type="button" class="btn btn-primary mt-1" @click="openCreate">
-        <Plus class="h-4 w-4" />
+        <Plus class="h-4 w-4" aria-hidden="true" />
         Créer un budget
       </button>
     </EmptyState>

@@ -10,7 +10,7 @@
             aria-label="Aide des raccourcis clavier"
             @click="helpOpen = true"
         >
-          <Keyboard class="h-4 w-4" />
+          <Keyboard class="h-4 w-4" aria-hidden="true" />
         </button>
         <button
             type="button"
@@ -20,14 +20,14 @@
             aria-label="Catégoriser toutes les transactions avec l'IA"
             @click="predictAllTransactions"
         >
-          <Sparkles class="h-4 w-4" />
+          <Sparkles class="h-4 w-4" aria-hidden="true" />
         </button>
         <button type="button" class="btn btn-outline h-9" :disabled="isParsing" @click="fileInput?.click()">
-          <Upload class="h-4 w-4" />
+          <Upload class="h-4 w-4" aria-hidden="true" />
           <span class="hidden sm:inline">{{ isParsing ? 'Import…' : 'Importer' }}</span>
         </button>
         <button type="button" class="btn btn-primary h-9" @click="openCreate">
-          <Plus class="h-4 w-4" />
+          <Plus class="h-4 w-4" aria-hidden="true" />
           Nouvelle transaction
         </button>
       </template>
@@ -64,7 +64,7 @@
             description="Ajoutez un mouvement ou ajustez vos filtres."
         >
           <button type="button" class="btn btn-primary mt-1" @click="openCreate">
-            <Plus class="h-4 w-4" />
+            <Plus class="h-4 w-4" aria-hidden="true" />
             Nouvelle transaction
           </button>
         </EmptyState>
@@ -192,14 +192,14 @@
         Dépenses
       </button>
       <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" :disabled="isBulkUpdating" title="Catégoriser avec l'IA" @click="bulkCategorize">
-        <Sparkles class="h-4 w-4" />
+        <Sparkles class="h-4 w-4" aria-hidden="true" />
         IA
       </button>
 
       <span class="hidden h-4 w-px bg-border sm:block" />
 
       <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] text-negative hover:bg-destructive/10 sm:h-8" :disabled="isBulkUpdating" @click="bulkDelete">
-        <Trash2 class="h-4 w-4" />
+        <Trash2 class="h-4 w-4" aria-hidden="true" />
         Supprimer
       </button>
       <button type="button" class="btn btn-ghost h-11 px-2 text-[13px] sm:h-8" @click="clearSelection">Annuler</button>

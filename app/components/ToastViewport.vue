@@ -2,7 +2,7 @@
   <div
       aria-live="polite"
       aria-atomic="false"
-      class="pointer-events-none fixed inset-x-4 bottom-20 z-[70] flex flex-col items-center gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:items-end"
+      class="pointer-events-none fixed inset-x-4 bottom-safe z-[70] flex flex-col items-center gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:items-end"
   >
     <TransitionGroup name="toast" tag="div" class="flex w-full flex-col items-center gap-2 md:items-end">
       <div
@@ -12,7 +12,7 @@
           :class="toneClass(toast.tone)"
           role="status"
       >
-        <span class="h-2 w-2 shrink-0 rounded-full" :class="dotClass(toast.tone)" />
+        <span class="h-2 w-2 shrink-0 rounded-full" :class="dotClass(toast.tone)" aria-hidden="true" />
         <p class="min-w-0 flex-1">{{ toast.message }}</p>
         <button
             v-if="toast.action"
@@ -24,11 +24,11 @@
         </button>
         <button
             type="button"
-            class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:h-7 sm:w-7"
             aria-label="Fermer la notification"
             @click="dismiss(toast.id)"
         >
-          <X class="h-3.5 w-3.5" />
+          <X class="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
     </TransitionGroup>

@@ -2,7 +2,7 @@
   <div class="contents md:block md:mb-4">
     <div class="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-2 bg-background/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
       <div class="relative min-w-[200px] flex-1">
-        <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <input
             :value="search"
             type="search"
@@ -29,7 +29,7 @@
           aria-controls="transaction-advanced-filters"
           @click="advancedOpen = !advancedOpen"
       >
-        <SlidersHorizontal class="h-4 w-4" />
+        <SlidersHorizontal class="h-4 w-4" aria-hidden="true" />
         Filtres
         <Badge v-if="activeCount" tone="primary">{{ activeCount }}</Badge>
       </button>
@@ -113,7 +113,7 @@
           <PopoverTrigger as-child>
             <button type="button" class="input-base justify-between text-left" aria-label="Filtrer par catégories">
               <span class="truncate">{{ categoryLabel }}</span>
-              <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground" />
+              <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>
           </PopoverTrigger>
           <PopoverContent class="w-64 bg-popover p-2" align="start">
@@ -153,7 +153,7 @@
 
       <div class="flex items-end">
         <button type="button" class="btn btn-ghost h-9 w-full" @click="clearAll">
-          <RotateCcw class="h-4 w-4" />
+          <RotateCcw class="h-4 w-4" aria-hidden="true" />
           Réinitialiser
         </button>
       </div>
@@ -179,11 +179,11 @@
             @click.stop="emit('delete-view', view)"
             @keydown.enter.stop="emit('delete-view', view)"
         >
-          <X class="h-3 w-3" />
+          <X class="h-3 w-3" aria-hidden="true" />
         </span>
       </button>
       <button type="button" class="btn btn-ghost h-7 px-2 text-[13px]" @click="openSave">
-        <Plus class="h-3.5 w-3.5" />
+        <Plus class="h-3.5 w-3.5" aria-hidden="true" />
         Enregistrer la vue
       </button>
 
@@ -197,7 +197,7 @@
             @click="removeChip(chip)"
         >
           {{ chip.label }}
-          <X class="h-3 w-3" />
+          <X class="h-3 w-3" aria-hidden="true" />
         </button>
         <button type="button" class="text-[12px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" @click="clearAll">
           Tout effacer
