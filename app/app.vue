@@ -1,22 +1,14 @@
 <template>
   <div>
     <NuxtRouteAnnouncer />
-    <AppShell>
+    <NuxtLayout>
       <NuxtPage />
-    </AppShell>
+    </NuxtLayout>
   </div>
 </template>
 
 <script setup>
 import { onMounted } from 'vue'
-
-const { fetch: refreshSession } = useUserSession()
-await callOnce(refreshSession)
-
-const router = useRouter()
-router.afterEach(async () => {
-  await refreshSession()
-})
 
 onMounted(() => {
   const html = document.documentElement

@@ -1,13 +1,13 @@
 export default defineNuxtRouteMiddleware(async () => {
-    const { loggedIn, session, fetch: refreshSession } = useUserSession()
+    const { loggedIn, session, refresh } = useAuthSession()
 
-    if (!loggedIn.value) await refreshSession()
+    if (!loggedIn.value) await refresh()
 
     if (!loggedIn.value) {
-        return navigateTo('/login')
+        return navigateTo('/login', { replace: true })
     }
 
     if (session.value?.secure?.twoFactorPending) {
-        return navigateTo('/auth/2fa')
+        return navigateTo('/auth/2fa', { replace: true })
     }
 })

@@ -343,7 +343,7 @@ function onQuickAdded(payload) {
 
 async function logout() {
   await clearSession()
-  await navigateTo('/login')
+  await navigateTo('/login', { replace: true })
 }
 
 function onKeydown(event) {

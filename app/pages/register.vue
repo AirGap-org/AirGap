@@ -98,17 +98,15 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { Github, PieChart, ShieldCheck, Wallet } from 'lucide-vue-next'
 
-definePageMeta({ middleware: ['guest'] })
+definePageMeta({ middleware: ['guest'], layout: 'auth' })
 useHead({ title: 'AirGap | S\'enregistrer' })
 
 const form = reactive({ name: '', email: '', password: '', confirmPassword: '' })
 const errorMessage = ref('')
 const route = useRoute()
-const router = useRouter()
-const { fetch: refreshSession } = useUserSession()
 const { data: oauthProviders } = await useFetch('/api/auth/providers')
 const hasOAuthProvider = computed(() => Boolean(oauthProviders.value?.google || oauthProviders.value?.github))
 
@@ -128,10 +126,11 @@ async function handleRegister() {
       method: 'POST',
       body: { name: form.name, email: form.email, password: form.password },
     })
-    await refreshSession()
-    await router.push('/')
+    // Navigation complète : le serveur revalide le cookie et rend le dashboard.
+    window.location.replace('/')
   } catch (error) {
-    errorMessage.value = error.data?.message || 'Une erreur est survenue lors de l’inscription'
+    const data = (error as { data?: { message?: string } }).data
+    errorMessage.value = data?.message || 'Une erreur est survenue lors de l’inscription'
   }
 }
 </script>
