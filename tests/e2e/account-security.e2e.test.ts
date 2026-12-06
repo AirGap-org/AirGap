@@ -99,13 +99,36 @@ describe('E2E compte et sécurité', () => {
     })
 
     it('active la 2FA, génère des codes de secours et se connecte avec un code', async () => {
-        const setupResponse = await client.post<{ secret: string }>('/api/auth/2fa/setup', {})
+        const setupResponse = await client.post<{
+            secret: string
+            qrCode: string
+            otpauthUrl: string
+        }>('/api/auth/2fa/setup', {})
         expect(setupResponse.status).toBe(200)
+        expect(setupResponse.body.qrCode.startsWith('data:image/png;base64,')).toBe(true)
+        expect(setupResponse.body.otpauthUrl.startsWith('otpauth://totp/')).toBe(true)
+
+        // Le secret est enregistré, mais la 2FA n'est pas encore active.
+        const pendingStatus = await client.json<{ enabled: boolean; hasSecret: boolean }>('/api/auth/2fa/status')
+        expect(pendingStatus.status).toBe(200)
+        expect(pendingStatus.body).toMatchObject({ enabled: false, hasSecret: true })
 
         const code = generateTOTP(decodeBase32(setupResponse.body.secret), 30, 6)
         const enable = await client.post<{ recoveryCodes: string[] }>('/api/auth/2fa/enable', { code })
         expect(enable.status).toBe(200)
         expect(enable.body.recoveryCodes).toHaveLength(10)
+
+        const enabledStatus = await client.json<{
+            enabled: boolean
+            hasSecret: boolean
+            remainingRecoveryCodes: number
+        }>('/api/auth/2fa/status')
+        expect(enabledStatus.status).toBe(200)
+        expect(enabledStatus.body).toEqual({
+            enabled: true,
+            hasSecret: true,
+            remainingRecoveryCodes: 10
+        })
 
         const secondClient = new ApiClient()
         const login = await secondClient.post<{ requiresTwoFactor?: boolean }>('/api/auth/login', {
@@ -122,5 +145,30 @@ describe('E2E compte et sécurité', () => {
         expect(verify.body.usedRecoveryCode).toBe(true)
 
         expect((await secondClient.json('/api/dashboard')).status).toBe(200)
+
+        // Désactivation avec un code de secours (pas seulement un TOTP).
+        const disable = await client.post('/api/auth/2fa/disable', {
+            recoveryCode: enable.body.recoveryCodes[1]
+        })
+        expect(disable.status).toBe(200)
+
+        const disabledStatus = await client.json<{
+            enabled: boolean
+            hasSecret: boolean
+            remainingRecoveryCodes: number
+        }>('/api/auth/2fa/status')
+        expect(disabledStatus.body).toEqual({
+            enabled: false,
+            hasSecret: false,
+            remainingRecoveryCodes: 0
+        })
+
+        // Sans 2FA, la création d'un compte bancaire reste possible.
+        const account = await client.post<{ account: { id: string } }>('/api/accounts', {
+            accountName: `Compte sans 2FA ${suffix}`,
+            accountType: 'courant',
+            openingBalance: 0
+        })
+        expect(account.status).toBe(200)
     })
 })

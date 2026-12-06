@@ -12,6 +12,11 @@ export default defineNuxtConfig({
     runtimeConfig: {
         appSecret: process.env.NUXT_APP_SECRET || '',
         databaseUrl: '',
+        public: {
+            // Documentation de récupération 2FA (lien affiché sur /auth/2fa).
+            docsUrl: process.env.NUXT_PUBLIC_DOCS_URL
+                || 'https://gitlab.com/airgap-app/AirGap/-/blob/master/README.md#scripts-dexploitation',
+        },
         // N'activer QUE derrière un reverse proxy de confiance (nginx/Traefik)
         // qui strip le X-Forwarded-For entrant. Sinon l'IP client reste lue
         // depuis le socket (non spoofable).

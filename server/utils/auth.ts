@@ -62,11 +62,25 @@ export const requireAuth = async (event: H3Event) => {
             ...session.user,
             twoFactorEnabled: dbUser.twoFactorEnabled
         }
+        // La 2FA a été activée depuis une autre session : cette session doit
+        // repasser par la vérification, même si son cookie était encore valide.
+        const twoFactorPending = dbUser.twoFactorEnabled
 
         await setUserSession(event, {
             ...session,
-            user: syncedUser
+            user: syncedUser,
+            secure: {
+                ...session.secure,
+                twoFactorPending
+            }
         })
+
+        if (twoFactorPending) {
+            throw createError({
+                statusCode: 403,
+                message: 'La vérification 2FA est requise'
+            })
+        }
 
         return syncedUser
     }

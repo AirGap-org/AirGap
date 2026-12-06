@@ -307,10 +307,56 @@ précédées d'un backfill et testées sur une copie de base représentative.
 | `npm run db:check-emails` | Détecte les doublons d'email avant une migration d'unicité |
 | `npm run db:backfill-signatures` | Calcule les signatures d'import manquantes |
 | `npm run db:reencrypt` | Ré-encrypte les données v1 vers le format courant |
+| `npm run 2fa:reset -- email@exemple.fr` | Réinitialise la 2FA d'un compte bloqué (local/dev) |
+| `scripts/reset-2fa.sh email@exemple.fr` | Idem en production, via le conteneur PostgreSQL |
 | `scripts/backup-prod.sh` | Sauvegarde PostgreSQL compressée avec rétention |
 
 Les scripts Node lisent `NUXT_DATABASE_URL`, et `ENCRYPTION_KEY` pour le
 ré-encryptage.
+
+#### Réinitialiser la 2FA
+
+À utiliser quand un compte a la 2FA activée mais que l'utilisateur n'a plus
+d'application d'authentification ni de code de secours.
+
+```bash
+# Local / développement
+npm run 2fa:reset -- email@exemple.fr
+
+# Production : copier le script sur le serveur (le répertoire de prod ne
+# contient que le compose), puis l'exécuter.
+scp scripts/reset-2fa.sh <serveur>:<PROD_DIR>/
+ssh <serveur> 'cd <PROD_DIR> && ./reset-2fa.sh email@exemple.fr'
+```
+
+Sans copie du script, utiliser l'équivalent SQL ci-dessous directement dans le
+conteneur `db` avec `docker compose exec -T db psql ...`.
+
+La commande désactive la 2FA, supprime le secret TOTP et les codes de secours,
+puis incrémente `session_version` pour invalider les sessions en attente.
+L'utilisateur doit ensuite se déconnecter et se reconnecter.
+
+Équivalent SQL :
+
+```sql
+UPDATE users
+SET two_factor_enabled = false,
+    two_factor_secret = NULL,
+    session_version = session_version + 1,
+    "updatedAt" = now()
+WHERE email = 'email@exemple.fr';
+
+DELETE FROM "twoFactorRecoveryCodes"
+WHERE "userId" = (SELECT id FROM users WHERE email = 'email@exemple.fr');
+```
+
+La table `"twoFactorRecoveryCodes"` est créée par la migration `0011`. Si elle
+est absente, appliquer les migrations (`npm run db:migrate` ou redémarrer le
+conteneur applicatif, dont l'entrypoint exécute `drizzle-kit migrate`).
+
+La vérification 2FA reste obligatoire à la connexion quand elle est activée :
+ces commandes servent uniquement à récupérer un compte dont le second facteur
+est perdu ou mal configuré.
 
 ## 🧪 Tests
 

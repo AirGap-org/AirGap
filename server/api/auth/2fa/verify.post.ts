@@ -38,7 +38,11 @@ export default defineEventHandler(async (event) => {
     const user = await getUserTwoFactorSecret(session.user.id)
 
     if (!user?.twoFactorSecret) {
-        throw createError({ statusCode: 400, message: '2FA non configurée' })
+        throw createError({
+            statusCode: 409,
+            message: 'La 2FA est activée sur ce compte mais aucun secret valide n’est configuré. '
+                + 'Contactez l’administrateur de l’instance : la procédure de réinitialisation est décrite dans la documentation.'
+        })
     }
 
     const isRecoveryCode = Boolean(result.data.recoveryCode)
