@@ -622,27 +622,27 @@ describe('E2E CRUD', () => {
         const firstDashboard = await alice.json<{
             netWorth: number
             selectedAccountId: string | null
-            currentMonth: { income: number; expense: number }
+            currentPeriod: { income: number; expense: number }
         }>(`/api/dashboard?accountId=${firstAccountId}`)
         expect(firstDashboard.status).toBe(200)
         expect(firstDashboard.body.selectedAccountId).toBe(firstAccountId)
         expect(firstDashboard.body.netWorth).toBe(370)
-        expect(firstDashboard.body.currentMonth.income).toBe(100)
-        expect(firstDashboard.body.currentMonth.expense).toBe(30)
+        expect(firstDashboard.body.currentPeriod.income).toBe(100)
+        expect(firstDashboard.body.currentPeriod.expense).toBe(30)
 
         const secondDashboard = await alice.json<{
             netWorth: number
-            currentMonth: { income: number; expense: number }
+            currentPeriod: { income: number; expense: number }
         }>(`/api/dashboard?accountId=${secondAccountId}`)
         expect(secondDashboard.status).toBe(200)
         expect(secondDashboard.body.netWorth).toBe(30)
-        expect(secondDashboard.body.currentMonth.income).toBe(0)
-        expect(secondDashboard.body.currentMonth.expense).toBe(20)
+        expect(secondDashboard.body.currentPeriod.income).toBe(0)
+        expect(secondDashboard.body.currentPeriod.expense).toBe(20)
 
-        const allDashboard = await alice.json<{ currentMonth: { income: number; expense: number } }>('/api/dashboard')
+        const allDashboard = await alice.json<{ currentPeriod: { income: number; expense: number } }>('/api/dashboard')
         expect(allDashboard.status).toBe(200)
-        expect(allDashboard.body.currentMonth.income).toBe(100)
-        expect(allDashboard.body.currentMonth.expense).toBe(50)
+        expect(allDashboard.body.currentPeriod.income).toBe(100)
+        expect(allDashboard.body.currentPeriod.expense).toBe(50)
 
         const firstCalendar = await alice.json<{
             initialBalance: number

@@ -34,7 +34,7 @@
         </button>
       </div>
 
-      <div v-if="!collapsed" class="px-3 pb-3">
+      <div v-if="!collapsed && accountFilterAvailable" class="px-3 pb-3">
         <p class="mb-1 px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Compte actif</p>
         <Select :model-value="selectedAccount" @update:model-value="setAccount">
           <SelectTrigger class="h-9 w-full bg-card" aria-label="Sélectionner un compte">
@@ -134,7 +134,7 @@
           <span class="kbd ml-auto hidden sm:inline-flex">⌘K</span>
         </button>
 
-        <details class="relative shrink-0 md:hidden">
+        <details v-if="accountFilterAvailable" class="relative shrink-0 md:hidden">
           <summary
               class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden"
               aria-label="Changer de compte"
@@ -243,6 +243,8 @@ const dataVersion = useState('data-version', () => 0)
 const { data: accountsData } = await useFetch('/api/accounts', { key: 'shell-accounts' })
 
 const activeAccounts = computed(() => (accountsData.value?.accounts ?? []).filter((account) => !account.isArchived))
+const accountScopedPaths = new Set(['/', '/transactions', '/budget'])
+const accountFilterAvailable = computed(() => accountScopedPaths.has(route.path))
 const selectedAccount = computed(() => {
   const value = route.query.account
   return typeof value === 'string' && value ? value : 'all'
@@ -285,7 +287,7 @@ const mobileLinks = [
 ]
 
 function navTarget(path) {
-  if (selectedAccount.value === 'all') return path
+  if (!accountFilterAvailable.value || selectedAccount.value === 'all') return path
   return { path, query: { account: selectedAccount.value } }
 }
 

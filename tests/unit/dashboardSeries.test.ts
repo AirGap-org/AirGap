@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBalanceSeries, buildIncomeExpenseSeries } from '../../app/lib/dashboardSeries'
+import { buildBalanceSeries, buildIncomeExpenseSeries, buildPeriodBalanceSeries } from '../../app/lib/dashboardSeries'
 
 const transaction = (
     date: Date,
@@ -72,5 +72,35 @@ describe('buildBalanceSeries', () => {
         expect(series).toHaveLength(2)
         expect(series[0]?.balance).toBe(100)
         expect(series[1]?.balance).toBe(250)
+    })
+})
+
+describe('buildPeriodBalanceSeries', () => {
+    it('suit le solde jour par jour sur un mois', () => {
+        const series = buildPeriodBalanceSeries([
+            transaction(new Date(2026, 2, 10), 40, 'expense'),
+            transaction(new Date(2026, 2, 15), 100, 'income')
+        ], 1000, 'month', 2026, 3, 1)
+
+        expect(series.map((point) => point.balance)).toEqual([1000, 960, 1060])
+        expect(series[0]?.dateLabel).toBe('Début')
+    })
+
+    it('suit le solde mois par mois sur un trimestre', () => {
+        const series = buildPeriodBalanceSeries([
+            transaction(new Date(2026, 3, 10), 80, 'income'),
+            transaction(new Date(2026, 4, 10), 20, 'expense')
+        ], 500, 'quarter', 2026, 6, 2)
+
+        expect(series.map((point) => point.balance)).toEqual([500, 580, 560])
+    })
+
+    it('ignore les mouvements hors de la période', () => {
+        const series = buildPeriodBalanceSeries([
+            transaction(new Date(2026, 2, 10), 40, 'expense'),
+            transaction(new Date(2026, 5, 10), 999, 'income')
+        ], 100, 'month', 2026, 3, 1)
+
+        expect(series.map((point) => point.balance)).toEqual([100, 60])
     })
 })

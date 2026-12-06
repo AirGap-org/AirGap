@@ -3,7 +3,23 @@
     <PageHeader
         title="Vue d'ensemble"
         description="Votre situation financière, sans bruit."
-    />
+    >
+      <template #actions>
+        <div class="flex gap-1 rounded-lg border border-border bg-muted p-1" role="group" aria-label="Période d’analyse">
+          <button
+              v-for="option in periodOptions"
+              :key="option.value"
+              type="button"
+              class="cursor-pointer rounded-md px-3 py-1 text-[13px] font-medium transition-colors"
+              :class="period === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+              :aria-pressed="period === option.value"
+              @click="period = option.value"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+      </template>
+    </PageHeader>
 
     <div class="grid gap-4 lg:grid-cols-3">
       <section class="card p-6 lg:col-span-2">
@@ -17,7 +33,7 @@
           <span class="delta" :class="balanceChange >= 0 ? 'text-positive' : 'text-negative'">
             {{ formatPercent(balanceChange) }}
           </span>
-          <span>vs mois dernier</span>
+          <span>{{ previousPeriodLabel }}</span>
         </div>
 
         <div class="mt-6 divide-y divide-border border-t border-border">
@@ -40,20 +56,20 @@
 
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <section class="card p-5">
-          <p class="stat-label">Revenus ce mois</p>
-          <p class="stat-value mt-1">{{ formatCurrency(monthlyIncome) }}</p>
+          <p class="stat-label">Revenus {{ periodLabel }}</p>
+          <p class="stat-value mt-1">{{ formatCurrency(periodIncome) }}</p>
           <p v-if="incomeChange !== null" class="mt-1 text-[13px] text-muted-foreground">
             <span class="delta" :class="incomeChange >= 0 ? 'text-positive' : 'text-negative'">{{ formatPercent(incomeChange) }}</span>
-            <span class="ml-1">vs mois dernier</span>
+            <span class="ml-1">{{ previousPeriodLabel }}</span>
           </p>
         </section>
 
         <section class="card p-5">
-          <p class="stat-label">Dépenses ce mois</p>
-          <p class="stat-value mt-1 text-negative">{{ formatCurrency(monthlyExpense) }}</p>
+          <p class="stat-label">Dépenses {{ periodLabel }}</p>
+          <p class="stat-value mt-1 text-negative">{{ formatCurrency(periodExpense) }}</p>
           <p v-if="expenseChange !== null" class="mt-1 text-[13px] text-muted-foreground">
             <span class="delta" :class="expenseChange <= 0 ? 'text-positive' : 'text-negative'">{{ formatPercent(expenseChange) }}</span>
-            <span class="ml-1">vs mois dernier</span>
+            <span class="ml-1">{{ previousPeriodLabel }}</span>
           </p>
         </section>
       </div>
@@ -107,7 +123,7 @@
       </section>
     </div>
 
-    <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" />
+    <AnalyticsSection class="mt-8" :account-id="accountId === 'all' ? '' : accountId" :period="period" />
   </div>
 </template>
 
@@ -125,13 +141,42 @@ const requestFetch = useRequestFetch()
 const dataVersion = useState('data-version', () => 0)
 
 const accountId = ref(typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all')
+const period = ref(parsePeriod(route.query.period))
+
+const periodOptions = [
+    { value: 'month', label: 'Mois' },
+    { value: 'quarter', label: 'Trimestre' },
+    { value: 'year', label: 'Année' },
+]
+
+const periodLabels = {
+    month: 'ce mois',
+    quarter: 'ce trimestre',
+    year: 'cette année',
+}
+
+const previousPeriodLabels = {
+    month: 'vs mois précédent',
+    quarter: 'vs trimestre précédent',
+    year: 'vs année précédente',
+}
+
+function parsePeriod(value) {
+    return value === 'quarter' || value === 'year' ? value : 'month'
+}
+
+const periodLabel = computed(() => periodLabels[period.value])
+const previousPeriodLabel = computed(() => previousPeriodLabels[period.value])
 
 const { data: dashboard, pending: loading, error, refresh: refreshDashboard } = useAsyncData(
     'dashboard',
     () => requestFetch('/api/dashboard', {
-      query: accountId.value !== 'all' ? { accountId: accountId.value } : {}
+      query: {
+        ...(accountId.value !== 'all' ? { accountId: accountId.value } : {}),
+        period: period.value,
+      }
     }),
-    { lazy: true, server: true, watch: [accountId] }
+    { lazy: true, server: true, watch: [accountId, period] }
 )
 
 const { data: budgetsData, refresh: refreshBudgets } = await useFetch('/api/budgets', { key: 'overview-budgets' })
@@ -158,35 +203,51 @@ watch(() => route.query.account, (value) => {
   if (next !== accountId.value) accountId.value = next
 })
 
+watch(period, async (value) => {
+  const query = { ...route.query }
+  if (value === 'month') delete query.period
+  else query.period = value
+  await router.replace({ query })
+})
+
+watch(() => route.query.period, (value) => {
+  const next = parsePeriod(value)
+  if (next !== period.value) period.value = next
+})
+
 const balance = computed(() => dashboard.value?.netWorth ?? 0)
-const monthlyIncome = computed(() => dashboard.value?.currentMonth.income ?? 0)
-const monthlyExpense = computed(() => dashboard.value?.currentMonth.expense ?? 0)
-const prevIncome = computed(() => dashboard.value?.previousMonth.income ?? 0)
-const prevExpense = computed(() => dashboard.value?.previousMonth.expense ?? 0)
+const periodIncome = computed(() => dashboard.value?.currentPeriod.income ?? 0)
+const periodExpense = computed(() => dashboard.value?.currentPeriod.expense ?? 0)
+const prevIncome = computed(() => dashboard.value?.previousPeriod.income ?? 0)
+const prevExpense = computed(() => dashboard.value?.previousPeriod.expense ?? 0)
 const recentTransactions = computed(() => (dashboard.value?.recentTransactions ?? []).slice(0, 5))
 
 const netWorthLabel = computed(() => accountId.value === 'all' ? 'Patrimoine total' : 'Solde du compte')
 
-const incomeChange = computed(() => prevIncome.value === 0 ? null : ((monthlyIncome.value - prevIncome.value) / Math.abs(prevIncome.value)) * 100)
-const expenseChange = computed(() => prevExpense.value === 0 ? null : ((monthlyExpense.value - prevExpense.value) / Math.abs(prevExpense.value)) * 100)
+const incomeChange = computed(() => prevIncome.value === 0 ? null : ((periodIncome.value - prevIncome.value) / Math.abs(prevIncome.value)) * 100)
+const expenseChange = computed(() => prevExpense.value === 0 ? null : ((periodExpense.value - prevExpense.value) / Math.abs(prevExpense.value)) * 100)
 const balanceChange = computed(() => {
-  const current = monthlyIncome.value - monthlyExpense.value
+  const current = periodIncome.value - periodExpense.value
   const previous = prevIncome.value - prevExpense.value
   return previous === 0 ? null : ((current - previous) / Math.abs(previous)) * 100
 })
 
 const budgetSnapshot = computed(() => {
-  const transactions = transactionsData.value?.transactions ?? []
-  return (budgetsData.value?.budgets ?? []).slice(0, 3).map((budget) => {
-    const spent = computeBudgetSpent(budget, transactions)
-    const amount = Number(budget.amount) || 0
-    return {
-      ...budget,
-      spent,
-      over: spent > amount,
-      progress: amount > 0 ? (spent / amount) * 100 : 0,
-    }
-  })
+  const transactions = (transactionsData.value?.transactions ?? [])
+      .filter((transaction) => accountId.value === 'all' || transaction.accountId === accountId.value)
+  return (budgetsData.value?.budgets ?? [])
+      .filter((budget) => accountId.value === 'all' || budget.accountId === accountId.value)
+      .slice(0, 3)
+      .map((budget) => {
+        const spent = computeBudgetSpent(budget, transactions)
+        const amount = Number(budget.amount) || 0
+        return {
+          ...budget,
+          spent,
+          over: spent > amount,
+          progress: amount > 0 ? (spent / amount) * 100 : 0,
+        }
+      })
 })
 
 const formatCurrency = (value) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0)

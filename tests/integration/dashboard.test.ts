@@ -41,8 +41,34 @@ describe('getDashboard', () => {
         const dashboard = await getDashboard(user.id)
 
         expect(dashboard.totals).toEqual({ income: 150, expense: 50, balance: 100 })
-        expect(dashboard.currentMonth).toEqual({ income: 100, expense: 40, balance: 60 })
-        expect(dashboard.previousMonth).toEqual({ income: 50, expense: 10, balance: 40 })
+        expect(dashboard.currentPeriod).toEqual({ income: 100, expense: 40, balance: 60 })
+        expect(dashboard.previousPeriod).toEqual({ income: 50, expense: 10, balance: 40 })
+        expect(dashboard.period).toBe('month')
         expect(dashboard.recentTransactions).toHaveLength(4)
+    })
+
+    it('agrège le trimestre et l’année avec leur période précédente', async () => {
+        const user = await createUser()
+        const now = new Date()
+        const year = now.getFullYear()
+        const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3
+
+        await insertTransaction(user.id, '300', 'revenu', new Date(year, quarterStartMonth, 10))
+        await insertTransaction(user.id, '120', 'depense', new Date(year, quarterStartMonth + 1, 10))
+        await insertTransaction(user.id, '80', 'revenu', new Date(year, quarterStartMonth + 2, 10))
+        const previousQuarterDate = new Date(year, quarterStartMonth - 2, 10)
+        await insertTransaction(user.id, '40', 'depense', previousQuarterDate)
+        await insertTransaction(user.id, '500', 'revenu', new Date(year - 1, 5, 10))
+
+        const quarter = await getDashboard(user.id, undefined, 'quarter')
+        expect(quarter.period).toBe('quarter')
+        expect(quarter.currentPeriod).toEqual({ income: 380, expense: 120, balance: 260 })
+        expect(quarter.previousPeriod).toEqual({ income: 0, expense: 40, balance: -40 })
+
+        const yearExpense = previousQuarterDate.getFullYear() === year ? 160 : 120
+        const yearDashboard = await getDashboard(user.id, undefined, 'year')
+        expect(yearDashboard.period).toBe('year')
+        expect(yearDashboard.currentPeriod).toEqual({ income: 380, expense: yearExpense, balance: 380 - yearExpense })
+        expect(yearDashboard.previousPeriod).toEqual({ income: 500, expense: 0, balance: 500 })
     })
 })

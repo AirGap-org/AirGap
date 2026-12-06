@@ -76,6 +76,72 @@ export const buildIncomeExpenseSeries = (
 }
 
 /**
+ * Construit l'évolution du solde sur la période sélectionnée. Le mois est
+ * découpé par jour, le trimestre et l'année par mois.
+ */
+export const buildPeriodBalanceSeries = (
+    transactions: DashboardTransaction[],
+    initialBalance: number,
+    period: DashboardPeriod,
+    year: number,
+    month: number,
+    quarter: number
+): BalancePoint[] => {
+    const start = period === 'month'
+        ? new Date(year, month - 1, 1)
+        : period === 'quarter'
+            ? new Date(year, (quarter - 1) * 3, 1)
+            : new Date(year, 0, 1)
+    const end = period === 'month'
+        ? new Date(year, month, 1)
+        : period === 'quarter'
+            ? new Date(year, (quarter - 1) * 3 + 3, 1)
+            : new Date(year + 1, 0, 1)
+
+    const sorted = transactions
+        .filter((transaction) => {
+            const date = new Date(transaction.date)
+            return date >= start && date < end
+        })
+        .sort((left, right) => new Date(left.date).getTime() - new Date(right.date).getTime())
+
+    if (sorted.length === 0 && initialBalance === 0) return []
+
+    const startLabel = 'Début'
+    const points = new Map<string, number>()
+
+    if (period === 'month') {
+        let running = initialBalance
+        for (const transaction of sorted) {
+            const date = new Date(transaction.date)
+            const amount = Math.abs(Number(transaction.amount))
+            const signed = transaction.typeStr === 'expense' || (!transaction.typeStr && Number(transaction.amount) < 0)
+                ? -amount
+                : amount
+            running += signed
+            points.set(dayKey(date), running)
+        }
+    } else {
+        let running = initialBalance
+        for (const transaction of sorted) {
+            const amount = Math.abs(Number(transaction.amount))
+            const signed = transaction.typeStr === 'expense' || (!transaction.typeStr && Number(transaction.amount) < 0)
+                ? -amount
+                : amount
+            running += signed
+            points.set(monthKey(new Date(transaction.date)), running)
+        }
+    }
+
+    const series: BalancePoint[] = [
+        { dateLabel: startLabel, balance: initialBalance },
+        ...Array.from(points, ([dateLabel, balance]) => ({ dateLabel, balance })),
+    ]
+
+    return series.filter((point, index) => index === 0 || point.dateLabel !== series[index - 1]?.dateLabel)
+}
+
+/**
  * Construit l'évolution du solde à partir du solde d'ouverture de la période
  * (solde initial + mouvements antérieurs) et des transactions de l'année.
  */

@@ -98,6 +98,9 @@ const transactions = ref([])
 const showModal = ref(false)
 const editingBudget = ref(null)
 const periodFilter = ref('all')
+const route = useRoute()
+
+const accountFilter = computed(() => typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all')
 
 const periodFilters = [
   { value: 'all', label: 'Tous' },
@@ -106,7 +109,10 @@ const periodFilters = [
 ]
 
 const visibleBudgets = computed(() => {
-  const sorted = [...budgets.value].sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
+  const scoped = budgets.value.filter((budget) =>
+      accountFilter.value === 'all' || budget.accountId === accountFilter.value
+  )
+  const sorted = [...scoped].sort((a, b) => new Date(b.startDate) - new Date(a.startDate))
   if (periodFilter.value === 'all') return sorted
   return sorted.filter((budget) => budgetPeriod(budget) === periodFilter.value)
 })
