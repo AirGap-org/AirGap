@@ -9,12 +9,8 @@ import {enforceRateLimit} from "#server/utils/rateLimit";
 import {mapWithConcurrency} from "#server/utils/concurrency";
 import {resolveCategoryId} from "#server/utils/categoryMatching";
 import type {CategoryCandidate} from "#server/utils/categoryMatching";
+import { getAiPredictUrl } from "#server/utils/aiPredict";
 import { useRuntimeConfig } from '#imports';
-
-const getAiPredictUrl = () => {
-    const config = useRuntimeConfig();
-    return config.ai?.predictUrl || process.env.AIRGAP_AI_PREDICT_URL || 'https://airgap-ai.aldwin-weber.fr/predire';
-};
 
 const classifySchema = z.object({
     transactions: z.array(z.object({
@@ -46,9 +42,11 @@ const MAX_AI_LOOKUPS = 200;
 const buildLookupKey = (description: string, amount: number) =>
     `${description.toLowerCase()}|${amount >= 0 ? 'in' : 'out'}`;
 
-const predictCategory = async (description: string, amount: number): Promise<PredictionResult> => {
+const predictCategory = async (predictUrl: string, description: string, amount: number): Promise<PredictionResult> => {
+    if (!predictUrl) return AI_UNAVAILABLE;
+
     try {
-        const response = await fetch(getAiPredictUrl(), {
+        const response = await fetch(predictUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -97,7 +95,7 @@ const loadAvailableCategories = async (userId: string): Promise<CategoryCandidat
  * Classe les transactions en un minimum d'appels IA : une requête par libellé
  * unique (et non par ligne), avec arrêt immédiat si le service tombe.
  */
-const classifyWithAi = async (transactions: TransactionToClassify[], userId: string) => {
+const classifyWithAi = async (transactions: TransactionToClassify[], userId: string, predictUrl: string) => {
     const availableCategories = await loadAvailableCategories(userId);
 
     const pending = new Map<string, PendingLookup>();
@@ -123,7 +121,7 @@ const classifyWithAi = async (transactions: TransactionToClassify[], userId: str
     await mapWithConcurrency(lookups, 3, async ([key, lookup]) => {
         if (aiUnavailable) return;
 
-        const prediction = await predictCategory(lookup.description, lookup.amount);
+        const prediction = await predictCategory(predictUrl, lookup.description, lookup.amount);
 
         if (prediction === AI_UNAVAILABLE) {
             aiUnavailable = true;
@@ -166,7 +164,7 @@ const classifyWithAi = async (transactions: TransactionToClassify[], userId: str
 export default defineEventHandler(async (event) => {
     const user = await requireAuth(event);
 
-    await enforceRateLimit('classify', user.id, 60)
+    await enforceRateLimit('classify', user.id, 60, { event })
 
     const result = await readValidatedBody(event, (body) => classifySchema.safeParse(body));
 
@@ -184,7 +182,10 @@ export default defineEventHandler(async (event) => {
     )
 
     const config = useRuntimeConfig()
-    const aiEnabled = config.ai?.enabled !== false
+    const predictUrl = getAiPredictUrl()
+    // Sans URL configurée, l'IA est traitée comme désactivée : un import CSV ne
+    // doit jamais échouer à cause d'un service externe absent.
+    const aiEnabled = config.ai?.enabled !== false && Boolean(predictUrl)
 
     if (!aiEnabled) {
         return {
@@ -199,7 +200,7 @@ export default defineEventHandler(async (event) => {
     }
 
     return {
-        transactions: await classifyWithAi(transactions, user.id),
+        transactions: await classifyWithAi(transactions, user.id, predictUrl),
         aiEnabled: true
     };
 });

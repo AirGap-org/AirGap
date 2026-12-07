@@ -1,5 +1,7 @@
 const getAiOrigin = (): string => {
-    const url = process.env.AIRGAP_AI_PREDICT_URL || 'https://airgap-ai.aldwin-weber.fr/predire'
+    const url = process.env.NUXT_AI_PREDICT_URL || process.env.AIRGAP_AI_PREDICT_URL
+
+    if (!url) return ''
 
     try {
         return new URL(url).origin

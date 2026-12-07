@@ -1,6 +1,12 @@
 import { z } from 'zod'
 import { requireAuth } from '#server/utils/auth'
-import { checkRateLimit, consumeRateLimitAttempt } from '#server/utils/rateLimit'
+import { checkRateLimit, consumeRateLimitAttempt, rateLimitError } from '#server/utils/rateLimit'
+import {
+    getAiPredictUrl,
+    resolveAiPredictLockoutMinutes,
+    resolveAiPredictMaxAttempts
+} from '#server/utils/aiPredict'
+import { useRuntimeConfig } from '#imports'
 
 const predictSchema = z.object({
     libelle: z.string().trim().min(1, 'Libellé requis').max(200, 'Libellé trop long'),
@@ -9,11 +15,6 @@ const predictSchema = z.object({
 
 const AI_TIMEOUT_MS = 5_000
 const AI_MAX_RESPONSE_BYTES = 20_000
-
-const getAiPredictUrl = () => {
-    const config = useRuntimeConfig()
-    return config.ai?.predictUrl || process.env.AIRGAP_AI_PREDICT_URL || 'https://airgap-ai.aldwin-weber.fr/predire'
-}
 
 export default defineEventHandler(async (event) => {
     const user = await requireAuth(event)
@@ -35,24 +36,30 @@ export default defineEventHandler(async (event) => {
         })
     }
 
-    const rl = await checkRateLimit('ai-predict', user.id)
-    if (!rl.allowed) {
+    const predictUrl = getAiPredictUrl()
+
+    if (!predictUrl) {
         throw createError({
-            statusCode: 429,
-            message: `Trop de prédictions. Réessayez dans ${rl.retryAfterSec}s.`
+            statusCode: 503,
+            message: 'Le service de prédiction IA n’est pas configuré.'
         })
     }
 
-    const attempt = await consumeRateLimitAttempt('ai-predict', user.id, 30)
+    const maxAttempts = resolveAiPredictMaxAttempts(config.ai?.predictMaxAttempts)
+    const lockoutMinutes = resolveAiPredictLockoutMinutes(config.ai?.lockoutMinutes)
+
+    const rl = await checkRateLimit('ai-predict', user.id)
+    if (!rl.allowed) {
+        throw rateLimitError(rl.retryAfterSec, `Trop de prédictions. Réessayez dans ${rl.retryAfterSec}s.`, event)
+    }
+
+    const attempt = await consumeRateLimitAttempt('ai-predict', user.id, maxAttempts, lockoutMinutes)
     if (!attempt.allowed) {
-        throw createError({
-            statusCode: 429,
-            message: `Trop de prédictions. Réessayez dans ${attempt.retryAfterSec}s.`
-        })
+        throw rateLimitError(attempt.retryAfterSec, `Trop de prédictions. Réessayez dans ${attempt.retryAfterSec}s.`, event)
     }
 
     try {
-        const response = await fetch(getAiPredictUrl(), {
+        const response = await fetch(predictUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -81,7 +88,7 @@ export default defineEventHandler(async (event) => {
         console.error('Erreur lors de la prédiction IA:', error)
         throw createError({
             statusCode: 502,
-            message: 'Erreur lors de la prédiction.'
+            message: 'Le service de prédiction IA est indisponible.'
         })
     }
 })

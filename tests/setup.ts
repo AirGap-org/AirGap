@@ -7,8 +7,29 @@ process.env.AI_ENABLED = 'false'
 const { createError } = await import('h3')
 const { encryptText, decryptText } = await import('../server/utils/crypto')
 
+// `useStorage` est un auto-import Nitro : en test unitaire, fournir un stockage
+// mémoire équivalent (utilisé notamment par le rate-limit).
+const memoryStorage = new Map<string, unknown>()
+const useStorage = () => ({
+    getItem: async <T = unknown>(key: string): Promise<T | null> => {
+        return memoryStorage.has(key) ? (memoryStorage.get(key) as T) : null
+    },
+    setItem: async (key: string, value: unknown): Promise<void> => {
+        memoryStorage.set(key, value)
+    },
+    removeItem: async (key: string): Promise<void> => {
+        memoryStorage.delete(key)
+    },
+    hasItem: async (key: string): Promise<boolean> => memoryStorage.has(key),
+    getKeys: async (): Promise<string[]> => [...memoryStorage.keys()],
+    clear: async (): Promise<void> => {
+        memoryStorage.clear()
+    }
+})
+
 Object.assign(globalThis, {
     createError,
     encryptText,
-    decryptText
+    decryptText,
+    useStorage
 })

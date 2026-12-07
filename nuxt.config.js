@@ -35,7 +35,12 @@ export default defineNuxtConfig({
         },
         ai: {
             enabled: (process.env.NUXT_AI_ENABLED ?? process.env.AI_ENABLED) !== 'false',
-            predictUrl: process.env.NUXT_AI_PREDICT_URL || process.env.AIRGAP_AI_PREDICT_URL || 'https://airgap-ai.aldwin-weber.fr/predire',
+            // Aucun fallback public : le service n'est joignable qu'en interne.
+            predictUrl: process.env.NUXT_AI_PREDICT_URL || process.env.AIRGAP_AI_PREDICT_URL || '',
+            // Quota de prédictions par utilisateur, surchargeable au runtime
+            // via NUXT_AI_PREDICT_MAX_ATTEMPTS / NUXT_AI_PREDICT_LOCKOUT_MINUTES.
+            predictMaxAttempts: Number(process.env.NUXT_AI_PREDICT_MAX_ATTEMPTS) || 120,
+            lockoutMinutes: Number(process.env.NUXT_AI_PREDICT_LOCKOUT_MINUTES) || 15,
         },
         oauth: {
             // À surcharger à l'exécution avec NUXT_OAUTH_GOOGLE_CLIENT_ID/SECRET
