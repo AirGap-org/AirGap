@@ -19,6 +19,11 @@ describe('configuration de la prédiction IA', () => {
         expect(resolveAiPredictUrl(' http://airgap-ai:8000/predire ')).toBe('http://airgap-ai:8000/predire')
     })
 
+    it('lit encore l’ancienne variable AIRGAP_AI_PREDICT_URL en dernier recours', () => {
+        expect(resolveAiPredictUrl('', 'http://airgap-ai:8000/predire')).toBe('http://airgap-ai:8000/predire')
+        expect(resolveAiPredictUrl('http://runtime/predire', 'http://legacy/predire')).toBe('http://runtime/predire')
+    })
+
     it('applique les valeurs par défaut du quota', () => {
         expect(resolveAiPredictMaxAttempts(undefined)).toBe(DEFAULT_AI_PREDICT_MAX_ATTEMPTS)
         expect(resolveAiPredictMaxAttempts('')).toBe(DEFAULT_AI_PREDICT_MAX_ATTEMPTS)

@@ -48,6 +48,9 @@ services:
     env_file: ".env"
     environment:
       # L'IA reste sur le réseau interne : aucun libellé ne transite par Internet.
+      # NUXT_ est la surcharge runtime lue par Nuxt ; AIRGAP_ reste supportée
+      # pour les instances existantes.
+      NUXT_AI_PREDICT_URL: "http://airgap-ai:8000/predire"
       AIRGAP_AI_PREDICT_URL: "http://airgap-ai:8000/predire"
     cap_drop:
       - ALL
