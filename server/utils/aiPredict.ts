@@ -11,11 +11,15 @@ export const DEFAULT_AI_PREDICT_LOCKOUT_MINUTES = 15
  * Une URL vide signifie « IA non configurée » et doit désactiver les appels
  * réseau plutôt que de tomber sur un hôte mort.
  */
-export const resolveAiPredictUrl = (value?: string | null): string => (value || '').trim()
+export const resolveAiPredictUrl = (value?: string | null, legacyValue?: string | null): string =>
+    (value || legacyValue || '').trim()
 
 export const getAiPredictUrl = (): string => {
     const config = useRuntimeConfig()
-    return resolveAiPredictUrl(config.ai?.predictUrl)
+    // `AIRGAP_AI_PREDICT_URL` est l'ancienne variable posée par le compose :
+    // elle reste lue pour ne pas casser une instance existante, mais la
+    // surcharge officielle au runtime est `NUXT_AI_PREDICT_URL`.
+    return resolveAiPredictUrl(config.ai?.predictUrl, process.env.AIRGAP_AI_PREDICT_URL)
 }
 
 /** Quota de prédictions par utilisateur et par fenêtre (runtime, sans rebuild). */
