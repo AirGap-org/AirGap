@@ -7,6 +7,9 @@ export const useRuntimeConfig = () => ({
         lockoutMinutes: 15
     },
     ai: {
-        predictUrl: 'http://127.0.0.1:1'
+        enabled: true,
+        predictUrl: 'http://127.0.0.1:1',
+        predictMaxAttempts: 120,
+        lockoutMinutes: 15
     }
 })

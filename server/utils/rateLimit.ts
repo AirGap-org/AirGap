@@ -1,3 +1,5 @@
+import { setResponseHeader } from 'h3'
+import type { H3Event } from 'h3'
 import { useRuntimeConfig } from '#imports'
 
 /**
@@ -46,13 +48,13 @@ type RateLimitState = {
 /**
  * Lit la config au moment de l'appel (contexte de requête), pas à l'import.
  */
-const getThresholds = (maxAttemptsOverride?: number) => {
+const getThresholds = (maxAttemptsOverride?: number, lockoutMinutesOverride?: number) => {
     const config = useRuntimeConfig()
     const defaultMax: number = Number(config.rateLimit?.maxAttempts) || 5
-    const lockoutMs: number = (Number(config.rateLimit?.lockoutMinutes) || 15) * 60 * 1000
+    const defaultLockout: number = Number(config.rateLimit?.lockoutMinutes) || 15
     return {
         maxAttempts: maxAttemptsOverride ?? defaultMax,
-        lockoutMs
+        lockoutMs: (lockoutMinutesOverride ?? defaultLockout) * 60 * 1000
     }
 }
 
@@ -68,7 +70,12 @@ export const checkRateLimit = async (scope: string, key: string): Promise<{ allo
     return { allowed: true, retryAfterSec: 0 }
 }
 
-export const consumeRateLimitAttempt = async (scope: string, key: string, maxAttemptsOverride?: number): Promise<{ allowed: boolean; retryAfterSec: number; remaining: number }> => {
+export const consumeRateLimitAttempt = async (
+    scope: string,
+    key: string,
+    maxAttemptsOverride?: number,
+    lockoutMinutesOverride?: number
+): Promise<{ allowed: boolean; retryAfterSec: number; remaining: number }> => {
     const storageKey = `rl:${scope}:${key}`
     const now = Date.now()
     const state = (await storage.getItem<RateLimitState>(storageKey)) ?? { attempts: 0, lockedUntil: 0 }
@@ -77,7 +84,7 @@ export const consumeRateLimitAttempt = async (scope: string, key: string, maxAtt
         return { allowed: false, retryAfterSec: Math.ceil((state.lockedUntil - now) / 1000), remaining: 0 }
     }
 
-    const { maxAttempts, lockoutMs } = getThresholds(maxAttemptsOverride)
+    const { maxAttempts, lockoutMs } = getThresholds(maxAttemptsOverride, lockoutMinutesOverride)
 
     state.attempts += 1
     let remaining = maxAttempts - state.attempts
@@ -97,23 +104,44 @@ export const resetRateLimit = async (scope: string, key: string): Promise<void> 
     await storage.removeItem(`rl:${scope}:${key}`)
 }
 
+/**
+ * Construit une erreur 429 standardisée et pose l'en-tête `Retry-After`.
+ * Un client peut ainsi attendre le bon délai au lieu de réessayer à l'aveugle.
+ */
+export const rateLimitError = (retryAfterSec: number, message?: string, event?: H3Event): Error => {
+    if (event) {
+        // `retry-after` est typé en nombre par h3 v1 : il est sérialisé en
+        // en-tête HTTP au moment de l'envoi.
+        setResponseHeader(event, 'Retry-After', retryAfterSec)
+    }
+
+    return createError({
+        statusCode: 429,
+        message: message ?? `Trop de tentatives. Réessayez dans ${retryAfterSec}s.`
+    })
+}
+
+type EnforceRateLimitOptions = {
+    lockoutMinutes?: number
+    event?: H3Event
+}
+
 /** Vérifie puis consomme une tentative, avec une erreur 429 standardisée. */
-export const enforceRateLimit = async (scope: string, key: string, maxAttemptsOverride?: number): Promise<void> => {
+export const enforceRateLimit = async (
+    scope: string,
+    key: string,
+    maxAttemptsOverride?: number,
+    options: EnforceRateLimitOptions = {}
+): Promise<void> => {
     const check = await checkRateLimit(scope, key)
 
     if (!check.allowed) {
-        throw createError({
-            statusCode: 429,
-            message: `Trop de tentatives. Réessayez dans ${check.retryAfterSec}s.`
-        })
+        throw rateLimitError(check.retryAfterSec, undefined, options.event)
     }
 
-    const attempt = await consumeRateLimitAttempt(scope, key, maxAttemptsOverride)
+    const attempt = await consumeRateLimitAttempt(scope, key, maxAttemptsOverride, options.lockoutMinutes)
 
     if (!attempt.allowed) {
-        throw createError({
-            statusCode: 429,
-            message: `Trop de tentatives. Réessayez dans ${attempt.retryAfterSec}s.`
-        })
+        throw rateLimitError(attempt.retryAfterSec, undefined, options.event)
     }
 }

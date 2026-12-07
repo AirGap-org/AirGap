@@ -222,6 +222,7 @@ import { useToast } from '~/composables/useToast'
 import { formatCurrency, formatSignedCurrency } from '~/lib/format'
 import { decodeCsvBuffer, transformCsvRow } from '~/lib/csvImport'
 import { importInBatches } from '~/lib/importBatches'
+import { apiErrorStatus, readAiErrorMessage } from '~/lib/aiErrors'
 import {
   applyViewFilters,
   BUILTIN_TRANSACTION_VIEWS,
@@ -279,9 +280,18 @@ const VIEWS_STORAGE_KEY = 'airgap.transactionViews'
 const PAGE_SIZE = 100
 const ALL_PAGES_SIZE = 500
 const MAX_ALL_PAGES = 20
+// Un appel classify par lot de 200 lignes (déduplication côté serveur), puis
+// application par PATCH bulk de 500 ids maximum.
+const AI_CLASSIFY_BATCH_SIZE = 200
+const BULK_UPDATE_MAX_IDS = 500
 
 const allViews = computed(() => [...BUILTIN_TRANSACTION_VIEWS, ...customViews.value])
 const activeAccounts = computed(() => accounts.value.filter((account) => !account.isArchived))
+const uncategorizedCategoryIds = computed(() => new Set(
+    categories.value
+        .filter((category) => normalize(category.name) === 'non categorise')
+        .map((category) => category.id)
+))
 const importAccount = computed(() => accountFilter.value !== 'all'
     ? accounts.value.find((account) => account.id === accountFilter.value)
     : activeAccounts.value[0])
@@ -833,30 +843,99 @@ async function saveImported(data, preSkipped = 0) {
 
 async function predictAllTransactions() {
   if (!transactions.value.length) return
+
+  const candidates = transactions.value.filter((transaction) => isUncategorized(transaction) && !isTransfer(transaction))
+  if (!candidates.length) {
+    notify('Toutes les transactions affichées sont déjà catégorisées.', 'positive')
+    return
+  }
+
   isPredictingAll.value = true
   let updated = 0
+  let stopMessage = null
   try {
-    for (let i = 0; i < transactions.value.length; i += 3) {
-      const batch = transactions.value.slice(i, i + 3)
-      await Promise.all(batch.map(async (transaction) => {
-        const ok = await categorize(transaction)
-        if (ok) updated++
-      }))
+    for (let i = 0; i < candidates.length; i += AI_CLASSIFY_BATCH_SIZE) {
+      const batch = candidates.slice(i, i + AI_CLASSIFY_BATCH_SIZE)
+      let response
+      try {
+        response = await $fetch('/api/transactions/classify', {
+          method: 'POST',
+          body: {
+            transactions: batch.map((transaction) => ({
+              id: transaction.id,
+              description: transaction.description || '',
+              amount: Number(transaction.amount ?? 0),
+              typeTransaction: transaction.typeTransaction,
+            })),
+          },
+        })
+      } catch (error) {
+        stopMessage = readAiErrorMessage(error)
+        break
+      }
+
+      if (response?.aiEnabled === false) {
+        stopMessage = 'Le service de prédiction IA est désactivé.'
+        break
+      }
+
+      const idsByCategory = new Map()
+      for (const item of response?.transactions || []) {
+        if (!item?.selectedCategoryId || !item?.id) continue
+        // Une prédiction « Non catégorisé » n'apporte rien : on la compte comme
+        // sans correspondance plutôt que de la réappliquer à chaque passage.
+        if (uncategorizedCategoryIds.value.has(item.selectedCategoryId)) continue
+        const ids = idsByCategory.get(item.selectedCategoryId) || []
+        ids.push(item.id)
+        idsByCategory.set(item.selectedCategoryId, ids)
+      }
+
+      try {
+        for (const [categoryId, ids] of idsByCategory) {
+          for (let j = 0; j < ids.length; j += BULK_UPDATE_MAX_IDS) {
+            const chunk = ids.slice(j, j + BULK_UPDATE_MAX_IDS)
+            await $fetch('/api/transactions/bulk', {
+              method: 'PATCH',
+              body: { action: 'category', ids: chunk, categoryId },
+            })
+            updated += chunk.length
+          }
+        }
+      } catch (error) {
+        stopMessage = readAiErrorMessage(error)
+        break
+      }
     }
+
     await loadTransactions()
-    notify(updated ? `${updated} transaction(s) catégorisée(s).` : 'Aucune catégorie n’a pu être déduite.', updated ? 'positive' : 'default')
+    refreshNuxtData('overview-transactions')
+    refreshNuxtData('dashboard')
+
+    if (stopMessage) {
+      notify(updated ? `${updated} transaction(s) catégorisée(s). ${stopMessage}` : stopMessage, 'negative')
+    } else if (updated) {
+      const remaining = candidates.length - updated
+      notify(
+          remaining
+              ? `${updated} transaction(s) catégorisée(s), ${remaining} sans correspondance.`
+              : `${updated} transaction(s) catégorisée(s).`,
+          'positive'
+      )
+    } else {
+      notify('Aucune catégorie n’a pu être déduite.')
+    }
   } finally {
     isPredictingAll.value = false
   }
 }
 
 async function magicTransaction(transaction) {
-  const ok = await categorize(transaction)
-  if (ok) {
+  const result = await categorize(transaction)
+  if (result.ok) {
     await loadTransactions()
     notify('Catégorie mise à jour.', 'positive')
   } else {
-    notify('Aucune catégorie n’a pu être déduite.')
+    notify(result.message || 'Aucune catégorie n’a pu être déduite.', result.reason === 'no-match' ? 'default' : 'negative')
   }
 }
 
@@ -867,19 +946,31 @@ async function categorize(transaction) {
       body: { libelle: transaction.description || '', montant: Number(transaction.amount ?? 0) }
     })
     const name = prediction?.categorie || prediction?.category || prediction?.categoryName || prediction?.nomCategorie
-    if (!name) return false
+    if (!name) return { ok: false, reason: 'no-match' }
 
     const wantedType = transaction.typeTransaction === 'revenu' ? 'revenu' : 'depense'
     const category = findCategoryForPrediction(categories.value, name, wantedType)
-    if (!category) return false
+    if (!category) return { ok: false, reason: 'no-match' }
 
     await $fetch(`/api/transactions/${transaction.id}`, {
       method: 'PATCH',
       body: { categoryId: category.id, typeTransaction: wantedType }
     })
-    return true
-  } catch {
-    return false
+    return { ok: true }
+  } catch (error) {
+    const status = apiErrorStatus(error)
+
+    if (status === 429) {
+      return { ok: false, reason: 'rate-limited', message: readAiErrorMessage(error) }
+    }
+    if (status === 502) {
+      return { ok: false, reason: 'ai-unavailable', message: readAiErrorMessage(error) }
+    }
+    if (status === 503) {
+      return { ok: false, reason: 'ai-disabled', message: readAiErrorMessage(error) }
+    }
+
+    return { ok: false, reason: 'error', message: readAiErrorMessage(error) }
   }
 }
 
@@ -913,6 +1004,7 @@ function notify(message, tone = 'default') {
 const isIncome = (transaction) => transaction.typeTransaction === 'revenu'
 const isTransfer = (transaction) => transaction.typeTransaction === 'transfert'
 const isIncomingTransfer = (transaction) => isTransfer(transaction) && transaction.transferDirection === 'in'
+const isUncategorized = (transaction) => !transaction.categoryId || uncategorizedCategoryIds.value.has(transaction.categoryId)
 
 function signedAmount(transaction) {
   const amount = Number(transaction.amount) || 0

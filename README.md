@@ -203,7 +203,9 @@ Les principales :
 | `NUXT_OAUTH_GITHUB_CLIENT_ID` / `_SECRET` | non | Active la connexion GitHub |
 | `AI_ENABLED` | non | `false` désactive l'IA au build / en dev |
 | `NUXT_AI_ENABLED` | non | Override runtime de l'IA sur une image déjà buildée (`false` désactive) |
-| `AIRGAP_AI_PREDICT_URL` | non | URL du service de prédiction IA |
+| `AIRGAP_AI_PREDICT_URL` / `NUXT_AI_PREDICT_URL` | non | URL du service de prédiction IA (aucun fallback public : vide = IA injoignable) |
+| `NUXT_AI_PREDICT_MAX_ATTEMPTS` | non | Prédictions par utilisateur avant verrouillage (défaut : 120) |
+| `NUXT_AI_PREDICT_LOCKOUT_MINUTES` | non | Durée du verrouillage des prédictions (défaut : 15) |
 | `TRUST_PROXY_HEADERS` | non | À activer uniquement derrière un proxy de confiance |
 | `TRUSTED_PROXY_CIDRS` | non | CIDR des proxys autorisés (ex. passerelle Cloudflare) |
 | `RATE_LIMIT_MAX_ATTEMPTS` | non | Tentatives avant verrouillage (défaut : 5) |
@@ -234,6 +236,18 @@ scripts qui lancent `node .output/server/index.mjs`.
 En production, `docker-compose.prod.yml` force l'URL interne
 `http://airgap-ai:8000/predire` : le service n'est joignable que sur le réseau
 Docker `airgap_ai_net` et aucun libellé ne transite par Internet.
+
+Il n'existe aucun fallback public. Si aucune URL n'est configurée, les appels
+IA sont désactivés : `POST /api/transactions/predict` répond `503` sans tentative
+réseau et la catégorisation par lot laisse les transactions intactes.
+
+Le quota de prédictions est configurable au runtime (sans rebuild) via
+`NUXT_AI_PREDICT_MAX_ATTEMPTS` et `NUXT_AI_PREDICT_LOCKOUT_MINUTES`. Les réponses
+`429` exposent un en-tête `Retry-After` en secondes.
+
+« Catégoriser tout » utilise le endpoint batch `POST /api/transactions/classify`
+(200 lignes par appel) puis applique les catégories via
+`PATCH /api/transactions/bulk`, ce qui évite un appel IA par transaction.
 
 ## 🏗️ Architecture
 
