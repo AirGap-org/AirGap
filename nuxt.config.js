@@ -15,6 +15,8 @@ export default defineNuxtConfig({
         // Connexion bancaire (Enable Banking) — désactivée par défaut.
         bankSync: {
             enabled: process.env.NUXT_BANK_SYNC_ENABLED === 'true',
+            // Surcharge optionnelle de l'API (mock de test), vide en production.
+            apiBaseUrl: process.env.NUXT_BANK_SYNC_API_BASE_URL || '',
         },
         public: {
             // URL publique utilisée pour construire le callback Enable Banking.
@@ -133,6 +135,9 @@ export default defineNuxtConfig({
          },
          generateSW: {
             navigateFallback: '/',
+            // Ne jamais servir l'application pour un callback API : le PSD2
+            // doit atteindre le serveur, même PWA installée.
+            navigateFallbackDenylist: [/^\/api\//],
          },
          devOptions: {
             enabled: false,

@@ -34,6 +34,23 @@ export const BANK_EXPIRATION_WARNING_DAYS = 7
 export const BANK_CREDENTIALS_RATE_LIMIT = 5
 /** La vérification est un appel réseau : un peu plus permissive. */
 export const BANK_VERIFY_RATE_LIMIT = 10
+/** Le lancement d'un consentement est un appel réseau : dix tentatives. */
+export const BANK_CONNECT_RATE_LIMIT = 10
+
+/** Durée de validité demandée à la banque pour un consentement PSD2. */
+export const BANK_CONSENT_VALIDITY_DAYS = 90
+/** Durée de vie d'un state d'autorisation, avant expiration. */
+export const BANK_AUTH_STATE_TTL_MINUTES = 10
+
+/** Chemin exact du callback PSD2 (doit être enregistré tel quel dans Enable Banking). */
+export const BANK_CALLBACK_PATH = '/api/bank/enablebanking/callback'
+
+/** Page du wizard qui consomme le retour de consentement. */
+export const BANK_UI_PATH = '/bank-sync'
+export const BANK_UI_STEP_PARAM = 'step'
+export const BANK_UI_ERROR_PARAM = 'bankError'
+export const BANK_UI_STEPS = ['bank', 'mapping'] as const
+export type BankUiStep = typeof BANK_UI_STEPS[number]
 
 /** Statut d'expiration d'un consentement PSD2. */
 export type BankConsentStatus = 'ok' | 'soon' | 'expired'

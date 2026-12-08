@@ -1,10 +1,16 @@
 import type { H3Event } from 'h3'
-import { getRequestURL } from 'h3'
+import { getRequestURL, sendRedirect } from 'h3'
 import { useRuntimeConfig } from '#imports'
-import { bankError } from '#server/utils/bankErrors'
+import { bankError, type BankErrorCode } from '#server/utils/bankErrors'
+import {
+    BANK_CALLBACK_PATH,
+    BANK_UI_ERROR_PARAM,
+    BANK_UI_PATH,
+    BANK_UI_STEP_PARAM,
+    type BankUiStep
+} from '~~/shared/bank'
 
-/** Chemin exact du callback PSD2 (doit être enregistré tel quel dans Enable Banking). */
-export const BANK_CALLBACK_PATH = '/api/bank/enablebanking/callback'
+export { BANK_CALLBACK_PATH }
 
 /**
  * Feature flag de la connexion bancaire.
@@ -59,3 +65,45 @@ export const getPublicAppUrl = (event: H3Event): string => {
 
 export const getBankRedirectUrl = (event: H3Event): string =>
     new URL(BANK_CALLBACK_PATH, getPublicAppUrl(event)).toString()
+
+/**
+ * Surcharge optionnelle de l'API Enable Banking.
+ *
+ * Vide en production : le client utilise l'URL officielle. Utile pour les
+ * tests E2E (mock HTTP local) et un environnement Sandbox intermédiaire.
+ */
+export const getBankApiBaseUrl = (): string | undefined => {
+    const config = useRuntimeConfig()
+    const configured = String(
+        (config as { bankSync?: { apiBaseUrl?: unknown } }).bankSync?.apiBaseUrl ?? ''
+    ).trim()
+
+    if (!configured) return undefined
+
+    try {
+        const url = new URL(configured)
+
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+            throw new Error('Protocole non supporté')
+        }
+
+        return url.origin
+    } catch {
+        throw bankError('BANK_API_URL_INVALID')
+    }
+}
+
+/** Construit le retour vers l'UI du wizard (chemin relatif, jamais externe). */
+export const buildBankUiLocation = (options: { step: BankUiStep, error?: BankErrorCode }): string => {
+    const params = new URLSearchParams()
+    params.set(BANK_UI_STEP_PARAM, options.step)
+
+    if (options.error) params.set(BANK_UI_ERROR_PARAM, options.error)
+
+    return `${BANK_UI_PATH}?${params.toString()}`
+}
+
+export const redirectBankUi = (
+    event: H3Event,
+    options: { step: BankUiStep, error?: BankErrorCode }
+): Promise<void> => sendRedirect(event, buildBankUiLocation(options), 302)

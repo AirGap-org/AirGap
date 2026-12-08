@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { db } from '#server/db'
 import {
     bankAccounts,
+    bankAuthRequests,
     bankConnections,
     bankSessions,
+    type BankAuthRequest,
     type BankConnection,
     type BankConnectionStatus,
     type BankEnvironment,
@@ -11,6 +13,7 @@ import {
     type BankSessionStatus
 } from '~~/drizzle/schema'
 import { encryptEnableBankingPrivateKey, parseEnableBankingPrivateKey } from '#server/utils/enableBanking'
+import { generateBankAuthState, hashBankAuthState } from '#server/utils/bankConsent'
 import { encryptText } from '#server/utils/crypto'
 import { createAppId, TEST_PRIVATE_KEY_PEM } from './enableBanking'
 
@@ -58,6 +61,29 @@ export const createCorruptedBankConnection = async (userId: string): Promise<Ban
     if (!connection) throw new Error('Connexion bancaire non créée')
 
     return connection
+}
+
+export const createBankAuthRequest = async (
+    userId: string,
+    connectionId: string,
+    overrides: Partial<typeof bankAuthRequests.$inferInsert> & { rawState?: string } = {}
+): Promise<{ request: BankAuthRequest, state: string }> => {
+    const { rawState, ...values } = overrides
+    const state = rawState ?? generateBankAuthState()
+
+    const [request] = await db.insert(bankAuthRequests).values({
+        userId,
+        connectionId,
+        stateHash: hashBankAuthState(state),
+        aspspName: 'Mock ASPSP',
+        aspspCountry: 'FR',
+        expiresAt: new Date(Date.now() + 10 * 60_000),
+        ...values
+    }).returning()
+
+    if (!request) throw new Error("Demande d'autorisation non créée")
+
+    return { request, state }
 }
 
 export const createBankSession = async (

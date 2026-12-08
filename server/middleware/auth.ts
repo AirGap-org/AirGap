@@ -1,3 +1,5 @@
+import { BANK_CALLBACK_PATH } from '~~/shared/bank'
+
 const AUTH_PREFIXES = ['/api/auth', '/api/_auth', '/auth']
 const STATIC_PREFIXES = ['/_nuxt', '/_ipx', '/icons', '/_payload']
 const STATIC_FILES = new Set([
@@ -15,6 +17,12 @@ export default defineEventHandler(async (event) => {
     }
 
     if (AUTH_PREFIXES.some(prefix => pathname.startsWith(prefix))) {
+        return
+    }
+
+    // Le callback bancaire gère lui-même ses redirections (session expirée,
+    // 2FA en attente) plutôt que de renvoyer une erreur JSON au navigateur.
+    if (pathname === BANK_CALLBACK_PATH) {
         return
     }
 

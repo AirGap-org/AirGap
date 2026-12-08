@@ -88,6 +88,7 @@ type BankConnectionDeps = {
 export interface VerifyBankConnectionDeps {
     fetchImpl?: EnableBankingFetch
     createClient?: (options: EnableBankingClientOptions) => EnableBankingClient
+    baseUrl?: string
 }
 
 const CHECK_LABELS: Record<BankVerificationCheckId, string> = {
@@ -357,7 +358,8 @@ export const verifyBankConnection = async (
         appId: connection.appId,
         privateKeyPem,
         psu,
-        fetchImpl: deps.fetchImpl
+        fetchImpl: deps.fetchImpl,
+        baseUrl: deps.baseUrl
     })
 
     let rawApplication: EnableBankingApplication
