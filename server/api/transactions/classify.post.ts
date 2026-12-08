@@ -13,7 +13,7 @@ import { useRuntimeConfig } from '#imports';
 
 const getAiPredictUrl = () => {
     const config = useRuntimeConfig();
-    return config.ai?.predictUrl || process.env.AIRGAP_AI_PREDICT_URL || 'https://airgap-ai.aldwin-weber.fr/predire';
+    return config.ai?.predictUrl || process.env.AIRGAP_AI_PREDICT_URL || '';
 };
 
 const classifySchema = z.object({
@@ -46,9 +46,9 @@ const MAX_AI_LOOKUPS = 200;
 const buildLookupKey = (description: string, amount: number) =>
     `${description.toLowerCase()}|${amount >= 0 ? 'in' : 'out'}`;
 
-const predictCategory = async (description: string, amount: number): Promise<PredictionResult> => {
+const predictCategory = async (predictUrl: string, description: string, amount: number): Promise<PredictionResult> => {
     try {
-        const response = await fetch(getAiPredictUrl(), {
+        const response = await fetch(predictUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -98,6 +98,17 @@ const loadAvailableCategories = async (userId: string): Promise<CategoryCandidat
  * unique (et non par ligne), avec arrêt immédiat si le service tombe.
  */
 const classifyWithAi = async (transactions: TransactionToClassify[], userId: string) => {
+    const predictUrl = getAiPredictUrl();
+    if (!predictUrl) {
+        console.warn('Service IA non configuré : classement IA ignoré.');
+        return transactions.map((transaction) => ({
+            ...transaction,
+            typeTransaction: transaction.typeTransaction || (Number(transaction.amount ?? 0) >= 0 ? 'revenu' : 'depense'),
+            selectedCategoryId: transaction.selectedCategoryId ?? null,
+            status: 'ready' as const
+        }));
+    }
+
     const availableCategories = await loadAvailableCategories(userId);
 
     const pending = new Map<string, PendingLookup>();
@@ -123,7 +134,7 @@ const classifyWithAi = async (transactions: TransactionToClassify[], userId: str
     await mapWithConcurrency(lookups, 3, async ([key, lookup]) => {
         if (aiUnavailable) return;
 
-        const prediction = await predictCategory(lookup.description, lookup.amount);
+        const prediction = await predictCategory(predictUrl, lookup.description, lookup.amount);
 
         if (prediction === AI_UNAVAILABLE) {
             aiUnavailable = true;
@@ -166,7 +177,7 @@ const classifyWithAi = async (transactions: TransactionToClassify[], userId: str
 export default defineEventHandler(async (event) => {
     const user = await requireAuth(event);
 
-    await enforceRateLimit('classify', user.id, 60)
+    await enforceRateLimit('classify', user.id, 60, event)
 
     const result = await readValidatedBody(event, (body) => classifySchema.safeParse(body));
 

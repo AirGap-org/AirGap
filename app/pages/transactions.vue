@@ -223,6 +223,13 @@ import { formatCurrency, formatSignedCurrency } from '~/lib/format'
 import { decodeCsvBuffer, transformCsvRow } from '~/lib/csvImport'
 import { importInBatches } from '~/lib/importBatches'
 import {
+  AI_CLASSIFY_BATCH_SIZE,
+  BULK_CATEGORY_MAX_IDS,
+  chunkArray,
+  groupTransactionIdsByCategory,
+  selectUncategorizedTransactions,
+} from '~/lib/aiCategorization'
+import {
   applyViewFilters,
   BUILTIN_TRANSACTION_VIEWS,
   countActiveFilters,
@@ -832,55 +839,95 @@ async function saveImported(data, preSkipped = 0) {
 }
 
 async function predictAllTransactions() {
-  if (!transactions.value.length) return
+  const targets = selectUncategorizedTransactions(transactions.value)
+  if (!targets.length) {
+    notify('Toutes les transactions affichées sont déjà catégorisées.')
+    return
+  }
+
   isPredictingAll.value = true
-  let updated = 0
+  let categorized = 0
+
   try {
-    for (let i = 0; i < transactions.value.length; i += 3) {
-      const batch = transactions.value.slice(i, i + 3)
-      await Promise.all(batch.map(async (transaction) => {
-        const ok = await categorize(transaction)
-        if (ok) updated++
-      }))
+    // `classify` déduplique les libellés et applique un seul jeton de
+    // rate-limit par lot : plus d'appel `/predict` par transaction.
+    for (const batch of chunkArray(targets, AI_CLASSIFY_BATCH_SIZE)) {
+      const response = await $fetch('/api/transactions/classify', {
+        method: 'POST',
+        body: {
+          transactions: batch.map(transaction => ({
+            id: transaction.id,
+            description: transaction.description || '',
+            amount: Number(transaction.amount ?? 0),
+            typeTransaction: transaction.typeTransaction,
+          })),
+        },
+      })
+
+      const grouped = groupTransactionIdsByCategory(response?.transactions ?? [])
+
+      for (const [categoryId, ids] of grouped) {
+        for (const idsBatch of chunkArray(ids, BULK_CATEGORY_MAX_IDS)) {
+          await $fetch('/api/transactions/bulk', {
+            method: 'PATCH',
+            body: { action: 'category', ids: idsBatch, categoryId },
+          })
+        }
+        categorized += ids.length
+      }
     }
+
     await loadTransactions()
-    notify(updated ? `${updated} transaction(s) catégorisée(s).` : 'Aucune catégorie n’a pu être déduite.', updated ? 'positive' : 'default')
+
+    if (categorized) {
+      const skipped = targets.length - categorized
+      const details = skipped ? ` ${skipped} sans catégorie correspondante.` : ''
+      notify(`${categorized} transaction(s) catégorisée(s).${details}`, 'positive')
+    } else {
+      notify('Aucune catégorie n’a pu être déduite.')
+    }
+  } catch (error) {
+    notify(apiErrorMessage(error, 'Erreur lors de la catégorisation automatique.'), 'negative')
+    await loadTransactions()
   } finally {
     isPredictingAll.value = false
   }
 }
 
 async function magicTransaction(transaction) {
-  const ok = await categorize(transaction)
-  if (ok) {
+  try {
+    const result = await categorize(transaction)
+    if (!result.ok) {
+      notify(result.message)
+      return
+    }
+
     await loadTransactions()
     notify('Catégorie mise à jour.', 'positive')
-  } else {
-    notify('Aucune catégorie n’a pu être déduite.')
+  } catch (error) {
+    notify(apiErrorMessage(error, 'Erreur catégorisation automatique.'), 'negative')
   }
 }
 
 async function categorize(transaction) {
-  try {
-    const prediction = await $fetch('/api/transactions/predict', {
-      method: 'POST',
-      body: { libelle: transaction.description || '', montant: Number(transaction.amount ?? 0) }
-    })
-    const name = prediction?.categorie || prediction?.category || prediction?.categoryName || prediction?.nomCategorie
-    if (!name) return false
+  const prediction = await $fetch('/api/transactions/predict', {
+    method: 'POST',
+    body: { libelle: transaction.description || '', montant: Number(transaction.amount ?? 0) }
+  })
+  const name = prediction?.categorie || prediction?.category || prediction?.categoryName || prediction?.nomCategorie
+  if (!name) return { ok: false, message: 'Aucune catégorie n’a été prédite par l’IA.' }
 
-    const wantedType = transaction.typeTransaction === 'revenu' ? 'revenu' : 'depense'
-    const category = findCategoryForPrediction(categories.value, name, wantedType)
-    if (!category) return false
-
-    await $fetch(`/api/transactions/${transaction.id}`, {
-      method: 'PATCH',
-      body: { categoryId: category.id, typeTransaction: wantedType }
-    })
-    return true
-  } catch {
-    return false
+  const wantedType = transaction.typeTransaction === 'revenu' ? 'revenu' : 'depense'
+  const category = findCategoryForPrediction(categories.value, name, wantedType)
+  if (!category) {
+    return { ok: false, message: `L’IA a proposé « ${name} », mais aucune catégorie correspondante n’existe.` }
   }
+
+  await $fetch(`/api/transactions/${transaction.id}`, {
+    method: 'PATCH',
+    body: { categoryId: category.id, typeTransaction: wantedType }
+  })
+  return { ok: true, message: '' }
 }
 
 function normalize(value = '') {
@@ -904,6 +951,10 @@ function findCategoryForPrediction(allCategories, predictedName, typeTransaction
     const overlap = predictionTokens.filter((token) => tokens.includes(token)).length
     return overlap > 0 && (category.typeTransaction === wantedType || category.typeTransaction === 'non_categorise')
   }) || null
+}
+
+function apiErrorMessage(error, fallback) {
+  return error?.data?.message || error?.data?.statusMessage || error?.message || fallback
 }
 
 function notify(message, tone = 'default') {

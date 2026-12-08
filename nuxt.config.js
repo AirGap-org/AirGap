@@ -35,7 +35,11 @@ export default defineNuxtConfig({
         },
         ai: {
             enabled: (process.env.NUXT_AI_ENABLED ?? process.env.AI_ENABLED) !== 'false',
-            predictUrl: process.env.NUXT_AI_PREDICT_URL || process.env.AIRGAP_AI_PREDICT_URL || 'https://airgap-ai.aldwin-weber.fr/predire',
+            predictUrl: process.env.NUXT_AI_PREDICT_URL || process.env.AIRGAP_AI_PREDICT_URL || '',
+            // Quota du bouton « baguette magique » (prédiction unitaire).
+            // La catégorisation en masse passe par `/classify`.
+            predictMaxAttempts: Number(process.env.NUXT_AI_PREDICT_MAX_ATTEMPTS) || 60,
+            predictLockoutMinutes: Number(process.env.NUXT_AI_PREDICT_LOCKOUT_MINUTES) || 15,
         },
         oauth: {
             // À surcharger à l'exécution avec NUXT_OAUTH_GOOGLE_CLIENT_ID/SECRET

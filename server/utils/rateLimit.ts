@@ -1,4 +1,5 @@
 import { useRuntimeConfig } from '#imports'
+import { setResponseHeader, type H3Event } from 'h3'
 
 /**
  * Rate-limiting / lockout basé sur le storage Nitro.
@@ -46,13 +47,13 @@ type RateLimitState = {
 /**
  * Lit la config au moment de l'appel (contexte de requête), pas à l'import.
  */
-const getThresholds = (maxAttemptsOverride?: number) => {
+const getThresholds = (maxAttemptsOverride?: number, lockoutMinutesOverride?: number) => {
     const config = useRuntimeConfig()
     const defaultMax: number = Number(config.rateLimit?.maxAttempts) || 5
-    const lockoutMs: number = (Number(config.rateLimit?.lockoutMinutes) || 15) * 60 * 1000
+    const lockoutMinutes = Number(lockoutMinutesOverride ?? config.rateLimit?.lockoutMinutes) || 15
     return {
         maxAttempts: maxAttemptsOverride ?? defaultMax,
-        lockoutMs
+        lockoutMs: lockoutMinutes * 60 * 1000
     }
 }
 
@@ -68,7 +69,12 @@ export const checkRateLimit = async (scope: string, key: string): Promise<{ allo
     return { allowed: true, retryAfterSec: 0 }
 }
 
-export const consumeRateLimitAttempt = async (scope: string, key: string, maxAttemptsOverride?: number): Promise<{ allowed: boolean; retryAfterSec: number; remaining: number }> => {
+export const consumeRateLimitAttempt = async (
+    scope: string,
+    key: string,
+    maxAttemptsOverride?: number,
+    lockoutMinutesOverride?: number
+): Promise<{ allowed: boolean; retryAfterSec: number; remaining: number }> => {
     const storageKey = `rl:${scope}:${key}`
     const now = Date.now()
     const state = (await storage.getItem<RateLimitState>(storageKey)) ?? { attempts: 0, lockedUntil: 0 }
@@ -77,7 +83,7 @@ export const consumeRateLimitAttempt = async (scope: string, key: string, maxAtt
         return { allowed: false, retryAfterSec: Math.ceil((state.lockedUntil - now) / 1000), remaining: 0 }
     }
 
-    const { maxAttempts, lockoutMs } = getThresholds(maxAttemptsOverride)
+    const { maxAttempts, lockoutMs } = getThresholds(maxAttemptsOverride, lockoutMinutesOverride)
 
     state.attempts += 1
     let remaining = maxAttempts - state.attempts
@@ -98,10 +104,16 @@ export const resetRateLimit = async (scope: string, key: string): Promise<void> 
 }
 
 /** Vérifie puis consomme une tentative, avec une erreur 429 standardisée. */
-export const enforceRateLimit = async (scope: string, key: string, maxAttemptsOverride?: number): Promise<void> => {
+export const enforceRateLimit = async (
+    scope: string,
+    key: string,
+    maxAttemptsOverride?: number,
+    event?: H3Event
+): Promise<void> => {
     const check = await checkRateLimit(scope, key)
 
     if (!check.allowed) {
+        if (event) setResponseHeader(event, 'Retry-After', check.retryAfterSec)
         throw createError({
             statusCode: 429,
             message: `Trop de tentatives. Réessayez dans ${check.retryAfterSec}s.`
@@ -111,6 +123,7 @@ export const enforceRateLimit = async (scope: string, key: string, maxAttemptsOv
     const attempt = await consumeRateLimitAttempt(scope, key, maxAttemptsOverride)
 
     if (!attempt.allowed) {
+        if (event) setResponseHeader(event, 'Retry-After', attempt.retryAfterSec)
         throw createError({
             statusCode: 429,
             message: `Trop de tentatives. Réessayez dans ${attempt.retryAfterSec}s.`

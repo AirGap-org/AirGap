@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { setResponseHeader } from 'h3'
 import { requireAuth } from '#server/utils/auth'
 import { checkRateLimit, consumeRateLimitAttempt } from '#server/utils/rateLimit'
 
@@ -12,7 +13,7 @@ const AI_MAX_RESPONSE_BYTES = 20_000
 
 const getAiPredictUrl = () => {
     const config = useRuntimeConfig()
-    return config.ai?.predictUrl || process.env.AIRGAP_AI_PREDICT_URL || 'https://airgap-ai.aldwin-weber.fr/predire'
+    return config.ai?.predictUrl || process.env.AIRGAP_AI_PREDICT_URL || ''
 }
 
 export default defineEventHandler(async (event) => {
@@ -35,16 +36,29 @@ export default defineEventHandler(async (event) => {
         })
     }
 
+    const aiPredictUrl = getAiPredictUrl()
+    if (!aiPredictUrl) {
+        throw createError({
+            statusCode: 503,
+            message: 'Le service de prédiction IA n’est pas configuré.'
+        })
+    }
+
+    const maxAttempts = Number(config.ai?.predictMaxAttempts) || 60
+    const lockoutMinutes = Number(config.ai?.predictLockoutMinutes) || 15
+
     const rl = await checkRateLimit('ai-predict', user.id)
     if (!rl.allowed) {
+        setResponseHeader(event, 'Retry-After', rl.retryAfterSec)
         throw createError({
             statusCode: 429,
             message: `Trop de prédictions. Réessayez dans ${rl.retryAfterSec}s.`
         })
     }
 
-    const attempt = await consumeRateLimitAttempt('ai-predict', user.id, 30)
+    const attempt = await consumeRateLimitAttempt('ai-predict', user.id, maxAttempts, lockoutMinutes)
     if (!attempt.allowed) {
+        setResponseHeader(event, 'Retry-After', attempt.retryAfterSec)
         throw createError({
             statusCode: 429,
             message: `Trop de prédictions. Réessayez dans ${attempt.retryAfterSec}s.`
@@ -52,7 +66,7 @@ export default defineEventHandler(async (event) => {
     }
 
     try {
-        const response = await fetch(getAiPredictUrl(), {
+        const response = await fetch(aiPredictUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

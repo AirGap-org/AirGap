@@ -235,6 +235,15 @@ En production, `docker-compose.prod.yml` force l'URL interne
 `http://airgap-ai:8000/predire` : le service n'est joignable que sur le réseau
 Docker `airgap_ai_net` et aucun libellé ne transite par Internet.
 
+La prédiction unitaire (bouton baguette magique) est limitée par utilisateur :
+
+- `NUXT_AI_PREDICT_MAX_ATTEMPTS` (défaut `60`) ;
+- `NUXT_AI_PREDICT_LOCKOUT_MINUTES` (défaut `15`).
+
+La catégorisation en masse passe par `/api/transactions/classify`, qui déduplique
+les libellés et applique un seul jeton de rate-limit par lot : elle n'est pas
+soumise au quota de prédiction unitaire.
+
 ## 🏗️ Architecture
 
 ```text
