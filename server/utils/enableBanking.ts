@@ -26,6 +26,7 @@ export const ENABLE_BANKING_MAX_RETRY_DELAY_MS = 10_000
 export const ENABLE_BANKING_ERROR_CODES = [
     'EB_KEY_INVALID',
     'EB_APP_INACTIVE',
+    'EB_AIS_MISSING',
     'EB_REDIRECT_MISSING',
     'EB_ENV_MISMATCH',
     'EB_NO_ACCOUNTS',
@@ -42,6 +43,7 @@ export type EnableBankingErrorCode = typeof ENABLE_BANKING_ERROR_CODES[number]
 export const ENABLE_BANKING_ERROR_MESSAGES: Record<EnableBankingErrorCode, string> = {
     EB_KEY_INVALID: "La clé privée Enable Banking est invalide ou trop faible. Utilisez une clé RSA d'au moins 2048 bits.",
     EB_APP_INACTIVE: "L'application Enable Banking n'est pas active. Vérifiez son état dans la console Enable Banking.",
+    EB_AIS_MISSING: "Le service AIS (accès aux comptes) n'est pas activé sur votre application Enable Banking.",
     EB_REDIRECT_MISSING: "L'URL de redirection n'est pas autorisée par votre application Enable Banking. Ajoutez-la dans la console.",
     EB_ENV_MISMATCH: "L'application Enable Banking n'est pas configurée pour cet environnement (Sandbox ou Production).",
     EB_NO_ACCOUNTS: "Aucun compte n'a été partagé. Relancez la connexion et sélectionnez au moins un compte.",
@@ -52,10 +54,26 @@ export const ENABLE_BANKING_ERROR_MESSAGES: Record<EnableBankingErrorCode, strin
     EB_UNKNOWN: 'Une erreur inattendue est survenue avec Enable Banking.'
 }
 
+/** Action concrète proposée à l'utilisateur pour corriger chaque erreur. */
+export const ENABLE_BANKING_ERROR_ACTIONS: Record<EnableBankingErrorCode, string> = {
+    EB_KEY_INVALID: "Vérifiez la clé privée collée : bloc BEGIN/END complet, RSA d'au moins 2048 bits.",
+    EB_APP_INACTIVE: "Activez l'application dans la console Enable Banking, puis relancez la vérification.",
+    EB_AIS_MISSING: "Activez le service AIS dans la console Enable Banking, puis relancez la vérification.",
+    EB_REDIRECT_MISSING: "Ajoutez exactement l'URL de redirection affichée dans les redirect_urls de votre application Enable Banking.",
+    EB_ENV_MISMATCH: "Sélectionnez le même environnement (Sandbox ou Production) que votre application Enable Banking.",
+    EB_NO_ACCOUNTS: 'Relancez la connexion et sélectionnez au moins un compte dans votre banque.',
+    EB_CONSENT_EXPIRED: 'Reconnectez votre banque pour renouveler le consentement.',
+    EB_RATE_LIMITED: 'Attendez quelques minutes avant de réessayer.',
+    EB_BANK_ERROR: 'Réessayez plus tard ; si le problème persiste, contactez votre banque.',
+    EB_NETWORK: "Vérifiez que le serveur peut joindre api.enablebanking.com, puis réessayez.",
+    EB_UNKNOWN: 'Copiez le diagnostic et contactez le support.'
+}
+
 /** Statut HTTP à renvoyer par les routes AirGap pour chaque code. */
 export const ENABLE_BANKING_ERROR_STATUS: Record<EnableBankingErrorCode, number> = {
     EB_KEY_INVALID: 400,
     EB_APP_INACTIVE: 400,
+    EB_AIS_MISSING: 400,
     EB_REDIRECT_MISSING: 400,
     EB_ENV_MISMATCH: 400,
     EB_NO_ACCOUNTS: 400,

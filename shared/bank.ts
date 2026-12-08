@@ -1,0 +1,62 @@
+/**
+ * Constantes partagées de la connexion bancaire (Enable Banking).
+ *
+ * Ce fichier est importable côté client et serveur : il ne doit contenir
+ * aucun secret, aucune dépendance Node et aucune donnée d'exploitation.
+ */
+
+export const BANK_ENVIRONMENTS = ['SANDBOX', 'PRODUCTION'] as const
+export type BankEnvironment = typeof BANK_ENVIRONMENTS[number]
+
+/** Mode de fourniture de la clé privée. */
+export const BANK_KEY_MODES = ['assisted', 'expert'] as const
+export type BankKeyMode = typeof BANK_KEY_MODES[number]
+
+/** Longueur maximale de l'App ID Enable Banking (UUID). */
+export const BANK_APP_ID_MAX_LENGTH = 255
+
+/** Taille maximale d'un PEM collé par l'utilisateur (32 Ko). */
+export const BANK_PRIVATE_KEY_MAX_BYTES = 32_768
+
+/** Historique proposé à l'import, en jours. */
+export const BANK_HISTORY_DAYS = [30, 90, 180] as const
+export type BankHistoryDays = typeof BANK_HISTORY_DAYS[number]
+export const BANK_DEFAULT_HISTORY_DAYS: BankHistoryDays = 90
+
+/** Une synchronisation automatique au maximum toutes les 6 h. */
+export const BANK_SYNC_MIN_INTERVAL_HOURS = 6
+/** Quatre synchronisations manuelles par compte et par jour. */
+export const BANK_SYNC_MAX_PER_DAY = 4
+/** Bandeau affiché 7 jours avant l'expiration du consentement. */
+export const BANK_EXPIRATION_WARNING_DAYS = 7
+
+/** Cinq tentatives de configuration par fenêtre de rate-limit. */
+export const BANK_CREDENTIALS_RATE_LIMIT = 5
+/** La vérification est un appel réseau : un peu plus permissive. */
+export const BANK_VERIFY_RATE_LIMIT = 10
+
+/** Statut d'expiration d'un consentement PSD2. */
+export type BankConsentStatus = 'ok' | 'soon' | 'expired'
+
+/**
+ * Calcule le statut d'expiration d'un consentement.
+ *
+ * - `expired` : date passée ou absente ;
+ * - `soon` : expire dans les 7 jours ;
+ * - `ok` : plus de 7 jours restants.
+ */
+export const getBankConsentStatus = (
+    validUntil: Date | string | null | undefined,
+    now: Date = new Date()
+): BankConsentStatus | null => {
+    if (!validUntil) return null
+
+    const date = validUntil instanceof Date ? validUntil : new Date(validUntil)
+    if (Number.isNaN(date.getTime())) return null
+
+    const remainingMs = date.getTime() - now.getTime()
+    if (remainingMs <= 0) return 'expired'
+    if (remainingMs <= BANK_EXPIRATION_WARNING_DAYS * 24 * 60 * 60 * 1000) return 'soon'
+
+    return 'ok'
+}

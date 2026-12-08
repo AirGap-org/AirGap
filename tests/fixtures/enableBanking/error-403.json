@@ -1,0 +1,5 @@
+{
+  "code": 403,
+  "message": "Application is not active",
+  "error": "ACCESS_DENIED"
+}

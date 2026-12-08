@@ -21,7 +21,10 @@ export const bankConnections = pgTable('bankConnections', {
     // SHA-256 hexadécimal de la SPKI (64 caractères).
     keyFingerprint: varchar('keyFingerprint', {length: 64}).notNull(),
     redirectUrl: varchar('redirectUrl', {length: 2048}).notNull(),
+    // Nom de l'application Enable Banking, renseigné par la vérification.
+    appName: varchar('appName', {length: 255}),
     status: varchar('status', {length: 32}).$type<BankConnectionStatus>().notNull().default('pending'),
+    verifiedAt: timestamp('verifiedAt', {withTimezone: true}),
     createdAt: timestamp('createdAt', {withTimezone: true}).notNull().defaultNow(),
     updatedAt: timestamp('updatedAt', {withTimezone: true}).notNull().defaultNow(),
 }, (table) => {

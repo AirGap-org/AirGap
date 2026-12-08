@@ -12,7 +12,17 @@ export default defineNuxtConfig({
     runtimeConfig: {
         appSecret: process.env.NUXT_APP_SECRET || '',
         databaseUrl: '',
+        // Connexion bancaire (Enable Banking) — désactivée par défaut.
+        bankSync: {
+            enabled: process.env.NUXT_BANK_SYNC_ENABLED === 'true',
+        },
         public: {
+            // URL publique utilisée pour construire le callback Enable Banking.
+            appUrl: process.env.NUXT_PUBLIC_APP_URL || '',
+            // Le client a besoin du flag pour masquer l'UI sans appel réseau.
+            bankSync: {
+                enabled: process.env.NUXT_BANK_SYNC_ENABLED === 'true',
+            },
             // Documentation de récupération 2FA (lien affiché sur /auth/2fa).
             docsUrl: process.env.NUXT_PUBLIC_DOCS_URL
                 || 'https://gitlab.com/airgap-app/AirGap/-/blob/master/README.md#scripts-dexploitation',
