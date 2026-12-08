@@ -1,0 +1,56 @@
+{
+  "status": "AUTHORIZED",
+  "accounts": [
+    "33333333-3333-4333-8333-333333333333",
+    "22222222-2222-4222-8222-222222222222",
+    "11111111-1111-4111-8111-111111111111"
+  ],
+  "accounts_data": [
+    {
+      "uid": "33333333-3333-4333-8333-333333333333",
+      "identification_hash": "ZmFrZTpkNGIyNWFkNDk4MjI5YjQwNzcyOGQ1YjEzNTliMTNjMzY1ZmYwZjEwZjFlYmMzMTNjMjk1NzdiMGRhOGRiMmFh",
+      "identification_hashes": [
+        "ZmFrZToyMmEzM2Q0NjA5MmZkZjE5OWIzZjg0ZDAzY2Q1YmE4MjNkNWNhMzA2ODkyOGEwMmY0NjM0MmY1OGUzODNiZjFj",
+        "ZmFrZTpkNGIyNWFkNDk4MjI5YjQwNzcyOGQ1YjEzNTliMTNjMzY1ZmYwZjEwZjFlYmMzMTNjMjk1NzdiMGRhOGRiMmFh",
+        "ZmFrZTo1NWJkM2E0NDFiMzE3ZDkyNGJkMWIyOGJiMTczNjhiZTUwYjZhMjliMDVlMzhmMjI0MzdkNjgxYzJiOTE4MjVi",
+        "ZmFrZTpiNTU5ZDgyOGJhMjhmODFhNTZhNjE3NWEwMDM2ZDZhN2ZiZDVlZTNhOTU1N2M4OTI5NTYwMzYwMjFkY2I3Mjg0"
+      ]
+    },
+    {
+      "uid": "22222222-2222-4222-8222-222222222222",
+      "identification_hash": "ZmFrZTo2ZGU1NzgwMjczYjZhY2FlMmVhY2VjNzM5YjhmNWQyY2UxZWUzMzFlODVjODRjZGJjZmYxMTQyNWNlNzc0Zjk5",
+      "identification_hashes": [
+        "ZmFrZToxYTczMmI4NzVhNGJjZDk1Mjk1OGQ1OWVkM2ZiZDQxZTg1NTMyNTJhNDU1NmQ5MzRkNDdlOTcyNWYyMjI3M2I2",
+        "ZmFrZTo2ZGU1NzgwMjczYjZhY2FlMmVhY2VjNzM5YjhmNWQyY2UxZWUzMzFlODVjODRjZGJjZmYxMTQyNWNlNzc0Zjk5",
+        "ZmFrZTphNDI1ZTQwOGUwYjZkYjA1MWZkMjFmMDJjZjIzMjUxMDg3Njc4ZjI5N2Y4NGJkODZiOWYwNDkyY2Y5OTJjMjMy",
+        "ZmFrZTpiNTU5ZDgyOGJhMjhmODFhNTZhNjE3NWEwMDM2ZDZhN2ZiZDVlZTNhOTU1N2M4OTI5NTYwMzYwMjFkY2I3Mjg0"
+      ]
+    },
+    {
+      "uid": "11111111-1111-4111-8111-111111111111",
+      "identification_hash": "ZmFrZTo1NWYyZmM0NjRmNjljOGVhOWEwYjZlNjlhNTM5Y2U5OTI5MDc1OTA0MjMyYzMyMjdhMjU3YzQ5YjE3ODg4NGM5",
+      "identification_hashes": [
+        "ZmFrZToxNjgzNjI0ZmE0YzVmMjZjMDJhMGI5NjNkN2Q4ZGVmY2Q1YTAzZGYwZDRiNmZiNmQ1MDhiYWY0OTM0ZGMzZDA2",
+        "ZmFrZTo1NWYyZmM0NjRmNjljOGVhOWEwYjZlNjlhNTM5Y2U5OTI5MDc1OTA0MjMyYzMyMjdhMjU3YzQ5YjE3ODg4NGM5",
+        "ZmFrZTplZWI0NjE2NmU1ZTVhYjJiNWVkZTE3MTc3OWE2NTkwZjY3YWMwMWI2ODYxNzA5MzQ0ZGM0ZTgwM2JjYzhkNDhl",
+        "ZmFrZTpkYWU5YjNlYTQyNDU0M2UzNjA5YjQyN2UxZGRkMmRiYzc4NmM4MGZkM2ZjM2VmNjUzMDA3OGY3YTQ2NDgxMTFi"
+      ]
+    }
+  ],
+  "aspsp": {
+    "name": "Nordea",
+    "country": "FI"
+  },
+  "psu_type": "personal",
+  "psu_id_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "access": {
+    "accounts": null,
+    "balances": true,
+    "transactions": true,
+    "transactions_extended_history": true,
+    "valid_until": "2026-12-09T10:35:44.081000Z"
+  },
+  "created": "2026-12-08T10:35:44.727207Z",
+  "authorized": "2026-12-08T10:36:17.044952Z",
+  "closed": null
+}

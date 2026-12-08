@@ -1,0 +1,1534 @@
+{
+  "transactions": [
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000001",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "5.21"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-08",
+      "value_date": "2026-12-08",
+      "transaction_date": "2026-12-08",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "USD",
+        "exchange_rate": "1.1729",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "USD",
+          "amount": "9.39"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000002",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "0.07"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Itsepalvelu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-08",
+      "value_date": "2026-12-08",
+      "transaction_date": "2026-12-08",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000003",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "33.50"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "e-maksu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-08",
+      "value_date": "2026-12-08",
+      "transaction_date": "2026-12-08",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000004",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "41.45"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-07",
+      "value_date": "2026-12-07",
+      "transaction_date": "2026-12-07",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000005",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "41.00"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "e-maksu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-07",
+      "value_date": "2026-12-07",
+      "transaction_date": "2026-12-07",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000006",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "0.13"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Itsepalvelu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-07",
+      "value_date": "2026-12-07",
+      "transaction_date": "2026-12-07",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000007",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "7.65"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Itsepalvelu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-07",
+      "value_date": "2026-12-07",
+      "transaction_date": "2026-12-07",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000008",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "0.13"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-07",
+      "value_date": "2026-12-07",
+      "transaction_date": "2026-12-07",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000009",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "1.88"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-07",
+      "value_date": "2026-12-07",
+      "transaction_date": "2026-12-07",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "DKK",
+        "exchange_rate": "7.2917",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "DKK",
+          "amount": "49.00"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000010",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "5.13"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-06",
+      "value_date": "2026-12-06",
+      "transaction_date": "2026-12-06",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "USD",
+        "exchange_rate": "1.1729",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "USD",
+          "amount": "9.39"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000011",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "5.91"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-06",
+      "value_date": "2026-12-06",
+      "transaction_date": "2026-12-06",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000012",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "2.49"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-05",
+      "value_date": "2026-12-05",
+      "transaction_date": "2026-12-05",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "DKK",
+        "exchange_rate": "7.2917",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "DKK",
+          "amount": "49.00"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000013",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "9.00"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Itsepalvelu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-05",
+      "value_date": "2026-12-05",
+      "transaction_date": "2026-12-05",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000014",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "2.00"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-05",
+      "value_date": "2026-12-05",
+      "transaction_date": "2026-12-05",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000015",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "98.45"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-05",
+      "value_date": "2026-12-05",
+      "transaction_date": "2026-12-05",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000016",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "0.13"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-05",
+      "value_date": "2026-12-05",
+      "transaction_date": "2026-12-05",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000017",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "18.60"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Debet automaattiotto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-04",
+      "value_date": "2026-12-04",
+      "transaction_date": "2026-12-04",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000018",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "0.11"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-04",
+      "value_date": "2026-12-04",
+      "transaction_date": "2026-12-04",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000019",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "6.65"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Debet automaattiotto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-04",
+      "value_date": "2026-12-04",
+      "transaction_date": "2026-12-04",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000020",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "29.93"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-04",
+      "value_date": "2026-12-04",
+      "transaction_date": "2026-12-04",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "GBP",
+        "exchange_rate": "0.8756",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "GBP",
+          "amount": "31.20"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000021",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "10.04"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-03",
+      "value_date": "2026-12-03",
+      "transaction_date": "2026-12-03",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000022",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "6.30"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Itsepalvelu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-03",
+      "value_date": "2026-12-03",
+      "transaction_date": "2026-12-03",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000023",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "0.15"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Itsepalvelu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-03",
+      "value_date": "2026-12-03",
+      "transaction_date": "2026-12-03",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000024",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "3.12"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-02",
+      "value_date": "2026-12-02",
+      "transaction_date": "2026-12-02",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "USD",
+        "exchange_rate": "1.1729",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "USD",
+          "amount": "9.39"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000025",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "2.15"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-02",
+      "value_date": "2026-12-02",
+      "transaction_date": "2026-12-02",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "DKK",
+        "exchange_rate": "7.2917",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "DKK",
+          "amount": "49.00"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000026",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "2.20"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Mibiilimaksu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-02",
+      "value_date": "2026-12-02",
+      "transaction_date": "2026-12-02",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000027",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "1.28"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-02",
+      "value_date": "2026-12-02",
+      "transaction_date": "2026-12-02",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "DKK",
+        "exchange_rate": "7.2917",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "DKK",
+          "amount": "49.00"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000028",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "6.92"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-02",
+      "value_date": "2026-12-02",
+      "transaction_date": "2026-12-02",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "DKK",
+        "exchange_rate": "7.2917",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "DKK",
+          "amount": "49.00"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000029",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "0.03"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Itsepalvelu",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-02",
+      "value_date": "2026-12-02",
+      "transaction_date": "2026-12-02",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000030",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "122.63"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-01",
+      "value_date": "2026-12-01",
+      "transaction_date": "2026-12-01",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000031",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "1.68"
+      },
+      "creditor": {
+        "name": "Marchand test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": null,
+      "debtor_account": {
+        "iban": null,
+        "other": {
+          "identification": "0000000000",
+          "scheme_name": "CPAN",
+          "issuer": null
+        }
+      },
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Korttiosto",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-12-01",
+      "value_date": "2026-12-01",
+      "transaction_date": "2026-12-01",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": {
+        "unit_currency": "USD",
+        "exchange_rate": "1.1729",
+        "rate_type": null,
+        "contract_identification": null,
+        "instructed_amount": {
+          "currency": "USD",
+          "amount": "9.39"
+        }
+      },
+      "note": null,
+      "transaction_id": null
+    },
+    {
+      "entry_reference": "00000000-0000-4000-8000-000000000032",
+      "merchant_category_code": null,
+      "transaction_amount": {
+        "currency": "EUR",
+        "amount": "162.36"
+      },
+      "creditor": null,
+      "creditor_account": null,
+      "creditor_agent": null,
+      "debtor": {
+        "name": "Emetteur test",
+        "postal_address": null,
+        "organisation_id": null,
+        "private_id": null,
+        "contact_details": null
+      },
+      "debtor_account": null,
+      "debtor_agent": null,
+      "bank_transaction_code": {
+        "description": "Pano",
+        "code": null,
+        "sub_code": null
+      },
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-12-01",
+      "value_date": "2026-12-01",
+      "transaction_date": "2026-12-01",
+      "balance_after_transaction": null,
+      "reference_number": "000000000000",
+      "reference_number_schema": null,
+      "remittance_information": [
+        "Reference test",
+        "Libelle test"
+      ],
+      "debtor_account_additional_identification": null,
+      "creditor_account_additional_identification": null,
+      "exchange_rate": null,
+      "note": null,
+      "transaction_id": null
+    }
+  ],
+  "continuation_key": null
+}

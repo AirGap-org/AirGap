@@ -1,0 +1,6 @@
+{
+  "code": 400,
+  "message": "Redirect URI not allowed",
+  "error": "REDIRECT_URI_NOT_ALLOWED",
+  "detail": null
+}

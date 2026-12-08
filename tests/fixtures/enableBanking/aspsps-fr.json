@@ -1,0 +1,73 @@
+{
+  "aspsps": [
+    {
+      "name": "BBVA",
+      "country": "FR",
+      "psu_types": [
+        "business",
+        "personal"
+      ],
+      "auth_methods": [
+        {
+          "psu_type": "business",
+          "approach": "REDIRECT",
+          "hidden_method": false
+        },
+        {
+          "psu_type": "personal",
+          "approach": "REDIRECT",
+          "hidden_method": false
+        }
+      ],
+      "maximum_consent_validity": 15552000,
+      "beta": false,
+      "bic": "BBVAFRPPXXX"
+    },
+    {
+      "name": "Mock ASPSP",
+      "country": "FR",
+      "psu_types": [
+        "business",
+        "personal"
+      ],
+      "auth_methods": [
+        {
+          "psu_type": "business",
+          "approach": "REDIRECT",
+          "hidden_method": false
+        },
+        {
+          "psu_type": "personal",
+          "approach": "REDIRECT",
+          "hidden_method": false
+        }
+      ],
+      "maximum_consent_validity": 15552000,
+      "beta": false,
+      "bic": null
+    },
+    {
+      "name": "Genome",
+      "country": "FR",
+      "psu_types": [
+        "business",
+        "personal"
+      ],
+      "auth_methods": [
+        {
+          "psu_type": "business",
+          "approach": "REDIRECT",
+          "hidden_method": false
+        },
+        {
+          "psu_type": "personal",
+          "approach": "REDIRECT",
+          "hidden_method": false
+        }
+      ],
+      "maximum_consent_validity": 15552000,
+      "beta": true,
+      "bic": null
+    }
+  ]
+}
