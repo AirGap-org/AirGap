@@ -2,7 +2,7 @@ import { getRequestHeader } from 'h3'
 import { BANK_VERIFY_RATE_LIMIT } from '~~/shared/bank'
 import { requireAuth } from '#server/utils/auth'
 import { getClientIP } from '#server/utils/clientIP'
-import { assertBankSyncEnabled } from '#server/utils/bankFeature'
+import { assertBankSyncEnabled, getBankApiBaseUrl } from '#server/utils/bankFeature'
 import { enforceBankRateLimit } from '#server/utils/bankErrors'
 import { verifyBankConnection } from '#server/services/bank/connection.service'
 
@@ -23,5 +23,7 @@ export default defineEventHandler(async (event) => {
     return await verifyBankConnection(user.id, {
         ip: ip === 'unknown' ? undefined : ip,
         userAgent
+    }, {
+        baseUrl: getBankApiBaseUrl()
     })
 })

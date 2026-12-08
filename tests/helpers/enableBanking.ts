@@ -62,23 +62,68 @@ export type EnableBankingRouteResponse = {
     headers?: Record<string, string>
 }
 
+export type EnableBankingRecordedCall = {
+    url: string
+    method: string
+    headers: Record<string, string>
+    body: unknown
+}
+
+export type EnableBankingFetchMock = EnableBankingFetch & {
+    calls: EnableBankingRecordedCall[]
+}
+
+const toHeaderRecord = (headers: HeadersInit | undefined): Record<string, string> => {
+    const record: Record<string, string> = {}
+
+    new Headers(headers).forEach((value, name) => {
+        record[name.toLowerCase()] = value
+    })
+
+    return record
+}
+
+const parseBody = (body: BodyInit | null | undefined): unknown => {
+    if (typeof body !== 'string') return body ?? undefined
+
+    try {
+        return JSON.parse(body)
+    } catch {
+        return body
+    }
+}
+
 /**
  * Mock `fetch` d'Enable Banking : associe un chemin (`/application`,
- * `/aspsps`, …) à une réponse, sans aucun accès réseau.
+ * `/aspsps`, …) à une réponse, sans aucun accès réseau. Les appels sont
+ * enregistrés pour vérifier payloads et en-têtes PSU.
  */
 export const createEnableBankingFetchMock = (
     routes: Record<string, EnableBankingRouteResponse | (() => EnableBankingRouteResponse)>
-): EnableBankingFetch => async (url) => {
-    const path = new URL(url).pathname
-    const route = routes[path]
+): EnableBankingFetchMock => {
+    const calls: EnableBankingRecordedCall[] = []
 
-    if (!route) {
-        return jsonResponse({ error: 'NOT_FOUND', message: `Route mock absente : ${path}` }, 404)
+    const mock: EnableBankingFetch = async (url, init) => {
+        const path = new URL(url).pathname
+        const route = routes[path]
+
+        calls.push({
+            url: url.toString(),
+            method: init?.method ?? 'GET',
+            headers: toHeaderRecord(init?.headers),
+            body: parseBody(init?.body)
+        })
+
+        if (!route) {
+            return jsonResponse({ error: 'NOT_FOUND', message: `Route mock absente : ${path}` }, 404)
+        }
+
+        const response = typeof route === 'function' ? route() : route
+
+        return jsonResponse(response.body, response.status ?? 200, response.headers)
     }
 
-    const response = typeof route === 'function' ? route() : route
-
-    return jsonResponse(response.body, response.status ?? 200, response.headers)
+    return Object.assign(mock, { calls })
 }
 
 export const createApplicationFixture = (overrides: Record<string, unknown> = {}) => ({

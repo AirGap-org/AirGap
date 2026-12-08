@@ -113,6 +113,10 @@ if (route.query.error === 'wrong_provider') {
   errorMessage.value = 'Votre email est déjà utilisé pour un autre compte'
 }
 
+if (route.query.error === 'session') {
+  errorMessage.value = 'Votre session a expiré. Reconnectez-vous puis relancez la connexion bancaire.'
+}
+
 async function handleLogin() {
   errorMessage.value = ''
   try {

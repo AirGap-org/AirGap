@@ -16,10 +16,15 @@ export const BANK_ROUTE_ERROR_CODES = [
     'BANK_APP_ID_TAKEN',
     'BANK_CONNECTION_EXISTS',
     'BANK_NOT_CONFIGURED',
+    'BANK_NOT_VERIFIED',
     'BANK_RATE_LIMITED',
     'BANK_APP_URL_INVALID',
+    'BANK_API_URL_INVALID',
     'BANK_ACCOUNT_NOT_FOUND',
-    'BANK_INVALID_INPUT'
+    'BANK_INVALID_INPUT',
+    'BANK_CONSENT_INVALID_STATE',
+    'BANK_CONSENT_CANCELLED',
+    'BANK_CONSENT_INVALID'
 ] as const
 
 export type BankRouteErrorCode = typeof BANK_ROUTE_ERROR_CODES[number]
@@ -48,6 +53,11 @@ export const BANK_ROUTE_ERROR_DEFINITIONS: Record<BankRouteErrorCode, BankErrorD
         action: 'Renseignez votre App ID et votre certificat avant de continuer.',
         statusCode: 400
     },
+    BANK_NOT_VERIFIED: {
+        message: "L'application Enable Banking n'est pas encore vérifiée.",
+        action: 'Lancez la vérification de la configuration puis réessayez.',
+        statusCode: 409
+    },
     BANK_RATE_LIMITED: {
         message: 'Trop de tentatives de configuration.',
         action: 'Attendez quelques minutes avant de réessayer.',
@@ -58,6 +68,11 @@ export const BANK_ROUTE_ERROR_DEFINITIONS: Record<BankRouteErrorCode, BankErrorD
         action: 'Renseignez NUXT_PUBLIC_APP_URL avec une URL complète (HTTPS en production).',
         statusCode: 500
     },
+    BANK_API_URL_INVALID: {
+        message: "L'URL de l'API Enable Banking est invalide.",
+        action: 'Corrigez NUXT_BANK_SYNC_API_BASE_URL ou laissez-la vide pour utiliser api.enablebanking.com.',
+        statusCode: 500
+    },
     BANK_ACCOUNT_NOT_FOUND: {
         message: "Ce compte bancaire n'existe pas ou ne vous appartient pas.",
         action: 'Rechargez la liste de vos comptes bancaires.',
@@ -66,6 +81,21 @@ export const BANK_ROUTE_ERROR_DEFINITIONS: Record<BankRouteErrorCode, BankErrorD
     BANK_INVALID_INPUT: {
         message: 'Les informations fournies sont invalides.',
         action: 'Corrigez le champ signalé puis réessayez.',
+        statusCode: 400
+    },
+    BANK_CONSENT_INVALID_STATE: {
+        message: "Le lien de connexion est invalide, expiré ou déjà utilisé.",
+        action: 'Relancez la connexion bancaire depuis AirGap.',
+        statusCode: 400
+    },
+    BANK_CONSENT_CANCELLED: {
+        message: 'La connexion a été annulée dans votre banque.',
+        action: 'Relancez la connexion quand vous êtes prêt.',
+        statusCode: 400
+    },
+    BANK_CONSENT_INVALID: {
+        message: "La banque n'a pas renvoyé de code d'autorisation.",
+        action: 'Relancez la connexion bancaire depuis AirGap.',
         statusCode: 400
     }
 }
