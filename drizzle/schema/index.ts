@@ -10,3 +10,8 @@ export * from './assoAccountsCategories';
 export * from './senderRecipient';
 export * from './recurrences';
 export * from './typeTransactions';
+export * from './bankConnections';
+export * from './bankSessions';
+export * from './bankAccounts';
+export * from './bankAuthRequests';
+export * from './bankSyncRuns';

@@ -1,6 +1,6 @@
 import {pgTable, uuid, timestamp, numeric, varchar, text, index, uniqueIndex} from 'drizzle-orm/pg-core';
 import {accounts} from './accounts';
-import {relations} from "drizzle-orm";
+import {relations, sql} from "drizzle-orm";
 import {senderRecipient} from "./senderRecipient";
 import {typeTransactionEnum, transferDirectionEnum} from "./typeTransactions";
 import {assoTransactionsCategories} from "./assoTransactionsCategories";
@@ -26,6 +26,10 @@ export const transactions = pgTable('transactions', {
     endRecurrence: timestamp('endRecurrence'),
     date: timestamp('date').notNull().defaultNow(),
     importSignature: varchar('import_signature', { length: 64 }),
+    // Origine de l'écriture : 'manual' (saisie/import CSV) ou 'enablebanking'.
+    source: varchar('source', {length: 16}).notNull().default('manual'),
+    // Identifiant externe stable (entry_reference / transaction_id) pour la déduplication.
+    externalId: varchar('externalId', {length: 128}),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 }, (table) => {
@@ -35,6 +39,11 @@ export const transactions = pgTable('transactions', {
         index('transactions_account_idx').on(table.accountId),
         index('transactions_transfer_idx').on(table.transferId),
         uniqueIndex('transactions_user_signature_idx').on(table.userId, table.importSignature),
+        // Les écritures manuelles gardent externalId NULL : l'unicité ne s'applique
+        // qu'aux identifiants externes réellement fournis par la banque.
+        uniqueIndex('transactions_user_source_external_idx')
+            .on(table.userId, table.source, table.externalId)
+            .where(sql`${table.externalId} IS NOT NULL`),
     ];
 });
 

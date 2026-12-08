@@ -85,6 +85,13 @@
       "when": 1796574917965,
       "tag": "0011_two_factor_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796727637590,
+      "tag": "0012_bank_sync",
+      "breakpoints": true
     }
   ]
 }
