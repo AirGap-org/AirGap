@@ -5,6 +5,7 @@ import { TEST_REDIRECT_URL } from './bank'
 export type EnableBankingServerCall = {
     method: string
     path: string
+    query: Record<string, string>
     headers: IncomingMessage['headers']
     body: unknown
 }
@@ -44,12 +45,14 @@ export const startEnableBankingTestServer = async (): Promise<EnableBankingTestS
     const calls: EnableBankingServerCall[] = []
 
     const server = createServer(async (request, response) => {
-        const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+        const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+        const path = url.pathname
         const body = await readBody(request)
 
         calls.push({
             method: request.method ?? 'GET',
             path,
+            query: Object.fromEntries(url.searchParams.entries()),
             headers: request.headers,
             body
         })
@@ -72,6 +75,16 @@ export const startEnableBankingTestServer = async (): Promise<EnableBankingTestS
 
         if (request.method === 'POST' && path === '/sessions') {
             response.end(JSON.stringify(loadEnableBankingFixture('session.json')))
+            return
+        }
+
+        if (request.method === 'GET' && /^\/accounts\/[^/]+\/balances$/.test(path)) {
+            response.end(JSON.stringify(loadEnableBankingFixture('balances.json')))
+            return
+        }
+
+        if (request.method === 'GET' && /^\/accounts\/[^/]+\/transactions$/.test(path)) {
+            response.end(JSON.stringify(loadEnableBankingFixture('transactions.json')))
             return
         }
 

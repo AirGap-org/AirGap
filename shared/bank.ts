@@ -27,6 +27,11 @@ export const BANK_DEFAULT_HISTORY_DAYS: BankHistoryDays = 90
 export const BANK_SYNC_MIN_INTERVAL_HOURS = 6
 /** Quatre synchronisations manuelles par compte et par jour. */
 export const BANK_SYNC_MAX_PER_DAY = 4
+/** Origine d'une synchronisation, conservée dans bankSyncRuns. */
+export const BANK_SYNC_TRIGGERS = ['manual', 'auto'] as const
+export type BankSyncTrigger = typeof BANK_SYNC_TRIGGERS[number]
+/** Devise prise en charge par le MVP de la connexion bancaire. */
+export const BANK_SYNC_CURRENCY = 'EUR'
 /** Bandeau affiché 7 jours avant l'expiration du consentement. */
 export const BANK_EXPIRATION_WARNING_DAYS = 7
 

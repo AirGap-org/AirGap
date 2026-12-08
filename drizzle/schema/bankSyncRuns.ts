@@ -5,6 +5,7 @@ import {bankConnections} from './bankConnections'
 import {bankSessions} from './bankSessions'
 
 export type BankSyncRunStatus = 'running' | 'success' | 'partial' | 'failed'
+export type BankSyncTrigger = 'manual' | 'auto'
 
 // Trace d'une synchronisation, y compris les échecs partiels par compte.
 export const bankSyncRuns = pgTable('bankSyncRuns', {
@@ -12,6 +13,8 @@ export const bankSyncRuns = pgTable('bankSyncRuns', {
     userId: uuid('userId').notNull().references(() => users.id, {onDelete: 'cascade'}),
     connectionId: uuid('connectionId').notNull().references(() => bankConnections.id, {onDelete: 'cascade'}),
     bankSessionId: uuid('bankSessionId').references(() => bankSessions.id, {onDelete: 'set null'}),
+    // `manual` est soumis au quota quotidien, `auto` à l'intervalle minimal.
+    trigger: varchar('trigger', {length: 16}).$type<BankSyncTrigger>().notNull().default('manual'),
     startedAt: timestamp('startedAt', {withTimezone: true}).notNull().defaultNow(),
     finishedAt: timestamp('finishedAt', {withTimezone: true}),
     status: varchar('status', {length: 32}).$type<BankSyncRunStatus>().notNull().default('running'),
