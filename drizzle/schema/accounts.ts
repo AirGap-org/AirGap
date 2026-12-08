@@ -9,7 +9,7 @@ import {senderRecipient} from "./senderRecipient";
 // Table Account
 export const accounts = pgTable('accounts', {
     id: uuid('id').primaryKey().defaultRandom().notNull(),
-    userId: uuid('userId').references(() => users.id).notNull(),
+    userId: uuid('userId').references(() => users.id, { onDelete: 'cascade' }).notNull(),
     accountName: varchar('accountName', {length: 255}).notNull(),
     accountType: varchar('accountType', {length: 255}).notNull(),
     // Libellé personnalisé quand accountType = 'autre'.

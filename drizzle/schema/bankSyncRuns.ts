@@ -1,0 +1,47 @@
+import {pgTable, uuid, varchar, integer, timestamp, index} from 'drizzle-orm/pg-core'
+import {relations} from 'drizzle-orm'
+import {users} from './users'
+import {bankConnections} from './bankConnections'
+import {bankSessions} from './bankSessions'
+
+export type BankSyncRunStatus = 'running' | 'success' | 'partial' | 'failed'
+
+// Trace d'une synchronisation, y compris les échecs partiels par compte.
+export const bankSyncRuns = pgTable('bankSyncRuns', {
+    id: uuid('id').primaryKey().defaultRandom().notNull(),
+    userId: uuid('userId').notNull().references(() => users.id, {onDelete: 'cascade'}),
+    connectionId: uuid('connectionId').notNull().references(() => bankConnections.id, {onDelete: 'cascade'}),
+    bankSessionId: uuid('bankSessionId').references(() => bankSessions.id, {onDelete: 'set null'}),
+    startedAt: timestamp('startedAt', {withTimezone: true}).notNull().defaultNow(),
+    finishedAt: timestamp('finishedAt', {withTimezone: true}),
+    status: varchar('status', {length: 32}).$type<BankSyncRunStatus>().notNull().default('running'),
+    accountsSynced: integer('accountsSynced').notNull().default(0),
+    transactionsImported: integer('transactionsImported').notNull().default(0),
+    errorCode: varchar('errorCode', {length: 64}),
+    createdAt: timestamp('createdAt', {withTimezone: true}).notNull().defaultNow(),
+}, (table) => {
+    return [
+        index('bank_sync_runs_user_idx').on(table.userId),
+        index('bank_sync_runs_connection_idx').on(table.connectionId),
+        index('bank_sync_runs_user_started_idx').on(table.userId, table.startedAt),
+        index('bank_sync_runs_status_idx').on(table.status),
+    ]
+})
+
+export const bankSyncRunRelations = relations(bankSyncRuns, ({one}) => ({
+    user: one(users, {
+        fields: [bankSyncRuns.userId],
+        references: [users.id],
+    }),
+    connection: one(bankConnections, {
+        fields: [bankSyncRuns.connectionId],
+        references: [bankConnections.id],
+    }),
+    bankSession: one(bankSessions, {
+        fields: [bankSyncRuns.bankSessionId],
+        references: [bankSessions.id],
+    }),
+}))
+
+export type BankSyncRun = typeof bankSyncRuns.$inferSelect
+export type NewBankSyncRun = typeof bankSyncRuns.$inferInsert
