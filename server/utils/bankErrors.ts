@@ -24,7 +24,10 @@ export const BANK_ROUTE_ERROR_CODES = [
     'BANK_INVALID_INPUT',
     'BANK_CONSENT_INVALID_STATE',
     'BANK_CONSENT_CANCELLED',
-    'BANK_CONSENT_INVALID'
+    'BANK_CONSENT_INVALID',
+    'BANK_SYNC_IN_PROGRESS',
+    'BANK_SYNC_RATE_LIMITED',
+    'BANK_SYNC_UNSUPPORTED_CURRENCY'
 ] as const
 
 export type BankRouteErrorCode = typeof BANK_ROUTE_ERROR_CODES[number]
@@ -97,6 +100,21 @@ export const BANK_ROUTE_ERROR_DEFINITIONS: Record<BankRouteErrorCode, BankErrorD
         message: "La banque n'a pas renvoyé de code d'autorisation.",
         action: 'Relancez la connexion bancaire depuis AirGap.',
         statusCode: 400
+    },
+    BANK_SYNC_IN_PROGRESS: {
+        message: 'Une synchronisation bancaire est déjà en cours.',
+        action: 'Patientez quelques instants avant de relancer la synchronisation.',
+        statusCode: 409
+    },
+    BANK_SYNC_RATE_LIMITED: {
+        message: 'Trop de synchronisations manuelles aujourd’hui.',
+        action: 'Attendez demain pour relancer une synchronisation manuelle.',
+        statusCode: 429
+    },
+    BANK_SYNC_UNSUPPORTED_CURRENCY: {
+        message: 'Ce compte utilise une devise non prise en charge pour le moment.',
+        action: 'Seuls les comptes en euros sont synchronisés dans cette version.',
+        statusCode: 422
     }
 }
 
@@ -141,7 +159,8 @@ export const bankError = (
         message: options.message ?? definition.message,
         data: {
             code,
-            action: definition.action
+            action: definition.action,
+            ...(options.retryAfterSec !== undefined ? { retryAfterSeconds: options.retryAfterSec } : {})
         }
     }) as Error & { code?: BankErrorCode }
 

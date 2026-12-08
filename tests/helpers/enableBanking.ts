@@ -99,7 +99,7 @@ const parseBody = (body: BodyInit | null | undefined): unknown => {
  * enregistrés pour vérifier payloads et en-têtes PSU.
  */
 export const createEnableBankingFetchMock = (
-    routes: Record<string, EnableBankingRouteResponse | (() => EnableBankingRouteResponse)>
+    routes: Record<string, EnableBankingRouteResponse | ((url: string, init?: RequestInit) => EnableBankingRouteResponse)>
 ): EnableBankingFetchMock => {
     const calls: EnableBankingRecordedCall[] = []
 
@@ -118,7 +118,7 @@ export const createEnableBankingFetchMock = (
             return jsonResponse({ error: 'NOT_FOUND', message: `Route mock absente : ${path}` }, 404)
         }
 
-        const response = typeof route === 'function' ? route() : route
+        const response = typeof route === 'function' ? route(url, init) : route
 
         return jsonResponse(response.body, response.status ?? 200, response.headers)
     }

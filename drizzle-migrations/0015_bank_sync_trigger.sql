@@ -1,0 +1,1 @@
+ALTER TABLE "bankSyncRuns" ADD COLUMN "trigger" varchar(16) DEFAULT 'manual' NOT NULL;
