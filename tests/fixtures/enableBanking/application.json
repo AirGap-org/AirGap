@@ -1,0 +1,45 @@
+{
+  "name": "AirGap Sandbox",
+  "description": "Spike AirGap — validation du flux AIS Enable Banking avec certificat généré localement",
+  "kid": "00000000-0000-4000-8000-000000000002",
+  "environment": "SANDBOX",
+  "redirect_urls": [
+    "http://localhost:3101/callback"
+  ],
+  "active": true,
+  "countries": [
+    "NL",
+    "DK",
+    "PL",
+    "BE",
+    "HU",
+    "FR",
+    "GR",
+    "IS",
+    "SE",
+    "LT",
+    "EE",
+    "SI",
+    "DE",
+    "LU",
+    "RO",
+    "FI",
+    "NO",
+    "SK",
+    "IE",
+    "PT",
+    "BG",
+    "CY",
+    "IT",
+    "MT",
+    "LV",
+    "LI",
+    "ES",
+    "AT",
+    "HR"
+  ],
+  "services": [
+    "AIS",
+    "PIS"
+  ]
+}

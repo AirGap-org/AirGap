@@ -1,0 +1,37 @@
+{
+  "balances": [
+    {
+      "name": "Available balance",
+      "balance_amount": {
+        "currency": "EUR",
+        "amount": "-940.18"
+      },
+      "balance_type": "ITAV",
+      "last_change_date_time": null,
+      "reference_date": null,
+      "last_committed_transaction": null
+    },
+    {
+      "name": "Booked balance",
+      "balance_amount": {
+        "currency": "EUR",
+        "amount": "-952.28"
+      },
+      "balance_type": "ITBD",
+      "last_change_date_time": null,
+      "reference_date": null,
+      "last_committed_transaction": null
+    },
+    {
+      "name": "Value dated balance",
+      "balance_amount": {
+        "currency": "EUR",
+        "amount": "-952.28"
+      },
+      "balance_type": "VALU",
+      "last_change_date_time": null,
+      "reference_date": null,
+      "last_committed_transaction": null
+    }
+  ]
+}
