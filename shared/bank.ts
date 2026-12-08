@@ -54,7 +54,19 @@ export const BANK_CALLBACK_PATH = '/api/bank/enablebanking/callback'
 export const BANK_UI_PATH = '/bank-sync'
 export const BANK_UI_STEP_PARAM = 'step'
 export const BANK_UI_ERROR_PARAM = 'bankError'
-export const BANK_UI_STEPS = ['bank', 'mapping'] as const
+
+/** Étapes du parcours guidé, avant la finalisation post-callback. */
+export const BANK_WIZARD_STEPS = [
+    'account',
+    'application',
+    'activation',
+    'verification',
+    'bank'
+] as const
+export type BankWizardStep = typeof BANK_WIZARD_STEPS[number]
+
+/** Toutes les vues acceptées par l'URL, y compris le mapping post-callback. */
+export const BANK_UI_STEPS = [...BANK_WIZARD_STEPS, 'mapping'] as const
 export type BankUiStep = typeof BANK_UI_STEPS[number]
 
 /** Statut d'expiration d'un consentement PSD2. */
