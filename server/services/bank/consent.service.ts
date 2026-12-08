@@ -1,10 +1,11 @@
-import { and, eq, gt, isNull, lt } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm'
 import { db } from '#server/db'
 import {
     bankAccounts,
     bankAuthRequests,
     bankConnections,
-    bankSessions
+    bankSessions,
+    type BankConnection
 } from '~~/drizzle/schema'
 import {
     createEnableBankingClient,
@@ -162,27 +163,18 @@ const parseAccessValidUntil = (value: unknown): Date => {
 }
 
 /**
- * Démarre une autorisation PSD2.
+ * Démarre une autorisation PSD2 pour une connexion déjà validée.
  *
  * Le state est généré ici, envoyé à Enable Banking et stocké uniquement sous
  * forme de hash. La demande d'autorisation est supprimée si l'appel échoue :
  * aucun state orphelin ne doit rester consommable.
  */
-export const startBankAuthorization = async (
+const beginBankAuthorization = async (
     userId: string,
+    connection: BankConnection,
     input: StartBankAuthorizationInput,
-    deps: BankConsentDeps = {}
+    deps: BankConsentDeps
 ): Promise<StartBankAuthorizationResult> => {
-    const connection = await getBankConnection(userId)
-
-    if (!connection) {
-        throw bankError('BANK_NOT_CONFIGURED')
-    }
-
-    if (connection.status !== 'active') {
-        throw bankError('BANK_NOT_VERIFIED')
-    }
-
     const aspspName = input.aspspName.trim()
     const aspspCountry = input.aspspCountry.trim().toUpperCase()
 
@@ -264,6 +256,74 @@ export const startBankAuthorization = async (
 
         throw error
     }
+}
+
+/**
+ * Démarre une autorisation PSD2 initiale.
+ *
+ * La connexion doit être vérifiée (`active`) : une connexion expirée passe par
+ * `reconnectBankAuthorization`.
+ */
+export const startBankAuthorization = async (
+    userId: string,
+    input: StartBankAuthorizationInput,
+    deps: BankConsentDeps = {}
+): Promise<StartBankAuthorizationResult> => {
+    const connection = await getBankConnection(userId)
+
+    if (!connection) {
+        throw bankError('BANK_NOT_CONFIGURED')
+    }
+
+    if (connection.status !== 'active') {
+        throw bankError('BANK_NOT_VERIFIED')
+    }
+
+    return beginBankAuthorization(userId, connection, input, deps)
+}
+
+/**
+ * Relance le consentement sur une connexion existante.
+ *
+ * Le consentement PSD2 expire (souvent 90 ou 180 jours) : on réutilise la
+ * banque de la dernière session et on génère une nouvelle demande
+ * d'autorisation. Au callback, les comptes sont remappés sur
+ * `identificationHash`, ce qui préserve le rattachement AirGap et évite tout
+ * doublon.
+ */
+export const reconnectBankAuthorization = async (
+    userId: string,
+    input: Pick<StartBankAuthorizationInput, 'psu'> = {},
+    deps: BankConsentDeps = {}
+): Promise<StartBankAuthorizationResult> => {
+    const connection = await getBankConnection(userId)
+
+    if (!connection) {
+        throw bankError('BANK_NOT_CONFIGURED')
+    }
+
+    if (connection.status !== 'active' && connection.status !== 'expired') {
+        throw bankError('BANK_NOT_VERIFIED')
+    }
+
+    const [session] = await db.select()
+        .from(bankSessions)
+        .where(and(
+            eq(bankSessions.userId, userId),
+            eq(bankSessions.connectionId, connection.id)
+        ))
+        .orderBy(desc(bankSessions.createdAt))
+        .limit(1)
+
+    if (!session) {
+        throw bankError('BANK_NOT_CONFIGURED')
+    }
+
+    return beginBankAuthorization(userId, connection, {
+        aspspName: session.aspspName,
+        aspspCountry: session.aspspCountry,
+        psu: input.psu
+    }, deps)
 }
 
 /**

@@ -450,6 +450,8 @@ export interface EnableBankingClientOptions {
 export interface EnableBankingClient {
     get<T = unknown>(path: string, query?: Record<string, EnableBankingQueryValue>): Promise<T>
     post<T = unknown>(path: string, body?: unknown): Promise<T>
+    /** Révocation d'une session PSD2 (`DELETE /sessions/{id}`). */
+    delete<T = unknown>(path: string): Promise<T>
 }
 
 const defaultSleep = (ms: number): Promise<void> =>
@@ -541,7 +543,7 @@ export const createEnableBankingClient = (options: EnableBankingClientOptions): 
     const sleep = options.retry?.sleep ?? defaultSleep
 
     const request = async <T>(
-        method: 'GET' | 'POST',
+        method: 'GET' | 'POST' | 'DELETE',
         path: string,
         requestOptions: {
             query?: Record<string, EnableBankingQueryValue>
@@ -591,6 +593,8 @@ export const createEnableBankingClient = (options: EnableBankingClientOptions): 
         get: <T = unknown>(path: string, query?: Record<string, EnableBankingQueryValue>) =>
             request<T>('GET', path, { query }),
         post: <T = unknown>(path: string, body?: unknown) =>
-            request<T>('POST', path, { body })
+            request<T>('POST', path, { body }),
+        delete: <T = unknown>(path: string) =>
+            request<T>('DELETE', path)
     }
 }

@@ -153,6 +153,34 @@ describe('createEnableBankingClient', () => {
         expect((error as EnableBankingError).code).toBe('EB_BANK_ERROR')
     })
 
+    it('envoie un DELETE de session sans corps et accepte 204', async () => {
+        let captured: { url: string, init?: RequestInit } | undefined
+        const client = createClient(async (url, init) => {
+            captured = { url, init }
+            return new Response(null, { status: 204 })
+        })
+
+        const result = await client.delete('/sessions/session-123')
+
+        expect(result).toBeUndefined()
+        expect(captured?.url).toBe('https://api.enablebanking.com/sessions/session-123')
+        expect(captured?.init?.method).toBe('DELETE')
+        expect(captured?.init?.body).toBeUndefined()
+    })
+
+    it('ne réessaie jamais un DELETE', async () => {
+        let calls = 0
+        const client = createClient(async () => {
+            calls += 1
+            return jsonResponse({ message: 'erreur banque' }, 500)
+        }, { retry: { maxAttempts: 3 } })
+
+        const error = await client.delete('/sessions/session-123').catch((caught: unknown) => caught)
+
+        expect(calls).toBe(1)
+        expect((error as EnableBankingError).code).toBe('EB_BANK_ERROR')
+    })
+
     it('mappe les erreurs HTTP et les codes métier', async () => {
         const cases: Array<{ status: number, body?: unknown, code: string }> = [
             { status: 401, code: 'EB_KEY_INVALID' },
