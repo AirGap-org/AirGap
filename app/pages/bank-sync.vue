@@ -92,29 +92,125 @@
                 <ExternalLink class="h-4 w-4" aria-hidden="true" />
                 <span class="sr-only">(nouvel onglet)</span>
               </a>
+              <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 text-[13px] text-foreground">
+                <input v-model="accountCreated" type="checkbox" class="mt-0.5 h-4 w-4 cursor-pointer accent-primary">
+                <span>J’ai créé mon compte Enable Banking et je suis prêt à configurer mon application.</span>
+              </label>
             </template>
 
             <template v-else-if="currentStep === 'application'">
               <p class="text-muted-foreground">
-                Créez une application dans la console Enable Banking, puis reportez-y exactement ces valeurs.
+                Créez une application dans la console Enable Banking, puis reportez-y l’URL de retour ci-dessous.
+                AirGap génère ensuite le certificat et chiffre la clé privée.
               </p>
-              <div class="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
-                <div>
-                  <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">URL de retour</p>
-                  <div class="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <code class="break-all rounded bg-card px-2 py-1 text-[13px] text-foreground">{{ redirectUrl }}</code>
-                    <CopyButton :value="redirectUrl" label="Copier l’URL" />
+
+              <form class="space-y-4" @submit.prevent="saveCredentials">
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label for="bank-app-id" class="mb-1 block text-[13px] font-medium text-foreground">App ID</label>
+                    <div class="flex gap-2">
+                      <input
+                          id="bank-app-id"
+                          v-model="appId"
+                          type="text"
+                          class="input-base min-w-0"
+                          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                          autocomplete="off"
+                          spellcheck="false"
+                          :aria-invalid="Boolean(appIdError)"
+                          :aria-describedby="appIdError ? 'bank-app-id-error' : undefined"
+                      >
+                      <button type="button" class="btn btn-outline shrink-0 px-3 text-[13px]" :disabled="pasting" @click="pasteAppId">
+                        Coller
+                      </button>
+                    </div>
+                    <p v-if="appIdError" id="bank-app-id-error" class="mt-1 text-xs text-negative">{{ appIdError }}</p>
+                  </div>
+
+                  <div>
+                    <label for="bank-environment" class="mb-1 block text-[13px] font-medium text-foreground">Environnement</label>
+                    <select id="bank-environment" v-model="environment" class="input-base">
+                      <option value="SANDBOX">Sandbox (test)</option>
+                      <option value="PRODUCTION">Production</option>
+                    </select>
                   </div>
                 </div>
-                <p class="text-[13px] text-muted-foreground">
-                  Activez le service AIS (lecture des comptes) et gardez l’application en environnement
-                  {{ environmentLabel }}.
+
+                <div class="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                  <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                      <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">URL de retour</p>
+                      <code class="mt-1 block break-all text-[13px] text-foreground">{{ redirectUrl }}</code>
+                    </div>
+                    <CopyButton :value="redirectUrl" label="Copier l’URL" />
+                  </div>
+                  <p class="text-[13px] text-muted-foreground">
+                    Elle doit être identique, au caractère près, dans les redirect_urls de votre application.
+                    Activez le service AIS (lecture des comptes).
+                  </p>
+                </div>
+
+                <div v-if="certificatePem" class="space-y-2 rounded-lg border border-border p-3">
+                  <p class="text-[13px] font-medium text-foreground">Certificat public généré</p>
+                  <p class="text-[13px] text-muted-foreground">
+                    Copiez ce certificat dans Enable Banking. Il reste disponible ici, sans la clé privée.
+                  </p>
+                  <pre class="max-h-40 overflow-auto rounded bg-muted/50 p-2 text-xs leading-relaxed text-foreground">{{ certificatePem }}</pre>
+                  <CopyButton :value="certificatePem" label="Copier le certificat" />
+                </div>
+
+                <p v-if="serverState.configured && !certificatePem" class="text-[13px] text-muted-foreground">
+                  Application enregistrée en mode expert : le certificat est fourni par vos soins.
                 </p>
-              </div>
-              <p class="text-[13px] text-muted-foreground">
-                AirGap enregistre ensuite votre App ID et chiffre la clé privée : aucun secret n’est affiché ni
-                conservé en clair.
-              </p>
+
+                <p v-if="credentialsError" class="rounded-lg border border-negative/30 bg-negative/5 p-3 text-[13px] text-foreground" role="alert">
+                  {{ credentialsError }}
+                </p>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="submit" class="btn btn-primary px-3 text-[13px]" :disabled="savingCredentials">
+                    <Loader2 v-if="savingCredentials" class="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                    <ShieldCheck v-else class="h-4 w-4" aria-hidden="true" />
+                    {{ savingCredentials ? 'Enregistrement…' : (serverState.configured ? 'Mettre à jour l’application' : 'Enregistrer l’application') }}
+                  </button>
+                  <span v-if="serverState.configured" class="inline-flex items-center gap-1 text-[13px] text-positive">
+                    <Check class="h-4 w-4" aria-hidden="true" />
+                    Configuration enregistrée
+                  </span>
+                </div>
+
+                <div class="border-t border-border pt-3">
+                  <button
+                      v-if="keyMode === 'assisted'"
+                      type="button"
+                      class="text-[13px] text-muted-foreground underline decoration-dotted underline-offset-2"
+                      @click="keyMode = 'expert'"
+                  >
+                    J’ai déjà une clé privée (.pem) — mode expert
+                  </button>
+                  <div v-else class="space-y-2">
+                    <label for="bank-private-key" class="block text-[13px] font-medium text-foreground">Clé privée .pem</label>
+                    <textarea
+                        id="bank-private-key"
+                        v-model="privateKeyPem"
+                        rows="4"
+                        class="input-base font-mono text-xs"
+                        placeholder="-----BEGIN PRIVATE KEY-----"
+                        spellcheck="false"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                      La clé est chiffrée avant persistance et n’apparaît jamais dans les réponses API.
+                    </p>
+                    <button
+                        type="button"
+                        class="text-[13px] text-muted-foreground underline decoration-dotted underline-offset-2"
+                        @click="keyMode = 'assisted'; privateKeyPem = ''"
+                    >
+                      Revenir au certificat généré par AirGap
+                    </button>
+                  </div>
+                </div>
+              </form>
             </template>
 
             <template v-else-if="currentStep === 'activation'">
@@ -132,6 +228,10 @@
                 <ExternalLink class="h-4 w-4" aria-hidden="true" />
                 <span class="sr-only">(nouvel onglet)</span>
               </a>
+              <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 text-[13px] text-foreground">
+                <input v-model="accountsLinked" type="checkbox" class="mt-0.5 h-4 w-4 cursor-pointer accent-primary">
+                <span>J’ai lié au moins un compte dans Enable Banking (« Activate by linking accounts »).</span>
+              </label>
             </template>
 
             <template v-else-if="currentStep === 'verification'">
@@ -223,7 +323,7 @@
             </button>
             <p v-if="nextStep && !canContinue" class="text-[13px] text-muted-foreground">
               <Lock class="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
-              Vérifiez la configuration pour continuer.
+              {{ continueHint }}
             </p>
           </div>
         </section>
@@ -303,15 +403,19 @@ import {
   X,
 } from 'lucide-vue-next'
 import {
+  BANK_WIZARD_ACCOUNT_CREATED_KEY,
+  BANK_WIZARD_ACCOUNTS_LINKED_KEY,
   BANK_WIZARD_STEP_META,
   BANK_WIZARD_STORAGE_KEY,
   BANK_WIZARD_TOTAL_MINUTES,
   canAccessBankWizardStep,
+  getBankAppIdError,
   getBankWizardErrorMessage,
   getBankWizardMeta,
   getBankWizardRemainingMinutes,
   getNextBankWizardStep,
   getPreviousBankWizardStep,
+  isValidBankAppId,
   parseStoredBankWizardStep,
   resolveBankWizardStep,
 } from '~/lib/bankWizard'
@@ -325,8 +429,26 @@ useHead({ title: 'Connexion bancaire' })
 
 type BankStatusResponse = {
   configured: boolean
-  connection?: { status?: string | null; appName?: string | null; environment?: string | null } | null
+  connection?: {
+    appId?: string
+    status?: string | null
+    appName?: string | null
+    environment?: string | null
+    certificatePem?: string | null
+  } | null
   accountsCount?: number
+}
+
+type CredentialsResponse = {
+  success: boolean
+  mode: 'assisted' | 'expert'
+  certificatePem: string | null
+  connection: {
+    appId: string
+    environment: string
+    status: string
+    certificatePem: string | null
+  }
 }
 
 type VerificationCheck = {
@@ -369,6 +491,19 @@ const verifyError = ref<string | null>(null)
 const stepHeading = ref<HTMLElement | null>(null)
 const hasNavigated = ref(false)
 
+// Formulaire de configuration (étape 2) et cases locales des étapes 1 et 3.
+const accountCreated = ref(false)
+const accountsLinked = ref(false)
+const appId = ref('')
+const environment = ref<'SANDBOX' | 'PRODUCTION'>('SANDBOX')
+const keyMode = ref<'assisted' | 'expert'>('assisted')
+const privateKeyPem = ref('')
+const certificatePem = ref<string | null>(null)
+const savingCredentials = ref(false)
+const credentialsError = ref<string | null>(null)
+const appIdError = ref<string | null>(null)
+const pasting = ref(false)
+
 const metadata = computed(() => getBankWizardMeta(
     currentStep.value === 'mapping' ? 'bank' : currentStep.value,
 ))
@@ -377,12 +512,27 @@ const totalSteps = BANK_WIZARD_STEP_META.length
 const accountsCount = computed(() => serverState.value.accountsCount ?? 0)
 const nextStep = computed(() => getNextBankWizardStep(currentStep.value))
 const previousStep = computed(() => getPreviousBankWizardStep(currentStep.value))
+const stepGateOpen = computed(() => {
+  if (currentStep.value === 'account') return accountCreated.value
+  if (currentStep.value === 'application') return serverState.value.configured
+  if (currentStep.value === 'activation') return accountsLinked.value
+
+  return true
+})
 const canContinue = computed(() => Boolean(
-    nextStep.value && canAccessBankWizardStep(nextStep.value, serverState.value),
+    nextStep.value
+    && stepGateOpen.value
+    && canAccessBankWizardStep(nextStep.value, serverState.value),
 ))
+const continueHint = computed(() => {
+  if (currentStep.value === 'account') return 'Cochez la case pour continuer.'
+  if (currentStep.value === 'application') return 'Enregistrez votre application pour continuer.'
+  if (currentStep.value === 'activation') return 'Cochez la case pour continuer.'
+
+  return 'Vérifiez la configuration pour continuer.'
+})
 const remainingMinutes = computed(() => getBankWizardRemainingMinutes(currentStep.value))
 const totalMinutes = BANK_WIZARD_TOTAL_MINUTES
-const environmentLabel = computed(() => data.value?.connection?.environment === 'PRODUCTION' ? 'Production' : 'Sandbox')
 const redirectUrl = ref(BANK_CALLBACK_PATH)
 
 const errorCode = computed(() => {
@@ -472,6 +622,79 @@ const setMode = (mode: 'expert' | 'demo'): void => {
   void router.replace({ query: { ...route.query, mode } })
 }
 
+const extractApiError = (caught: unknown): string => {
+  const payload = caught as {
+    data?: { data?: { message?: string, action?: string }, message?: string }
+  }
+  const detail = payload.data?.data
+
+  return [detail?.message ?? payload.data?.message, detail?.action]
+      .filter((value): value is string => Boolean(value))
+      .join(' ')
+      || 'Enregistrement impossible. Vérifiez les informations puis réessayez.'
+}
+
+const pasteAppId = async (): Promise<void> => {
+  pasting.value = true
+
+  try {
+    const text = (await navigator.clipboard.readText()).trim()
+
+    if (!text) {
+      show('Le presse-papiers est vide.', { tone: 'negative' })
+      return
+    }
+
+    appId.value = text
+    appIdError.value = null
+  } catch {
+    show('Impossible de lire le presse-papiers. Collez avec Ctrl+V.', { tone: 'negative' })
+  } finally {
+    pasting.value = false
+  }
+}
+
+const saveCredentials = async (): Promise<void> => {
+  const value = appId.value.trim()
+
+  if (!isValidBankAppId(value)) {
+    appIdError.value = getBankAppIdError(value)
+    return
+  }
+
+  if (keyMode.value === 'expert' && !privateKeyPem.value.trim()) {
+    credentialsError.value = 'La clé privée .pem est requise en mode expert.'
+    return
+  }
+
+  appIdError.value = null
+  credentialsError.value = null
+  savingCredentials.value = true
+
+  try {
+    const response = await $fetch<CredentialsResponse>('/api/bank/enablebanking/credentials', {
+      method: 'POST',
+      body: {
+        appId: value,
+        environment: environment.value,
+        mode: keyMode.value,
+        ...(keyMode.value === 'expert' ? { privateKeyPem: privateKeyPem.value } : {}),
+      },
+    })
+
+    certificatePem.value = response.certificatePem
+    appId.value = response.connection.appId
+    environment.value = response.connection.environment === 'PRODUCTION' ? 'PRODUCTION' : 'SANDBOX'
+    privateKeyPem.value = ''
+    await refresh()
+    show('Application enregistrée', { tone: 'positive' })
+  } catch (caught) {
+    credentialsError.value = extractApiError(caught)
+  } finally {
+    savingCredentials.value = false
+  }
+}
+
 const verifyApplication = async (): Promise<void> => {
   verifying.value = true
   verifyError.value = null
@@ -502,6 +725,15 @@ const verifyApplication = async (): Promise<void> => {
 
 onMounted(() => {
   redirectUrl.value = new URL(BANK_CALLBACK_PATH, window.location.origin).toString()
+  accountCreated.value = localStorage.getItem(BANK_WIZARD_ACCOUNT_CREATED_KEY) === 'true'
+  accountsLinked.value = localStorage.getItem(BANK_WIZARD_ACCOUNTS_LINKED_KEY) === 'true'
+
+  const connection = data.value?.connection
+  if (connection) {
+    appId.value = connection.appId ?? ''
+    environment.value = connection.environment === 'PRODUCTION' ? 'PRODUCTION' : 'SANDBOX'
+    certificatePem.value = connection.certificatePem ?? null
+  }
 
   const stored = parseStoredBankWizardStep(localStorage.getItem(BANK_WIZARD_STORAGE_KEY))
   storedStep.value = stored
@@ -537,5 +769,13 @@ watch(serverState, (state) => {
   if (!canAccessBankWizardStep(currentStep.value, state)) {
     currentStep.value = resolveBankWizardStep(state, { stored: storedStep.value })
   }
+})
+
+watch(accountCreated, (value) => {
+  if (import.meta.client) localStorage.setItem(BANK_WIZARD_ACCOUNT_CREATED_KEY, String(value))
+})
+
+watch(accountsLinked, (value) => {
+  if (import.meta.client) localStorage.setItem(BANK_WIZARD_ACCOUNTS_LINKED_KEY, String(value))
 })
 </script>

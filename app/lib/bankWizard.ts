@@ -25,6 +25,9 @@ export type BankWizardStepMeta = {
 
 /** Clé localStorage : l'étape est locale, jamais envoyée au serveur. */
 export const BANK_WIZARD_STORAGE_KEY = 'airgap.bank-wizard-step'
+/** Cases d'avancement locales (compte créé, comptes liés). */
+export const BANK_WIZARD_ACCOUNT_CREATED_KEY = 'airgap.bank-wizard-account-created'
+export const BANK_WIZARD_ACCOUNTS_LINKED_KEY = 'airgap.bank-wizard-accounts-linked'
 
 export const BANK_WIZARD_STEP_META: readonly BankWizardStepMeta[] = [
     {
@@ -205,3 +208,14 @@ export const getBankWizardErrorMessage = (code: string | null): string | null =>
     return BANK_WIZARD_ERROR_MESSAGES[code]
         ?? 'La connexion a échoué. Vérifiez votre configuration puis réessayez.'
 }
+
+/** App ID Enable Banking : UUID fourni par la console. */
+export const BANK_APP_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export const isValidBankAppId = (value: unknown): value is string =>
+    typeof value === 'string' && BANK_APP_ID_PATTERN.test(value.trim())
+
+export const getBankAppIdError = (value: unknown): string | null =>
+    isValidBankAppId(value)
+        ? null
+        : 'App ID invalide : collez l’identifiant fourni par Enable Banking.'

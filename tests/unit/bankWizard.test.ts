@@ -9,7 +9,9 @@ import {
     getMaxReachableBankWizardStep,
     getNextBankWizardStep,
     getPreviousBankWizardStep,
+    getBankAppIdError,
     isBankWizardStepCompleted,
+    isValidBankAppId,
     parseStoredBankWizardStep,
     resolveBankWizardStep,
     type BankWizardServerState
@@ -158,5 +160,20 @@ describe('messages d’erreur du callback', () => {
         expect(getBankWizardErrorMessage('EB_NO_ACCOUNTS')).toContain('compte')
         expect(getBankWizardErrorMessage('BANK_CONSENT_CANCELLED')).toContain('annulée')
         expect(getBankWizardErrorMessage('CODE_INCONNU')).toContain('échoué')
+    })
+})
+
+describe('validation de l’App ID', () => {
+    it('accepte un UUID et tolère les espaces', () => {
+        expect(isValidBankAppId('550e8400-e29b-41d4-a716-446655440000')).toBe(true)
+        expect(isValidBankAppId('  550e8400-e29b-41d4-a716-446655440000  ')).toBe(true)
+    })
+
+    it('refuse les identifiants mal formés', () => {
+        expect(isValidBankAppId('')).toBe(false)
+        expect(isValidBankAppId('pas-un-uuid')).toBe(false)
+        expect(isValidBankAppId(null)).toBe(false)
+        expect(getBankAppIdError('pas-un-uuid')).toContain('invalide')
+        expect(getBankAppIdError('550e8400-e29b-41d4-a716-446655440000')).toBeNull()
     })
 })
