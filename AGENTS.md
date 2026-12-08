@@ -141,7 +141,7 @@ Ne jamais lancer les tests contre la production.
 ## 7. Migrations
 
 - Une migration existante ne se modifie jamais : en créer une nouvelle.
-- Les migrations appliquées vont jusqu'à `0012_bank_sync`.
+- Les migrations appliquées vont jusqu'à `0013_accounts_user_cascade`.
 - Pas de `DROP` ni de `NOT NULL` sans backfill préalable.
 - Tester sur une copie de base représentative avant la production.
 - `budgets.accountId` est `NOT NULL` ; `transactions.accountId` reste nullable

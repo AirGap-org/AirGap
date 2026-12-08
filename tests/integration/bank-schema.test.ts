@@ -164,14 +164,20 @@ describe('migration 0012_bank_sync', () => {
 
     it('supprime en cascade les données bancaires avec l’utilisateur', async () => {
         const user = await createUser()
+        const linkedAccount = await createAccount(user.id)
+        await createAccount(user.id)
         const connection = await createConnection(user.id)
         const session = await createSession(user.id, connection.id)
-        await createBankAccount(user.id, connection.id, session.id)
+        const bankAccount = await createBankAccount(user.id, connection.id, session.id)
+        await db.update(bankAccounts)
+            .set({linkedAccountId: linkedAccount.id})
+            .where(eq(bankAccounts.id, bankAccount.id))
         await createAuthRequest(user.id, connection.id)
         await createSyncRun(user.id, connection.id, session.id)
 
         await db.delete(users).where(eq(users.id, user.id))
 
+        expect(await db.select().from(accounts)).toHaveLength(0)
         expect(await db.select().from(bankConnections)).toHaveLength(0)
         expect(await db.select().from(bankSessions)).toHaveLength(0)
         expect(await db.select().from(bankAccounts)).toHaveLength(0)

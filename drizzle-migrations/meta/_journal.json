@@ -92,6 +92,13 @@
       "when": 1796727637590,
       "tag": "0012_bank_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796728300011,
+      "tag": "0013_accounts_user_cascade",
+      "breakpoints": true
     }
   ]
 }
