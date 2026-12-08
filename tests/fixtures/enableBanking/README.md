@@ -34,6 +34,8 @@ Aucune clé privée, aucun JWT, aucune donnée personnelle réelle.
 | `transactions.json` | `GET /accounts/{uid}/transactions` — 32 transactions `BOOK` |
 | `transactions-empty.json` | Compte sans transaction (réel) |
 | `error-401.json` | JWT invalide |
+| `error-403.json` | Application inactive (réponse mockée, jamais capturée en Sandbox) |
+| `error-429.json` | Limite de débit (réponse mockée) |
 | `error-redirect-not-allowed.json` | `redirect_url` avec slash final |
 | `error-access-denied.json` | Callback consentement annulé |
 | `error-invalid-request.json` | Callback autorisation expirée |
