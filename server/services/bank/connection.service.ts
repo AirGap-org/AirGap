@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, ne, sql } from 'drizzle-orm'
 import { db } from '#server/db'
 import {
     bankAccounts,
@@ -435,16 +435,16 @@ export const getBankStatus = async (userId: string): Promise<BankConnectionStatu
         .where(and(eq(bankSessions.userId, userId), eq(bankSessions.connectionId, connection.id)))
 
     const [consentAggregate] = await db.select({
-        // Un consentement reste valide tant qu'au moins une session active
-        // ne l'est pas : on retient donc l'expiration la plus lointaine.
+        // On retient l'expiration la plus lointaine. Les sessions expirées
+        // restent incluses pour exposer l'état `expired` à l'interface au lieu
+        // d'un `null` ambigu.
         validUntil: sql<Date | null>`max(${bankSessions.accessValidUntil})`
     })
         .from(bankSessions)
         .where(and(
             eq(bankSessions.userId, userId),
             eq(bankSessions.connectionId, connection.id),
-            eq(bankSessions.status, 'AUTHORIZED'),
-            gt(bankSessions.accessValidUntil, new Date())
+            ne(bankSessions.status, 'REVOKED')
         ))
 
     const consentValidUntil = consentAggregate?.validUntil

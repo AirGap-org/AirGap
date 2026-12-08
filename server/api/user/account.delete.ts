@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getUserByEmail, softDeleteUser } from '#server/services/user.service'
+import { revokeBankAccessForUser } from '#server/services/bank/lifecycle.service'
 import { requireAuth } from '#server/utils/auth'
 import { verifyUserPassword } from '#server/utils/hashing'
 import { enforceRateLimit } from '#server/utils/rateLimit'
@@ -32,6 +33,10 @@ export default defineEventHandler(async (event) => {
             throw createError({ statusCode: 403, message: 'Mot de passe incorrect' })
         }
     }
+
+    // Retire le consentement PSD2 et la clé chiffrée avant l'anonymisation.
+    // Best-effort : une panne Enable Banking ne bloque pas la suppression.
+    await revokeBankAccessForUser(user.id)
 
     await softDeleteUser(user.id)
     await clearUserSession(event)

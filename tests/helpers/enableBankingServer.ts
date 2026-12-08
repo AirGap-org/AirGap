@@ -88,6 +88,13 @@ export const startEnableBankingTestServer = async (): Promise<EnableBankingTestS
             return
         }
 
+        // Révocation d'une session PSD2 : Enable Banking répond 204.
+        if (request.method === 'DELETE' && /^\/sessions\/[^/]+$/.test(path)) {
+            response.statusCode = 204
+            response.end()
+            return
+        }
+
         response.statusCode = 404
         response.end(JSON.stringify({ code: 404, message: 'Not found', error: 'NOT_FOUND' }))
     })
