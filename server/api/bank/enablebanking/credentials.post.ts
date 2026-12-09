@@ -8,8 +8,9 @@ import {
 } from '~~/shared/bank'
 import { requireAuth } from '#server/utils/auth'
 import { assertBankSyncEnabled, getBankRedirectUrl } from '#server/utils/bankFeature'
-import { enforceBankRateLimit, toBankHttpError } from '#server/utils/bankErrors'
+import { enforceBankRateLimit, toBankErrorPayload, toBankHttpError } from '#server/utils/bankErrors'
 import { readBankValidatedBody } from '#server/utils/bankValidation'
+import { bankEventDuration, recordBankEvent } from '#server/utils/bankTelemetry'
 import { saveBankCredentials, toPublicBankConnection } from '#server/services/bank/connection.service'
 
 const schema = z.object({
@@ -46,22 +47,41 @@ export default defineEventHandler(async (event) => {
 
     const body = await readBankValidatedBody(event, schema)
     const redirectUrl = getBankRedirectUrl(event)
+    const startedAt = Date.now()
 
-    const result = await saveBankCredentials(user.id, {
-        appId: body.appId,
-        environment: body.environment,
-        mode: body.mode,
-        privateKeyPem: body.privateKeyPem,
-        redirectUrl
-    }).catch((error) => {
+    try {
+        const result = await saveBankCredentials(user.id, {
+            appId: body.appId,
+            environment: body.environment,
+            mode: body.mode,
+            privateKeyPem: body.privateKeyPem,
+            redirectUrl
+        })
+
+        await recordBankEvent({
+            userId: user.id,
+            connectionId: result.connection.id,
+            event: 'credentials_saved',
+            outcome: 'success',
+            durationMs: bankEventDuration(startedAt)
+        })
+
+        return {
+            success: true,
+            mode: body.mode,
+            connection: toPublicBankConnection(result.connection),
+            // Certificat public uniquement, jamais la clé privée.
+            certificatePem: result.certificatePem ?? null
+        }
+    } catch (error) {
+        await recordBankEvent({
+            userId: user.id,
+            event: 'credentials_saved',
+            outcome: 'error',
+            errorCode: toBankErrorPayload(error).code,
+            durationMs: bankEventDuration(startedAt)
+        })
+
         throw toBankHttpError(error)
-    })
-
-    return {
-        success: true,
-        mode: body.mode,
-        connection: toPublicBankConnection(result.connection),
-        // Certificat public uniquement, jamais la clé privée.
-        certificatePem: result.certificatePem ?? null
     }
 })

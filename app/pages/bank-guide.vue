@@ -22,6 +22,8 @@
     </EmptyState>
 
     <div v-else class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+      <BankBetaBanner class="lg:col-span-2" />
+
       <div class="space-y-4">
         <section class="card p-5">
           <h2 class="text-base font-semibold tracking-tight text-foreground">Avant de commencer</h2>

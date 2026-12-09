@@ -15,3 +15,4 @@ export * from './bankSessions';
 export * from './bankAccounts';
 export * from './bankAuthRequests';
 export * from './bankSyncRuns';
+export * from './bankEvents';

@@ -27,6 +27,8 @@
     </EmptyState>
 
     <div v-else class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+      <BankBetaBanner class="lg:col-span-2" />
+
       <div class="space-y-4">
         <div
             v-if="showResumeBanner"
@@ -473,7 +475,7 @@ const bankEnabled = useBankSyncEnabled()
 const { data, error, refresh } = await useAsyncData(
     'bank-status',
     () => bankEnabled
-        ? requestFetch<BankStatusResponse>('/api/bank/enablebanking/status')
+        ? requestFetch<BankStatusResponse>('/api/bank/enablebanking/status?source=wizard')
         : Promise.resolve(null),
 )
 

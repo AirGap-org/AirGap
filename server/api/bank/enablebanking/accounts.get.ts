@@ -1,6 +1,7 @@
 import { requireAuth } from '#server/utils/auth'
 import { assertBankSyncEnabled } from '#server/utils/bankFeature'
-import { toBankHttpError } from '#server/utils/bankErrors'
+import { toBankErrorPayload, toBankHttpError } from '#server/utils/bankErrors'
+import { bankEventDuration, recordBankEvent } from '#server/utils/bankTelemetry'
 import { getBankAccountsForMapping } from '#server/services/bank/accounts.service'
 
 /**
@@ -11,13 +12,33 @@ import { getBankAccountsForMapping } from '#server/services/bank/accounts.servic
 export default defineEventHandler(async (event) => {
     assertBankSyncEnabled()
     const user = await requireAuth(event)
+    const startedAt = Date.now()
 
-    const result = await getBankAccountsForMapping(user.id).catch((error) => {
+    try {
+        const result = await getBankAccountsForMapping(user.id)
+
+        await recordBankEvent({
+            userId: user.id,
+            event: 'mapping_viewed',
+            step: 'mapping',
+            outcome: 'success',
+            durationMs: bankEventDuration(startedAt)
+        })
+
+        return {
+            success: true,
+            ...result
+        }
+    } catch (error) {
+        await recordBankEvent({
+            userId: user.id,
+            event: 'mapping_viewed',
+            step: 'mapping',
+            outcome: 'error',
+            errorCode: toBankErrorPayload(error).code,
+            durationMs: bankEventDuration(startedAt)
+        })
+
         throw toBankHttpError(error)
-    })
-
-    return {
-        success: true,
-        ...result
     }
 })

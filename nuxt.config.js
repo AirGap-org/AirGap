@@ -25,6 +25,9 @@ export default defineNuxtConfig({
             bankSync: {
                 enabled: process.env.NUXT_BANK_SYNC_ENABLED === 'true',
             },
+            // Canal de feedback de la bêta (issue GitLab pré-remplie).
+            bankFeedbackUrl: process.env.NUXT_PUBLIC_BANK_FEEDBACK_URL
+                || 'https://gitlab.com/airgap-app/AirGap/-/issues/new?issuable_template=bank_beta',
             // Documentation de récupération 2FA (lien affiché sur /auth/2fa).
             docsUrl: process.env.NUXT_PUBLIC_DOCS_URL
                 || 'https://gitlab.com/airgap-app/AirGap/-/blob/master/README.md#scripts-dexploitation',

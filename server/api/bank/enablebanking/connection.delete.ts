@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { requireAuth } from '#server/utils/auth'
 import { assertBankSyncEnabled, getBankApiBaseUrl } from '#server/utils/bankFeature'
 import { bankError } from '#server/utils/bankErrors'
+import { recordBankEvent } from '#server/utils/bankTelemetry'
 import { disconnectBankConnection } from '#server/services/bank/lifecycle.service'
 
 const bodySchema = z.object({
@@ -31,6 +32,14 @@ export default defineEventHandler(async (event) => {
     }, {
         baseUrl: getBankApiBaseUrl()
     })
+
+    if (result.disconnected) {
+        await recordBankEvent({
+            userId: user.id,
+            event: 'connection_disconnected',
+            outcome: 'success'
+        })
+    }
 
     return {
         success: true,
