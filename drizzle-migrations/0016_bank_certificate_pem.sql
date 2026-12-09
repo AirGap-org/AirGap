@@ -1,0 +1,1 @@
+ALTER TABLE "bankConnections" ADD COLUMN "certificatePem" text;

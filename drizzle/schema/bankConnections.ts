@@ -23,6 +23,8 @@ export const bankConnections = pgTable('bankConnections', {
     redirectUrl: varchar('redirectUrl', {length: 2048}).notNull(),
     // Nom de l'application Enable Banking, renseigné par la vérification.
     appName: varchar('appName', {length: 255}),
+    // Certificat public X.509 généré en mode assisté (jamais la clé privée).
+    certificatePem: text('certificatePem'),
     status: varchar('status', {length: 32}).$type<BankConnectionStatus>().notNull().default('pending'),
     verifiedAt: timestamp('verifiedAt', {withTimezone: true}),
     createdAt: timestamp('createdAt', {withTimezone: true}).notNull().defaultNow(),

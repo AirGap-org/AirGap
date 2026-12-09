@@ -48,6 +48,8 @@ export type PublicBankConnection = {
     status: BankConnectionStatus
     redirectUrl: string
     keyFingerprint: string
+    /** Certificat public généré en mode assisté ; jamais la clé privée. */
+    certificatePem: string | null
     verifiedAt: Date | null
     createdAt: Date
     updatedAt: Date
@@ -108,6 +110,7 @@ export const toPublicBankConnection = (connection: BankConnection): PublicBankCo
     status: connection.status,
     redirectUrl: connection.redirectUrl,
     keyFingerprint: connection.keyFingerprint,
+    certificatePem: connection.certificatePem,
     verifiedAt: connection.verifiedAt,
     createdAt: connection.createdAt,
     updatedAt: connection.updatedAt
@@ -239,6 +242,7 @@ export const saveBankCredentials = async (
                     encryptedPrivateKey,
                     keyFingerprint,
                     redirectUrl: input.redirectUrl,
+                    certificatePem: certificatePem ?? null,
                     status: 'pending',
                     appName: null,
                     verifiedAt: null,
@@ -262,6 +266,7 @@ export const saveBankCredentials = async (
             encryptedPrivateKey,
             keyFingerprint,
             redirectUrl: input.redirectUrl,
+            certificatePem: certificatePem ?? null,
             status: 'pending'
         }).returning()
 

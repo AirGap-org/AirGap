@@ -65,6 +65,36 @@ describe('bank credentials service', () => {
         expect(decryptEnableBankingPrivateKey(result.connection.encryptedPrivateKey)).toContain('PRIVATE KEY')
     })
 
+    it('persiste le certificat public et l’expose dans le statut', async () => {
+        const user = await createUser()
+
+        const result = await saveBankCredentials(user.id, credentials())
+
+        const [saved] = await db.select()
+            .from(bankConnections)
+            .where(eq(bankConnections.userId, user.id))
+
+        expect(saved?.certificatePem).toContain('BEGIN CERTIFICATE')
+        expect(saved?.certificatePem).not.toContain('PRIVATE KEY')
+
+        const status = await getBankStatus(user.id)
+        expect(status.connection?.certificatePem).toBe(result.certificatePem)
+        expect(JSON.stringify(status)).not.toContain('PRIVATE KEY')
+    })
+
+    it('efface le certificat public en repassant en mode expert', async () => {
+        const user = await createUser()
+        await saveBankCredentials(user.id, credentials())
+
+        const result = await saveBankCredentials(user.id, credentials(createAppId(), {
+            mode: 'expert',
+            privateKeyPem: TEST_PRIVATE_KEY_PEM
+        }))
+
+        expect(result.connection.certificatePem).toBeNull()
+        expect((await getBankStatus(user.id)).connection?.certificatePem).toBeNull()
+    })
+
     it('refuse une clé privée invalide', async () => {
         const user = await createUser()
 
