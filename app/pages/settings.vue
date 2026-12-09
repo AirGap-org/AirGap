@@ -138,12 +138,12 @@ const theme = ref('system')
 const density = ref('comfortable')
 const sidebarCollapsed = ref(false)
 
-const bankEnabled = computed(() => Boolean(useRuntimeConfig().public.bankSync?.enabled))
+const bankEnabled = useBankSyncEnabled()
 
 const sections = computed(() => [
   { id: 'apparence', label: 'Apparence' },
   { id: 'compte', label: 'Compte' },
-  ...(bankEnabled.value ? [{ id: 'connexion-bancaire', label: 'Connexion bancaire' }] : []),
+  ...(bankEnabled ? [{ id: 'connexion-bancaire', label: 'Connexion bancaire' }] : []),
   { id: 'raccourcis', label: 'Raccourcis' },
 ])
 

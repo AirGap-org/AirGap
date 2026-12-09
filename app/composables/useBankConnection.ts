@@ -24,22 +24,19 @@ type ReconnectResponse = {
 /**
  * État partagé de la connexion bancaire côté client.
  *
- * Le flag public `bankSync.enabled` évite tout appel réseau et masque l'UI
+ * Le flag serveur `bankSync.enabled` évite tout appel réseau et masque l'UI
  * quand la fonctionnalité est désactivée sur l'instance.
  */
 export function useBankConnection() {
-    const config = useRuntimeConfig()
     const requestFetch = useRequestFetch()
     const { show } = useToast()
     const { confirm } = useConfirm()
 
-    const enabled = computed(() => Boolean(
-        (config.public as { bankSync?: { enabled?: unknown } }).bankSync?.enabled
-    ))
+    const enabled = useBankSyncEnabled()
 
     const { data, pending, error, refresh } = useAsyncData<BankStatusPayload | null>(
         'bank-status',
-        () => enabled.value
+        () => enabled
             ? requestFetch<BankStatusPayload>('/api/bank/enablebanking/status')
             : Promise.resolve(null),
         { default: () => null }

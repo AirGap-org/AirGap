@@ -232,5 +232,25 @@ describe('E2E connexion bancaire — synchronisation', () => {
             { method: 'DELETE' }
         )
         expect(forbidden.status).toBe(404)
+
+        const otherRuns = await other.get<{ runs: Array<{ id: string }> }>(
+            '/api/bank/enablebanking/sync/runs'
+        )
+        expect(otherRuns.status).toBe(200)
+        expect(otherRuns.body.runs.some((entry) => entry.id === run.body.runId)).toBe(false)
+
+        const otherAccounts = await other.get<{ accounts: MappingAccount[] }>(
+            '/api/bank/enablebanking/accounts'
+        )
+        expect(otherAccounts.status).toBe(200)
+        expect(otherAccounts.body.accounts.some((account) => ids.includes(account.id))).toBe(false)
+
+        // Les identifiants d'Alice ne donnent accès à rien chez Bob.
+        const crossSync = await other.post<{ data?: { code?: string } }>(
+            '/api/bank/enablebanking/sync',
+            { bankAccountIds: ids, historyDays: 30 }
+        )
+        expect(crossSync.status).toBe(404)
+        expect(crossSync.body.data?.code).toBe('BANK_ACCOUNT_NOT_FOUND')
     })
 })

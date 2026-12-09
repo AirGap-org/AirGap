@@ -175,6 +175,31 @@ describe('E2E connexion bancaire — cycle de vie', () => {
         const remaining = await db.select().from(bankConnections)
             .where(eq(bankConnections.userId, aliceId))
         expect(remaining).toHaveLength(1)
+
+        // Bob n'a aucune connexion : il ne peut ni lister les comptes d'Alice,
+        // ni relancer son consentement, ni synchroniser ses comptes.
+        const accounts = await bob.client.get('/api/bank/enablebanking/accounts')
+        expect(accounts.status).toBe(400)
+        expect((accounts.body as { data?: { code?: string } }).data?.code).toBe('BANK_NOT_CONFIGURED')
+
+        const aspsps = await bob.client.get('/api/bank/enablebanking/aspsps?country=FR')
+        expect(aspsps.status).toBe(400)
+        expect((aspsps.body as { data?: { code?: string } }).data?.code).toBe('BANK_NOT_CONFIGURED')
+
+        const reconnect = await bob.client.post('/api/bank/enablebanking/reconnect', {})
+        expect(reconnect.status).toBe(400)
+        expect((reconnect.body as { data?: { code?: string } }).data?.code).toBe('BANK_NOT_CONFIGURED')
+
+        const sync = await bob.client.post('/api/bank/enablebanking/sync', {
+            bankAccountIds: [aliceAccount?.id],
+            historyDays: 90
+        })
+        expect(sync.status).toBe(400)
+        expect((sync.body as { data?: { code?: string } }).data?.code).toBe('BANK_NOT_CONFIGURED')
+
+        const runs = await bob.client.get<{ runs: unknown[] }>('/api/bank/enablebanking/sync/runs')
+        expect(runs.status).toBe(200)
+        expect(runs.body.runs).toEqual([])
     })
 
     it('reconnecte, délie un compte et déconnecte sans doublon', async () => {
