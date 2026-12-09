@@ -4,11 +4,15 @@
     "config:recommended",
     ":dependencyDashboard"
   ],
+  "timezone": "Europe/Paris",
   "rangeStrategy": "bump",
   "prConcurrentLimit": 5,
   "labels": [
     "dependencies"
   ],
+  "lockFileMaintenance": {
+    "enabled": true
+  },
   "packageRules": [
     {
       "matchUpdateTypes": [
@@ -27,11 +31,5 @@
       ],
       "enabled": false
     }
-  ],
-  "docker": {
-    "enabled": true
-  },
-  "gitlabci": {
-    "enabled": true
-  }
+  ]
 }
