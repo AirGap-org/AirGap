@@ -168,3 +168,39 @@ export const getBankConsentStatus = (
 
     return 'ok'
 }
+
+/**
+ * Événements de télémétrie de la connexion bancaire.
+ *
+ * Ils ne contiennent que des étapes, des issues, des durées et des codes
+ * d'erreur : jamais de donnée bancaire, d'identifiant Enable Banking ni de
+ * contenu de transaction.
+ */
+export const BANK_EVENT_NAMES = [
+    'wizard_opened',
+    'credentials_saved',
+    'verification_completed',
+    'consent_started',
+    'callback_completed',
+    'mapping_viewed',
+    'sync_completed',
+    'sync_cancelled',
+    'account_unlinked',
+    'connection_reconnected',
+    'connection_disconnected'
+] as const
+export type BankEventName = typeof BANK_EVENT_NAMES[number]
+
+export const BANK_EVENT_OUTCOMES = ['info', 'success', 'error'] as const
+export type BankEventOutcome = typeof BANK_EVENT_OUTCOMES[number]
+
+/** Étapes du funnel, dans l'ordre du parcours utilisateur. */
+export const BANK_FUNNEL_STEPS = [
+    'wizard_opened',
+    'credentials_saved',
+    'verification_completed',
+    'consent_started',
+    'callback_completed',
+    'mapping_viewed',
+    'sync_completed'
+] as const satisfies readonly BankEventName[]

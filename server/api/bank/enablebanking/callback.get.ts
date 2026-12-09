@@ -7,6 +7,7 @@ import {
     redirectBankUi
 } from '#server/utils/bankFeature'
 import { toBankErrorPayload } from '#server/utils/bankErrors'
+import { bankEventDuration, recordBankEvent } from '#server/utils/bankTelemetry'
 import { completeBankAuthorization } from '#server/services/bank/consent.service'
 
 /**
@@ -36,6 +37,7 @@ export default defineEventHandler(async (event) => {
 
     const query = getQuery(event)
     const ip = getClientIP(event)
+    const startedAt = Date.now()
 
     try {
         await completeBankAuthorization(userId, {
@@ -51,11 +53,28 @@ export default defineEventHandler(async (event) => {
             baseUrl: getBankApiBaseUrl()
         })
 
+        await recordBankEvent({
+            userId,
+            event: 'callback_completed',
+            step: 'mapping',
+            outcome: 'success',
+            durationMs: bankEventDuration(startedAt)
+        })
+
         // Le mapping gère aussi le cas « 0 compte » avec un guide de
         // récupération, plutôt que de renvoyer l'utilisateur à l'étape banque.
         return redirectBankUi(event, { step: 'mapping' })
     } catch (error) {
         const payload = toBankErrorPayload(error)
+
+        await recordBankEvent({
+            userId,
+            event: 'callback_completed',
+            step: 'bank',
+            outcome: 'error',
+            errorCode: payload.code,
+            durationMs: bankEventDuration(startedAt)
+        })
 
         // Le code métier suffit au diagnostic : ni state ni code bancaire en log.
         console.warn('[bank] callback refusé', payload.code)

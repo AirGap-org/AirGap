@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { setup, fetch, url } from '@nuxt/test-utils/e2e'
 import { randomUUID } from 'node:crypto'
+import { eq } from 'drizzle-orm'
+import { db } from '#server/db'
+import { bankEvents, users } from '~~/drizzle/schema'
 import { resetDb } from '../helpers/db'
 import { startEnableBankingTestServer } from '../helpers/enableBankingServer'
 
@@ -22,6 +25,7 @@ const readJson = async <T = JsonObject>(response: Response): Promise<T> => {
 
 class ApiClient {
     private cookies = new Map<string, string>()
+    email = ''
 
     get cookieHeader(): string {
         return [...this.cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ')
@@ -74,12 +78,14 @@ const password = 'mot-de-passe-bank-sync-e2e'
 
 const register = async (label: string): Promise<ApiClient> => {
     const client = new ApiClient()
+    const email = `bank-sync-${label}-${Date.now()}-${randomUUID()}@example.com`
     const result = await client.post('/api/auth/register', {
         name: `Sync ${label}`,
-        email: `bank-sync-${label}-${Date.now()}-${randomUUID()}@example.com`,
+        email,
         password
     })
     expect(result.status).toBe(200)
+    client.email = email
     return client
 }
 
@@ -252,5 +258,19 @@ describe('E2E connexion bancaire — synchronisation', () => {
         )
         expect(crossSync.status).toBe(404)
         expect(crossSync.body.data?.code).toBe('BANK_ACCOUNT_NOT_FOUND')
+
+        const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.email, client.email))
+        expect(owner).toBeDefined()
+
+        const events = await db.select().from(bankEvents).where(eq(bankEvents.userId, owner!.id))
+        expect(events.some((event) => event.event === 'credentials_saved' && event.outcome === 'success')).toBe(true)
+        expect(events.some((event) => event.event === 'callback_completed' && event.outcome === 'success')).toBe(true)
+        expect(events.some((event) => event.event === 'mapping_viewed' && event.outcome === 'success')).toBe(true)
+        expect(events.some((event) => event.event === 'sync_completed' && event.outcome === 'success')).toBe(true)
+
+        const serialized = JSON.stringify(events)
+        expect(serialized).not.toContain(client.email)
+        expect(serialized).not.toContain('PRIVATE KEY')
+        expect(serialized).not.toContain('FI0000000000000001')
     })
 })

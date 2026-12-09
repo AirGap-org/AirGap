@@ -3,7 +3,8 @@ import { BANK_CONNECT_RATE_LIMIT } from '~~/shared/bank'
 import { requireAuth } from '#server/utils/auth'
 import { getClientIP } from '#server/utils/clientIP'
 import { assertBankSyncEnabled, getBankApiBaseUrl } from '#server/utils/bankFeature'
-import { enforceBankRateLimit, toBankHttpError } from '#server/utils/bankErrors'
+import { enforceBankRateLimit, toBankErrorPayload, toBankHttpError } from '#server/utils/bankErrors'
+import { bankEventDuration, recordBankEvent } from '#server/utils/bankTelemetry'
 import { reconnectBankAuthorization } from '#server/services/bank/consent.service'
 
 /**
@@ -25,21 +26,39 @@ export default defineEventHandler(async (event) => {
     )
 
     const ip = getClientIP(event)
+    const startedAt = Date.now()
 
-    const result = await reconnectBankAuthorization(user.id, {
-        psu: {
-            ip: ip === 'unknown' ? undefined : ip,
-            userAgent: getRequestHeader(event, 'user-agent')?.slice(0, 512)
+    try {
+        const result = await reconnectBankAuthorization(user.id, {
+            psu: {
+                ip: ip === 'unknown' ? undefined : ip,
+                userAgent: getRequestHeader(event, 'user-agent')?.slice(0, 512)
+            }
+        }, {
+            baseUrl: getBankApiBaseUrl()
+        })
+
+        await recordBankEvent({
+            userId: user.id,
+            event: 'connection_reconnected',
+            outcome: 'success',
+            durationMs: bankEventDuration(startedAt)
+        })
+
+        return {
+            success: true,
+            url: result.url,
+            expiresAt: result.expiresAt
         }
-    }, {
-        baseUrl: getBankApiBaseUrl()
-    }).catch((error) => {
-        throw toBankHttpError(error)
-    })
+    } catch (error) {
+        await recordBankEvent({
+            userId: user.id,
+            event: 'connection_reconnected',
+            outcome: 'error',
+            errorCode: toBankErrorPayload(error).code,
+            durationMs: bankEventDuration(startedAt)
+        })
 
-    return {
-        success: true,
-        url: result.url,
-        expiresAt: result.expiresAt
+        throw toBankHttpError(error)
     }
 })

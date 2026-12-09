@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { requireAuth } from '#server/utils/auth'
 import { assertBankSyncEnabled } from '#server/utils/bankFeature'
 import { bankError } from '#server/utils/bankErrors'
+import { recordBankEvent } from '#server/utils/bankTelemetry'
 import { unlinkBankAccount } from '#server/services/bank/lifecycle.service'
 
 const paramsSchema = z.object({ id: z.uuid() })
@@ -24,6 +25,12 @@ export default defineEventHandler(async (event) => {
     }
 
     const result = await unlinkBankAccount(user.id, params.data.id)
+
+    await recordBankEvent({
+        userId: user.id,
+        event: 'account_unlinked',
+        outcome: 'success'
+    })
 
     return {
         success: true,

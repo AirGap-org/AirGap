@@ -9,6 +9,7 @@ const DOC_FILES = [
     'README.md',
     'docs/bank/guide-utilisateur.md',
     'docs/bank/troubleshooting.md',
+    'docs/bank/beta-report.md',
     'docs/legal/privacy.md',
     'docs/legal/terms.md'
 ]
@@ -24,6 +25,7 @@ describe('documentation connexion bancaire', () => {
         expect(readDoc('README.md')).toContain('Connexion bancaire (Enable Banking)')
         expect(readDoc('docs/bank/guide-utilisateur.md')).toContain('Comprendre les deux connexions')
         expect(readDoc('docs/bank/troubleshooting.md')).toContain('Copier le diagnostic')
+        expect(readDoc('docs/bank/beta-report.md')).toContain('Critères go / no-go GA')
         expect(readDoc('docs/legal/privacy.md')).toContain('Politique de confidentialité')
         expect(readDoc('docs/legal/terms.md')).toContain("Conditions d'utilisation")
     })

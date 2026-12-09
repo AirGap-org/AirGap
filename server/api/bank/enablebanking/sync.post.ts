@@ -6,7 +6,8 @@ import {
     assertBankSyncEnabled,
     getBankApiBaseUrl
 } from '#server/utils/bankFeature'
-import { bankError } from '#server/utils/bankErrors'
+import { bankError, toBankErrorPayload } from '#server/utils/bankErrors'
+import { bankEventDuration, recordBankEvent } from '#server/utils/bankTelemetry'
 import { syncBankAccounts } from '#server/services/bank/sync.service'
 import { BANK_HISTORY_DAYS, BANK_SYNC_TRIGGERS, type BankHistoryDays } from '~~/shared/bank'
 
@@ -46,6 +47,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const ip = getClientIP(event)
+    const startedAt = Date.now()
 
     try {
         const result = await syncBankAccounts(user.id, {
@@ -59,6 +61,17 @@ export default defineEventHandler(async (event) => {
             }
         })
 
+        await recordBankEvent({
+            userId: user.id,
+            event: 'sync_completed',
+            step: 'mapping',
+            outcome: result.status === 'success'
+                ? 'success'
+                : result.status === 'skipped' ? 'info' : 'error',
+            errorCode: result.errorCode ?? null,
+            durationMs: bankEventDuration(startedAt)
+        })
+
         if (result.retryAfterSeconds !== undefined) {
             setResponseHeader(event, 'Retry-After', result.retryAfterSeconds)
         }
@@ -69,6 +82,15 @@ export default defineEventHandler(async (event) => {
         }
     } catch (error) {
         const payload = error as { data?: { retryAfterSeconds?: number } }
+
+        await recordBankEvent({
+            userId: user.id,
+            event: 'sync_completed',
+            step: 'mapping',
+            outcome: 'error',
+            errorCode: toBankErrorPayload(error).code,
+            durationMs: bankEventDuration(startedAt)
+        })
 
         if (payload.data?.retryAfterSeconds !== undefined) {
             setResponseHeader(event, 'Retry-After', payload.data.retryAfterSeconds)

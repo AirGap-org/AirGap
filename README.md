@@ -212,6 +212,7 @@ Les principales :
 | `NUXT_BANK_SYNC_ENABLED` | non | `true` active la connexion bancaire (API + UI) au runtime |
 | `NUXT_PUBLIC_APP_URL` | connexion bancaire | URL publique HTTPS utilisée pour construire le callback PSD2 |
 | `NUXT_BANK_SYNC_API_BASE_URL` | non | Surcharge de l'API Enable Banking (mock local uniquement) |
+| `NUXT_PUBLIC_BANK_FEEDBACK_URL` | non | Canal de feedback de la bêta (défaut : issue GitLab) |
 | `TRUST_PROXY_HEADERS` | non | À activer uniquement derrière un proxy de confiance |
 | `TRUSTED_PROXY_CIDRS` | non | CIDR des proxys autorisés (ex. passerelle Cloudflare) |
 | `RATE_LIMIT_MAX_ATTEMPTS` | non | Tentatives avant verrouillage (défaut : 5) |
@@ -280,8 +281,19 @@ Documents utiles :
 
 - [Guide utilisateur pas à pas](./docs/bank/guide-utilisateur.md)
 - [Dépannage et codes d'erreur](./docs/bank/troubleshooting.md)
+- [Rapport de bêta et critères go/no-go](./docs/bank/beta-report.md)
 - [Modèle de politique de confidentialité](./docs/legal/privacy.md)
 - [Modèle de conditions d'utilisation](./docs/legal/terms.md)
+
+Le funnel de la bêta s'agrège sans donnée sensible :
+
+```bash
+NUXT_DATABASE_URL="postgresql://..." npm run bank:funnel -- --days=30
+```
+
+Il produit les utilisateurs par étape, les conversions, les abandons, les durées
+moyennes et les codes d'erreur. Aucun libellé de transaction, IBAN, App ID ou
+clé n'est enregistré.
 
 Le parcours in-app est disponible sur `/bank-sync`, avec un guide complet sur
 `/bank-guide` et un bouton **Copier le diagnostic** (sans clé ni donnée

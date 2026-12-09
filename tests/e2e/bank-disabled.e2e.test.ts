@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { setup, fetch, url } from '@nuxt/test-utils/e2e'
+import { eq } from 'drizzle-orm'
+import { db } from '#server/db'
+import { bankEvents, users } from '~~/drizzle/schema'
 import { resetDb } from '../helpers/db'
 
 /**
@@ -21,6 +24,7 @@ type JsonObject = Record<string, unknown>
 
 class ApiClient {
     private cookies = new Map<string, string>()
+    email = ''
 
     get cookieHeader(): string {
         return [...this.cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ')
@@ -80,13 +84,15 @@ class ApiClient {
 
 const register = async (): Promise<ApiClient> => {
     const client = new ApiClient()
+    const email = `bank-disabled-${Date.now()}-${randomUUID()}@example.com`
     const result = await client.post('/api/auth/register', {
         name: 'Bank Disabled',
-        email: `bank-disabled-${Date.now()}-${randomUUID()}@example.com`,
+        email,
         password: 'mot-de-passe-bank-disabled'
     })
 
     expect(result.status).toBe(200)
+    client.email = email
     return client
 }
 
@@ -121,6 +127,12 @@ describe('E2E connexion bancaire — feature flag désactivé', () => {
 
             expect(response.status, `${route.label} (${route.method} ${route.path})`).toBe(404)
         }
+
+        const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.email, client.email))
+        expect(owner).toBeDefined()
+
+        const events = await db.select().from(bankEvents).where(eq(bankEvents.userId, owner!.id))
+        expect(events).toHaveLength(0)
     })
 
     it('masque aussi le callback PSD2, même sans session', async () => {

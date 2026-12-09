@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { setup, fetch, url } from '@nuxt/test-utils/e2e'
+import { eq } from 'drizzle-orm'
+import { db } from '#server/db'
+import { bankEvents, users } from '~~/drizzle/schema'
 import { resetDb } from '../helpers/db'
 
 /**
@@ -20,6 +23,7 @@ type JsonObject = Record<string, unknown>
 
 class ApiClient {
     private cookies = new Map<string, string>()
+    email = ''
 
     private setCookieHeader(header: string): void {
         for (const part of header.split(';')) {
@@ -76,12 +80,14 @@ describe('E2E connexion bancaire — flag runtime activé', () => {
 
     it('expose l’API et l’UI malgré une valeur publique buildée à false', async () => {
         const client = new ApiClient()
+        const email = `bank-runtime-${Date.now()}-${randomUUID()}@example.com`
         const register = await client.post('/api/auth/register', {
             name: 'Bank Runtime',
-            email: `bank-runtime-${Date.now()}-${randomUUID()}@example.com`,
+            email,
             password: 'mot-de-passe-bank-runtime'
         })
         expect(register.status).toBe(200)
+        client.email = email
 
         const status = await client.json<{ enabled: boolean }>('/api/bank/enablebanking/status')
         expect(status.status).toBe(200)
@@ -103,5 +109,11 @@ describe('E2E connexion bancaire — flag runtime activé', () => {
         expect(guideHtml).toContain('Guide de connexion bancaire')
         expect(guideHtml).toContain('Erreurs fréquentes')
         expect(guideHtml).not.toContain('Connexion bancaire indisponible')
+
+        const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.email, client.email))
+        expect(owner).toBeDefined()
+
+        const events = await db.select().from(bankEvents).where(eq(bankEvents.userId, owner!.id))
+        expect(events.some((event) => event.event === 'wizard_opened' && event.step === 'account')).toBe(true)
     })
 })
