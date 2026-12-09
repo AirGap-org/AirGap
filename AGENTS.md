@@ -154,6 +154,8 @@ Voir le skill `airgap-migrations`.
 - Interface en français.
 - Commits et MRs assistés par IA : suffixe **`(IA)`**.
 - MR vers `master`, pas de merge sans pipeline vert.
+- Les mises à jour de dépendances passent par le bot Renovate
+  (voir `docs/renovate.md`).
 - Ne jamais committer de secrets.
 - Tester la démo locale avant de proposer un déploiement.
 - Ne pas ajouter de détails d'exploitation dans ce dépôt public.
