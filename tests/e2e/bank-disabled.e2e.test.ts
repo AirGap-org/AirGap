@@ -152,5 +152,11 @@ describe('E2E connexion bancaire — feature flag désactivé', () => {
         const settings = await client.request('/settings')
         expect(settings.status).toBe(200)
         expect(await settings.text()).not.toContain('connexion-bancaire')
+
+        const guide = await client.request('/bank-guide')
+        expect(guide.status).toBe(200)
+        const guideHtml = await guide.text()
+        expect(guideHtml).toContain('Connexion bancaire indisponible')
+        expect(guideHtml).not.toContain('Les deux connexions')
     })
 })

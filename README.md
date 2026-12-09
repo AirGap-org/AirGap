@@ -36,6 +36,9 @@ optionnelle. Les données restent dans votre propre base PostgreSQL.
   tableau de bord.
 - Espace Épargne : taux annuel, intérêts estimés sur 12 mois, projection,
   versements/retraits et évolution du solde.
+- Connexion bancaire **optionnelle** en lecture seule via Enable Banking
+  (modèle BYO) : synchronisation des comptes, soldes et transactions, avec
+  reconnexion et déconnexion. L'import CSV reste le chemin par défaut.
 
 ### Transactions
 
@@ -206,6 +209,9 @@ Les principales :
 | `AIRGAP_AI_PREDICT_URL` / `NUXT_AI_PREDICT_URL` | non | URL du service de prédiction IA (aucun fallback public : vide = IA injoignable) |
 | `NUXT_AI_PREDICT_MAX_ATTEMPTS` | non | Prédictions par utilisateur avant verrouillage (défaut : 120) |
 | `NUXT_AI_PREDICT_LOCKOUT_MINUTES` | non | Durée du verrouillage des prédictions (défaut : 15) |
+| `NUXT_BANK_SYNC_ENABLED` | non | `true` active la connexion bancaire (API + UI) au runtime |
+| `NUXT_PUBLIC_APP_URL` | connexion bancaire | URL publique HTTPS utilisée pour construire le callback PSD2 |
+| `NUXT_BANK_SYNC_API_BASE_URL` | non | Surcharge de l'API Enable Banking (mock local uniquement) |
 | `TRUST_PROXY_HEADERS` | non | À activer uniquement derrière un proxy de confiance |
 | `TRUSTED_PROXY_CIDRS` | non | CIDR des proxys autorisés (ex. passerelle Cloudflare) |
 | `RATE_LIMIT_MAX_ATTEMPTS` | non | Tentatives avant verrouillage (défaut : 5) |
@@ -248,6 +254,38 @@ Le quota de prédictions est configurable au runtime (sans rebuild) via
 « Catégoriser tout » utilise le endpoint batch `POST /api/transactions/classify`
 (200 lignes par appel) puis applique les catégories via
 `PATCH /api/transactions/bulk`, ce qui évite un appel IA par transaction.
+
+### Connexion bancaire (Enable Banking)
+
+Fonctionnalité **optionnelle**, désactivée par défaut. Elle repose sur le
+modèle **BYO** : chaque utilisateur crée sa propre application Enable Banking
+(gratuite en usage personnel) et fournit son App ID. AirGap génère le
+certificat, chiffre la clé privée et guide l'utilisateur pas à pas. Aucun
+contrat Enable Banking n'est détenu par l'opérateur.
+
+Prérequis :
+
+- instance accessible en **HTTPS** avec `NUXT_PUBLIC_APP_URL` défini ;
+- accès sortant HTTPS vers `api.enablebanking.com:443` ;
+- `NUXT_BANK_SYNC_ENABLED=true` au runtime (pilote l'API **et** l'UI) ;
+- `ENCRYPTION_KEY` stable et sauvegardée : sa perte rend les clés bancaires
+  chiffrées illisibles.
+
+La connexion est en **lecture seule** : AirGap ne stocke jamais les identifiants
+bancaires et ne peut pas déclencher de paiement. Le consentement PSD2 expire
+après 90 à 180 jours ; l'interface propose alors de reconnecter la banque sans
+perdre le rattachement des comptes.
+
+Documents utiles :
+
+- [Guide utilisateur pas à pas](./docs/bank/guide-utilisateur.md)
+- [Dépannage et codes d'erreur](./docs/bank/troubleshooting.md)
+- [Modèle de politique de confidentialité](./docs/legal/privacy.md)
+- [Modèle de conditions d'utilisation](./docs/legal/terms.md)
+
+Le parcours in-app est disponible sur `/bank-sync`, avec un guide complet sur
+`/bank-guide` et un bouton **Copier le diagnostic** (sans clé ni donnée
+bancaire). L'import CSV reste disponible si la connexion n'est pas activée.
 
 ## 🏗️ Architecture
 

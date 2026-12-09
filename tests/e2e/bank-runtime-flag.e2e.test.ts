@@ -96,5 +96,12 @@ describe('E2E connexion bancaire — flag runtime activé', () => {
         const html = await page.text()
         expect(html).not.toContain('Connexion bancaire indisponible')
         expect(html).toContain('Créer un compte Enable Banking')
+
+        const guide = await client.request('/bank-guide')
+        expect(guide.status).toBe(200)
+        const guideHtml = await guide.text()
+        expect(guideHtml).toContain('Guide de connexion bancaire')
+        expect(guideHtml).toContain('Erreurs fréquentes')
+        expect(guideHtml).not.toContain('Connexion bancaire indisponible')
     })
 })
