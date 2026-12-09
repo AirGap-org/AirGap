@@ -3,6 +3,10 @@ process.env.ENCRYPTION_KEY = '0123456789abcdef0123456789abcdef'
 process.env.NUXT_APP_SECRET = 'fedcba9876543210fedcba9876543210'
 process.env.NUXT_DATABASE_URL ||= 'postgresql://airgap:airgap123@localhost:5432/airgap_test'
 process.env.AI_ENABLED = 'false'
+// Valeur par défaut pour la suite ; la CI et les tests E2E peuvent imposer
+// `false` pour vérifier que toutes les routes bancaires sont bien masquées.
+process.env.NUXT_BANK_SYNC_ENABLED ??= 'true'
+process.env.NUXT_PUBLIC_APP_URL ||= 'http://localhost:3000'
 
 const { createError } = await import('h3')
 const { encryptText, decryptText } = await import('../server/utils/crypto')

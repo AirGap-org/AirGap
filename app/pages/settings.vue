@@ -102,6 +102,8 @@
           </div>
         </section>
 
+        <BankConnectionCard v-if="bankEnabled" id="connexion-bancaire" />
+
         <section id="raccourcis" class="card p-5">
           <h2 class="text-sm font-semibold text-foreground">Raccourcis</h2>
           <p class="mt-0.5 text-sm text-muted-foreground">Pour aller plus vite au clavier.</p>
@@ -126,7 +128,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ChevronRight, Download, ShieldCheck, Tag, User } from 'lucide-vue-next'
 
 useHead({ title: 'AirGap | Paramètres' })
@@ -136,11 +138,14 @@ const theme = ref('system')
 const density = ref('comfortable')
 const sidebarCollapsed = ref(false)
 
-const sections = [
+const bankEnabled = useBankSyncEnabled()
+
+const sections = computed(() => [
   { id: 'apparence', label: 'Apparence' },
   { id: 'compte', label: 'Compte' },
+  ...(bankEnabled ? [{ id: 'connexion-bancaire', label: 'Connexion bancaire' }] : []),
   { id: 'raccourcis', label: 'Raccourcis' },
-]
+])
 
 const themeOptions = [
   { value: 'light', label: 'Clair' },

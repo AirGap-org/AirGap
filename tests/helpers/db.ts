@@ -12,6 +12,12 @@ import {
 } from '~~/drizzle/schema'
 
 const TABLES = [
+    'bankEvents',
+    'bankSyncRuns',
+    'bankAuthRequests',
+    'bankAccounts',
+    'bankSessions',
+    'bankConnections',
     'assoTransactionsCategories',
     'assoBudgetCategories',
     'assoAccountsCategories',

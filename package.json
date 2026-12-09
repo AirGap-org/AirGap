@@ -21,6 +21,7 @@
     "db:check-emails": "tsx scripts/check-email-duplicates.ts",
     "db:backfill-signatures": "tsx scripts/backfill-signatures.ts",
     "db:reencrypt": "tsx scripts/reencrypt.ts",
+    "bank:funnel": "tsx scripts/bank-funnel.ts",
     "2fa:reset": "tsx --env-file-if-exists=.env scripts/reset-2fa.ts",
     "postinstall": "nuxt prepare"
   },
@@ -29,6 +30,7 @@
     "@nuxt/ui": "^4.6.0",
     "@oslojs/encoding": "^1.1.0",
     "@oslojs/otp": "^1.1.0",
+    "@peculiar/x509": "^1.14.3",
     "@unovis/ts": "^1.6.4",
     "@unovis/vue": "^1.6.4",
     "@vite-pwa/nuxt": "^2.0.1",
@@ -38,6 +40,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "drizzle-orm": "^0.45.1",
+    "jose": "^6.3.0",
     "lucide-vue-next": "^1.0.0",
     "papaparse": "^5.5.3",
     "pg": "^8.20.0",

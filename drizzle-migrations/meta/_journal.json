@@ -85,6 +85,55 @@
       "when": 1796574917965,
       "tag": "0011_two_factor_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796727637590,
+      "tag": "0012_bank_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796728300011,
+      "tag": "0013_accounts_user_cascade",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796737961989,
+      "tag": "0014_bank_connection_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796756891352,
+      "tag": "0015_bank_sync_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796762638707,
+      "tag": "0016_bank_certificate_pem",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796827609707,
+      "tag": "0017_transactions_sync_run",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796840210560,
+      "tag": "0018_bank_events",
+      "breakpoints": true
     }
   ]
 }
