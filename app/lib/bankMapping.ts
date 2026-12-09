@@ -155,6 +155,7 @@ const BANK_WARNING_MESSAGES: Record<string, string> = {
     EB_BANK_ERROR: 'Certaines données bancaires n’ont pas pu être lues.',
     EB_RATE_LIMITED: 'La banque a temporairement limité les requêtes ; réessayez plus tard.',
     BANK_SYNC_UNSUPPORTED_CURRENCY: 'Les transactions dans une autre devise que l’euro ont été ignorées.',
+    BANK_SYNC_HISTORY_REDUCED: 'Votre banque limite l’historique à 30 jours ; les transactions plus anciennes n’ont pas été importées.',
     EB_CONSENT_EXPIRED: 'Le consentement a expiré pendant l’import.',
     EB_KEY_INVALID: 'La clé privée n’a pas permis de finaliser l’import.'
 }

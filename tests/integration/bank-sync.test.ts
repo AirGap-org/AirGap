@@ -34,6 +34,7 @@ import {
 } from '../helpers/enableBanking'
 
 const NOW = new Date('2026-12-08T12:00:00.000Z')
+const DAY_MS = 24 * 60 * 60 * 1000
 
 type FixtureTransaction = Record<string, unknown> & {
     entry_reference?: string | null
@@ -130,6 +131,37 @@ const deps = (fetchImpl: EnableBankingFetchMock, now = NOW): BankSyncDeps => ({
     retry: { maxAttempts: 1, sleep: async () => undefined }
 })
 
+/**
+ * Mock d'une banque qui limite la période de transactions : refuse les
+ * historiques plus longs que `maxDays` avec le code bancaire fourni, et
+ * accepte le reste.
+ */
+const createPeriodLimitedFetchMock = (
+    options: { maxDays?: number, upstreamCode?: string } = {}
+): EnableBankingFetchMock => {
+    const maxDays = options.maxDays ?? 30
+    const upstreamCode = options.upstreamCode ?? 'WRONG_TRANSACTIONS_PERIOD'
+    const limitDate = new Date(NOW.getTime() - maxDays * DAY_MS).toISOString().slice(0, 10)
+
+    return createEnableBankingFetchMock({
+        '/accounts/uid-account-a/balances': { body: balancesFixture() },
+        '/accounts/uid-account-a/transactions': (url) => {
+            const dateFrom = new URL(url).searchParams.get('date_from')
+
+            if (!dateFrom || dateFrom < limitDate) {
+                return {
+                    status: 400,
+                    body: { code: 400, message: 'Transactions period refused', error: upstreamCode }
+                }
+            }
+
+            return {
+                body: { transactions: loadTransactions(), continuation_key: null }
+            }
+        }
+    })
+}
+
 const countTransactions = async (userId: string, accountId?: string): Promise<number> => {
     const rows = await db.select({ id: transactions.id })
         .from(transactions)
@@ -212,6 +244,67 @@ describe('syncBankAccounts', () => {
         const second = await syncBankAccounts(context.userId, {}, deps(fetchImpl))
         expect(second.transactionsImported).toBe(1)
         expect(await countTransactions(context.userId)).toBe(33)
+
+        // Le filtre BOOK est appliqué côté AirGap : le paramètre n'est plus
+        // envoyé aux banques qui le refusent (Crédit Mutuel).
+        const transactionCalls = fetchImpl.calls.filter((call) => call.url.includes('/transactions'))
+        expect(transactionCalls.every((call) => !new URL(call.url).searchParams.has('transaction_status')))
+            .toBe(true)
+    })
+
+    it('retombe sur 30 jours quand la banque refuse la période demandée', async () => {
+        const context = await createContext()
+        const fetchImpl = createPeriodLimitedFetchMock({ maxDays: 30 })
+
+        const result = await syncBankAccounts(context.userId, { historyDays: 90 }, deps(fetchImpl))
+
+        expect(result.status).toBe('success')
+        expect(result.transactionsImported).toBe(32)
+        expect(result.accounts[0]?.warnings).toContain('BANK_SYNC_HISTORY_REDUCED')
+
+        const transactionCalls = fetchImpl.calls.filter((call) => call.url.includes('/transactions'))
+        expect(transactionCalls).toHaveLength(2)
+        expect(new URL(transactionCalls[0]!.url).searchParams.get('date_from')).toBe('2026-09-09')
+        expect(new URL(transactionCalls[1]!.url).searchParams.get('date_from')).toBe('2026-11-08')
+
+        const [bankAccount] = await db.select()
+            .from(bankAccounts)
+            .where(eq(bankAccounts.userId, context.userId))
+
+        expect(bankAccount?.syncFromDate?.toISOString()).toBe('2026-11-08T12:00:00.000Z')
+    })
+
+    it('applique le repli aussi sur ASPSP_ERROR (Crédit Mutuel)', async () => {
+        const context = await createContext()
+        const fetchImpl = createPeriodLimitedFetchMock({ maxDays: 30, upstreamCode: 'ASPSP_ERROR' })
+
+        const result = await syncBankAccounts(context.userId, { historyDays: 180 }, deps(fetchImpl))
+
+        expect(result.status).toBe('success')
+        expect(result.transactionsImported).toBe(32)
+        expect(result.accounts[0]?.warnings).toContain('BANK_SYNC_HISTORY_REDUCED')
+        expect(fetchImpl.calls.filter((call) => call.url.includes('/transactions'))).toHaveLength(2)
+    })
+
+    it('ne retente pas quand l’historique demandé tient en 30 jours', async () => {
+        const context = await createContext()
+        const fetchImpl = createPeriodLimitedFetchMock({ maxDays: 0 })
+
+        const result = await syncBankAccounts(context.userId, { historyDays: 30 }, deps(fetchImpl))
+
+        expect(result.status).toBe('failed')
+        expect(result.accounts[0]?.errorCode).toBe('EB_BANK_ERROR')
+        expect(fetchImpl.calls.filter((call) => call.url.includes('/transactions'))).toHaveLength(1)
+    })
+
+    it('ne retente pas sur une autre erreur bancaire', async () => {
+        const context = await createContext()
+        const fetchImpl = createPeriodLimitedFetchMock({ maxDays: 0, upstreamCode: 'ASPSP_TIMEOUT' })
+
+        const result = await syncBankAccounts(context.userId, { historyDays: 90 }, deps(fetchImpl))
+
+        expect(result.status).toBe('failed')
+        expect(fetchImpl.calls.filter((call) => call.url.includes('/transactions'))).toHaveLength(1)
     })
 
     it('suit la pagination continuation_key', async () => {
