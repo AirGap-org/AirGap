@@ -36,6 +36,24 @@ dans le wizard et dans le diagnostic copiable.
 | `EB_RATE_LIMITED` / `429` | Enable Banking limite temporairement les appels | Réessayez quelques minutes plus tard |
 | `EB_NETWORK` | Le serveur ne joint pas `api.enablebanking.com` | Vérifiez l'accès sortant HTTPS (port 443) |
 | `EB_BANK_ERROR` | La banque a renvoyé une erreur | Réessayez plus tard ; contactez la banque si cela persiste |
+| `EB_BANK_ERROR` + `WRONG_TRANSACTIONS_PERIOD` | La banque refuse la période de transactions demandée (souvent plus de 30 jours) | AirGap réessaie une fois sur les 30 derniers jours ; l'historique plus ancien n'est pas importé |
+| `EB_BANK_ERROR` + `ASPSP_ERROR` (Crédit Mutuel, 90/180 jours) | La banque limite la profondeur d'historique | L'import bascule automatiquement sur 30 jours ; choisissez 30 jours pour éviter le repli |
+
+### Limite Crédit Mutuel
+
+Le Crédit Mutuel refuse les requêtes qui demandent plus de 30 jours
+d'historique (`ASPSP_ERROR`) et rejette le paramètre
+`transaction_status=BOOK` (`WRONG_TRANSACTIONS_PERIOD`). AirGap :
+
+- n'envoie plus `transaction_status` : le filtrage est fait côté serveur, les
+  transactions non comptabilisées (`PDNG`) restent ignorées ;
+- réessaie une seule fois sur les 30 derniers jours quand la banque refuse la
+  période, avec l'avertissement « Votre banque limite l'historique à
+  30 jours ».
+
+Conséquence : les transactions antérieures à 30 jours ne sont pas accessibles
+avec ce connecteur. Sélectionnez l'historique **30 jours** dans le wizard pour
+éviter le repli automatique.
 
 ## Diagnostic
 

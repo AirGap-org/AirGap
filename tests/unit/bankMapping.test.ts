@@ -104,6 +104,7 @@ describe('recherche et messages bancaires', () => {
         expect(getBankImportStatusLabel('failed')).toBe('Import échoué')
         expect(getBankImportStatusLabel('skipped')).toBe('Import ignoré')
         expect(getBankWarningMessage('BANK_SYNC_UNSUPPORTED_CURRENCY')).toContain('euro')
+        expect(getBankWarningMessage('BANK_SYNC_HISTORY_REDUCED')).toContain('30 jours')
         expect(getBankWarningMessage('UNKNOWN')).toContain('avertissement')
     })
 

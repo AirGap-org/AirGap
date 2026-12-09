@@ -15,6 +15,7 @@ import {
 import {
     createEnableBankingClient,
     decryptEnableBankingPrivateKey,
+    isEnableBankingError,
     type EnableBankingClient,
     type EnableBankingClientOptions,
     type EnableBankingFetch,
@@ -46,6 +47,8 @@ import {
 import { getBankConnection } from './connection.service'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+/** Période de repli quand la banque refuse un historique plus long. */
+const FALLBACK_HISTORY_DAYS = 30
 const ACTIVE_RUN_TIMEOUT_MS = 15 * 60_000
 const MAX_PAGES = 500
 const MAX_TRANSACTIONS = 50_000
@@ -368,7 +371,28 @@ const ensureAirgapAccount = async (
     return created.id
 }
 
-const fetchAllTransactions = async (
+type BankTransactionsFetch = {
+    transactions: unknown[]
+    /** Début d'historique réellement couvert par l'appel. */
+    dateFrom: Date
+    /** Vrai quand la banque a refusé l'historique demandé. */
+    truncated: boolean
+}
+
+/**
+ * Certaines banques (Crédit Mutuel) refusent une période de transactions trop
+ * longue. On ne retente que sur une erreur de période explicite, une seule
+ * fois et uniquement si l'historique demandé dépasse la période de repli.
+ */
+const isHistoryPeriodRejection = (error: unknown): boolean =>
+    isEnableBankingError(error)
+    && error.code === 'EB_BANK_ERROR'
+    && (
+        error.upstreamCode === 'WRONG_TRANSACTIONS_PERIOD'
+        || error.upstreamCode === 'ASPSP_ERROR'
+    )
+
+const fetchTransactionPages = async (
     client: EnableBankingClient,
     bankAccount: BankAccount,
     dateFrom: Date,
@@ -381,10 +405,12 @@ const fetchAllTransactions = async (
     let pages = 0
 
     do {
+        // Le filtre BOOK n'est pas envoyé à la banque : Crédit Mutuel le
+        // refuse. `mapBankTransaction` écarte les transactions non
+        // comptabilisées (PDNG) après la récupération.
         const page = parseBankTransactionsPage(await client.get(path, {
             date_from: formatBankDate(dateFrom),
             date_to: dateTo,
-            transaction_status: 'BOOK',
             continuation_key: continuationKey
         }))
 
@@ -404,6 +430,33 @@ const fetchAllTransactions = async (
     }
 
     return collected
+}
+
+const fetchAllTransactions = async (
+    client: EnableBankingClient,
+    bankAccount: BankAccount,
+    dateFrom: Date,
+    now: Date
+): Promise<BankTransactionsFetch> => {
+    try {
+        return {
+            transactions: await fetchTransactionPages(client, bankAccount, dateFrom, now),
+            dateFrom,
+            truncated: false
+        }
+    } catch (error) {
+        const fallbackFrom = new Date(now.getTime() - FALLBACK_HISTORY_DAYS * DAY_MS)
+
+        if (!isHistoryPeriodRejection(error) || dateFrom.getTime() >= fallbackFrom.getTime()) {
+            throw error
+        }
+
+        return {
+            transactions: await fetchTransactionPages(client, bankAccount, fallbackFrom, now),
+            dateFrom: fallbackFrom,
+            truncated: true
+        }
+    }
 }
 
 const getBookedBalance = async (
@@ -598,8 +651,17 @@ const syncOneAccount = async (
         warnings.add(payload.code)
     }
 
-    const rawTransactions = await fetchAllTransactions(client, bankAccount, dateFrom, now)
-    const prepared = prepareTransactions(rawTransactions, bankAccount, airgapAccountId, dedup, warnings)
+    const transactionsFetch = await fetchAllTransactions(client, bankAccount, dateFrom, now)
+    if (transactionsFetch.truncated) {
+        warnings.add('BANK_SYNC_HISTORY_REDUCED')
+    }
+    const prepared = prepareTransactions(
+        transactionsFetch.transactions,
+        bankAccount,
+        airgapAccountId,
+        dedup,
+        warnings
+    )
 
     const imported = await db.transaction(async (tx) => {
         const [airgapAccount] = await tx.select({ id: accounts.id })
@@ -626,7 +688,7 @@ const syncOneAccount = async (
             .set({
                 linkedAccountId: airgapAccountId,
                 status: 'linked',
-                syncFromDate: bankAccount.syncFromDate ?? dateFrom,
+                syncFromDate: bankAccount.syncFromDate ?? transactionsFetch.dateFrom,
                 lastBalance: balance ? roundBankAmount(balance.amount).toFixed(3) : bankAccount.lastBalance,
                 updatedAt: now
             })
@@ -646,7 +708,7 @@ const syncOneAccount = async (
         ...baseResult,
         airgapAccountId,
         status: 'success',
-        transactionsSeen: rawTransactions.length,
+        transactionsSeen: transactionsFetch.transactions.length,
         transactionsImported: imported,
         balance: balance ? roundBankAmount(balance.amount) : null,
         warnings: [...warnings]
@@ -695,7 +757,9 @@ const finalizeRun = async (
  * - une seule synchronisation à la fois par connexion ;
  * - 4 synchronisations manuelles par jour, automatiques au plus toutes les 6 h ;
  * - un échec par compte n'annule pas les autres comptes ;
- * - seules les transactions BOOK en EUR sont importées ;
+ * - seules les transactions BOOK en EUR sont importées : le filtre est
+ *   appliqué côté AirGap car certaines banques refusent `transaction_status` ;
+ * - repli automatique sur 30 jours si la banque refuse une période plus longue ;
  * - déduplication par externalId, puis importSignature en repli ;
  * - solde initial recalé pour que le solde AirGap égale le solde bancaire.
  */
