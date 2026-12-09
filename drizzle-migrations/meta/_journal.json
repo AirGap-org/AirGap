@@ -120,6 +120,13 @@
       "when": 1796762638707,
       "tag": "0016_bank_certificate_pem",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796827609707,
+      "tag": "0017_transactions_sync_run",
+      "breakpoints": true
     }
   ]
 }

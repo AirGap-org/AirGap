@@ -268,34 +268,21 @@
 
             <template v-else-if="currentStep === 'bank'">
               <p class="text-muted-foreground">
-                La sélection de votre banque et l’autorisation PSD2 se déroulent dans le même onglet. Vous serez
-                ramené ici pour choisir les comptes à importer.
+                Choisissez votre banque : l’autorisation PSD2 se déroule dans le même onglet. Vous serez ramené
+                ici pour choisir les comptes à importer.
               </p>
               <p class="rounded-lg border border-border bg-muted/40 p-3 text-[13px] text-muted-foreground">
                 Aucun compte n’est partagé sans votre accord explicite. Vous pourrez déconnecter la banque et
                 conserver les transactions déjà importées.
               </p>
-              <NuxtLink to="/transactions" class="btn btn-outline px-3 text-[13px]">
-                <FileSpreadsheet class="h-4 w-4" aria-hidden="true" />
-                Importer un CSV à la place
-              </NuxtLink>
+              <BankAspspPicker />
             </template>
 
             <template v-else-if="currentStep === 'mapping'">
-              <div class="flex items-start gap-3 rounded-lg border border-positive/30 bg-positive/5 p-3">
-                <Check class="mt-0.5 h-5 w-5 shrink-0 text-positive" aria-hidden="true" />
-                <div>
-                  <p class="font-medium text-foreground">Votre banque est connectée</p>
-                  <p class="mt-0.5 text-[13px] text-muted-foreground">
-                    {{ accountsCount }} compte{{ accountsCount > 1 ? 's' : '' }} partagé{{ accountsCount > 1 ? 's' : '' }}
-                    par votre banque. Vous pouvez maintenant choisir les comptes à importer.
-                  </p>
-                </div>
-              </div>
-              <NuxtLink to="/accounts" class="btn btn-primary px-3 text-[13px]">
-                Voir mes comptes
-                <ArrowRight class="h-4 w-4" aria-hidden="true" />
-              </NuxtLink>
+              <BankMappingStep
+                  @change-bank="goTo('bank')"
+                  @imported="refreshStatus"
+              />
             </template>
 
             <p v-else class="text-muted-foreground">Étape inconnue. Revenez à la première étape.</p>
@@ -474,6 +461,10 @@ const { data, error, refresh } = await useAsyncData(
     () => requestFetch<BankStatusResponse>('/api/bank/enablebanking/status'),
 )
 
+const refreshStatus = (): void => {
+  void refresh()
+}
+
 const serverState = computed<BankWizardServerState>(() => ({
   configured: Boolean(data.value?.configured),
   connectionStatus: data.value?.connection?.status ?? null,
@@ -509,7 +500,6 @@ const metadata = computed(() => getBankWizardMeta(
 ))
 const stepNumber = computed(() => Math.max(1, BANK_WIZARD_STEP_META.findIndex((step) => step.id === currentStep.value) + 1))
 const totalSteps = BANK_WIZARD_STEP_META.length
-const accountsCount = computed(() => serverState.value.accountsCount ?? 0)
 const nextStep = computed(() => getNextBankWizardStep(currentStep.value))
 const previousStep = computed(() => getPreviousBankWizardStep(currentStep.value))
 const stepGateOpen = computed(() => {

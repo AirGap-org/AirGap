@@ -121,6 +121,15 @@ type SyncBody = {
     transactionsImported?: number
     accountsSynced?: number
     runId?: string
+    accounts?: Array<{ bankAccountId: string, status: string, errorCode: string | null }>
+}
+
+type MappingAccount = {
+    id: string
+    name: string | null
+    ibanMask: string | null
+    currency: string | null
+    lastBalance: number | null
 }
 
 describe('E2E connexion bancaire — synchronisation', () => {
@@ -169,5 +178,59 @@ describe('E2E connexion bancaire — synchronisation', () => {
 
         const status = await client.get<{ lastSyncAt: string | null }>('/api/bank/enablebanking/status')
         expect(status.body.lastSyncAt).toBeTruthy()
+    })
+
+    it('liste les banques, masque les IBAN et annule un lot ciblé', async () => {
+        const client = await register('mapping')
+        await connectBank(client)
+
+        const banks = await client.get<{ aspsps: Array<{ name: string }> }>(
+            '/api/bank/enablebanking/aspsps?country=FR'
+        )
+        expect(banks.status).toBe(200)
+        expect(banks.body.aspsps.map((bank) => bank.name)).toContain('Mock ASPSP')
+
+        const accounts = await client.get<{ accounts: MappingAccount[] }>(
+            '/api/bank/enablebanking/accounts'
+        )
+        expect(accounts.status).toBe(200)
+        expect(accounts.body.accounts).toHaveLength(3)
+        expect(accounts.body.accounts.every((account) => Boolean(account.ibanMask))).toBe(true)
+        expect(JSON.stringify(accounts.body)).not.toContain('FI0000000000000001')
+
+        const ids = accounts.body.accounts.map((account) => account.id)
+        const run = await client.post<SyncBody>('/api/bank/enablebanking/sync', {
+            bankAccountIds: ids,
+            mapping: ids.map((id) => ({ bankAccountId: id, airgapAccountId: null })),
+            historyDays: 30
+        })
+
+        expect(run.status).toBe(200)
+        expect(run.body.success).toBe(true)
+        expect(run.body.status).toBe('success')
+        expect(run.body.runId).toBeTruthy()
+        expect(run.body.transactionsImported).toBeGreaterThan(0)
+
+        const rollback = await client.json<{ deletedTransactions: number, status: string }>(
+            `/api/bank/enablebanking/sync/runs/${run.body.runId}`,
+            { method: 'DELETE' }
+        )
+
+        expect(rollback.status).toBe(200)
+        expect(rollback.body.status).toBe('cancelled')
+        expect(rollback.body.deletedTransactions).toBe(run.body.transactionsImported)
+
+        const runs = await client.get<{ runs: Array<{ id: string, status: string }> }>(
+            '/api/bank/enablebanking/sync/runs'
+        )
+        expect(runs.body.runs.find((entry) => entry.id === run.body.runId)?.status).toBe('cancelled')
+
+        const other = await register('intrus')
+        await connectBank(other)
+        const forbidden = await other.json(
+            `/api/bank/enablebanking/sync/runs/${run.body.runId}`,
+            { method: 'DELETE' }
+        )
+        expect(forbidden.status).toBe(404)
     })
 })

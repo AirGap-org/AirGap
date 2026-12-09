@@ -141,7 +141,7 @@ Ne jamais lancer les tests contre la production.
 ## 7. Migrations
 
 - Une migration existante ne se modifie jamais : en créer une nouvelle.
-- Les migrations appliquées vont jusqu'à `0016_bank_certificate_pem`.
+- Les migrations appliquées vont jusqu'à `0017_transactions_sync_run`.
 - Pas de `DROP` ni de `NOT NULL` sans backfill préalable.
 - Tester sur une copie de base représentative avant la production.
 - `budgets.accountId` est `NOT NULL` ; `transactions.accountId` reste nullable

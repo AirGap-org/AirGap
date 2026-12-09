@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
     const ip = getClientIP(event)
 
     try {
-        const result = await completeBankAuthorization(userId, {
+        await completeBankAuthorization(userId, {
             state: query.state,
             code: query.code,
             error: query.error,
@@ -51,10 +51,8 @@ export default defineEventHandler(async (event) => {
             baseUrl: getBankApiBaseUrl()
         })
 
-        if (result.accountsCount === 0) {
-            return redirectBankUi(event, { step: 'bank', error: 'EB_NO_ACCOUNTS' })
-        }
-
+        // Le mapping gère aussi le cas « 0 compte » avec un guide de
+        // récupération, plutôt que de renvoyer l'utilisateur à l'étape banque.
         return redirectBankUi(event, { step: 'mapping' })
     } catch (error) {
         const payload = toBankErrorPayload(error)

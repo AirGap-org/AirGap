@@ -104,10 +104,10 @@ describe('reprise du wizard', () => {
         expect(resolveBankWizardStep(expired)).toBe('bank')
     })
 
-    it('accepte le retour de callback uniquement avec des comptes', () => {
+    it('accepte le retour de callback, même sans compte partagé', () => {
         expect(resolveBankWizardStep(active, { requested: 'mapping' })).toBe('mapping')
         expect(resolveBankWizardStep({ ...active, accountsCount: 0 }, { requested: 'mapping' }))
-            .toBe('bank')
+            .toBe('mapping')
         expect(resolveBankWizardStep(pending, { requested: 'mapping' })).toBe('activation')
     })
 
