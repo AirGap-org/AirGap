@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
     BANK_WIZARD_STEP_META,
     BANK_WIZARD_TOTAL_MINUTES,
+    buildBankRedirectUrl,
     canAccessBankWizardStep,
     getBankWizardErrorMessage,
     getBankWizardProgress,
@@ -160,6 +161,23 @@ describe('messages d’erreur du callback', () => {
         expect(getBankWizardErrorMessage('EB_NO_ACCOUNTS')).toContain('compte')
         expect(getBankWizardErrorMessage('BANK_CONSENT_CANCELLED')).toContain('annulée')
         expect(getBankWizardErrorMessage('CODE_INCONNU')).toContain('échoué')
+    })
+})
+
+describe('URL de callback', () => {
+    it('privilégie NUXT_PUBLIC_APP_URL', () => {
+        expect(buildBankRedirectUrl('https://airgap.example.com', 'http://localhost:3000'))
+            .toBe('https://airgap.example.com/api/bank/enablebanking/callback')
+    })
+
+    it('retombe sur l’origine du navigateur', () => {
+        expect(buildBankRedirectUrl('', 'http://localhost:3000'))
+            .toBe('http://localhost:3000/api/bank/enablebanking/callback')
+    })
+
+    it('renvoie le chemin relatif sans origine exploitable', () => {
+        expect(buildBankRedirectUrl(null, null)).toBe('/api/bank/enablebanking/callback')
+        expect(buildBankRedirectUrl('pas-une-url', '')).toBe('/api/bank/enablebanking/callback')
     })
 })
 
