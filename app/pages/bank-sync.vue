@@ -5,13 +5,15 @@
         description="Importez vos comptes et transactions sans ressaisie. Optionnel et réversible."
     >
       <template #actions>
-        <button type="button" class="btn btn-ghost px-3 text-[13px]" @click="helpOpen = true">
-          <CircleHelp class="h-4 w-4" aria-hidden="true" />
-          Aide
-        </button>
-        <button type="button" class="btn btn-ghost px-3 text-[13px]" @click="resumeLater">
-          Reprendre plus tard
-        </button>
+        <template v-if="!bankUnavailable">
+          <button type="button" class="btn btn-ghost px-3 text-[13px]" @click="helpOpen = true">
+            <CircleHelp class="h-4 w-4" aria-hidden="true" />
+            Aide
+          </button>
+          <button type="button" class="btn btn-ghost px-3 text-[13px]" @click="resumeLater">
+            Reprendre plus tard
+          </button>
+        </template>
       </template>
     </PageHeader>
 
@@ -356,7 +358,10 @@
       </aside>
     </div>
 
-    <div class="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+    <div
+        v-if="!bankUnavailable"
+        class="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
+    >
       <button type="button" class="underline decoration-dotted underline-offset-2" @click="setMode('expert')">
         Mode expert
       </button>
@@ -368,7 +373,7 @@
 
     <BankHelpPanel v-model="helpOpen" />
 
-    <p class="sr-only" aria-live="polite">{{ liveMessage }}</p>
+    <p v-if="!bankUnavailable" class="sr-only" aria-live="polite">{{ liveMessage }}</p>
   </div>
 </template>
 
@@ -458,18 +463,16 @@ const requestFetch = useRequestFetch()
 const runtimeConfig = useRuntimeConfig()
 const { show } = useToast()
 
-const bankEnabled = computed(() => Boolean(
-    (runtimeConfig.public as { bankSync?: { enabled?: unknown } }).bankSync?.enabled
-))
+const bankEnabled = useBankSyncEnabled()
 
 const { data, error, refresh } = await useAsyncData(
     'bank-status',
-    () => bankEnabled.value
+    () => bankEnabled
         ? requestFetch<BankStatusResponse>('/api/bank/enablebanking/status')
         : Promise.resolve(null),
 )
 
-const bankUnavailable = computed(() => !bankEnabled.value || Boolean(error.value))
+const bankUnavailable = computed(() => !bankEnabled || Boolean(error.value))
 
 const refreshStatus = (): void => {
   void refresh()

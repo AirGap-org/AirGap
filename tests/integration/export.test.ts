@@ -11,6 +11,7 @@ import {
     createUser,
     resetDb,
 } from '../helpers/db'
+import { createBankAccount, createBankConnection } from '../helpers/bank'
 
 describe('export des données', () => {
     beforeEach(async () => {
@@ -53,5 +54,20 @@ describe('export des données', () => {
         expect(payload.transactions).toHaveLength(1)
         expect(payload.transactions[0]?.description).toContain('Alice')
         expect(payload.transactions.some(entry => entry.description.includes('Bob'))).toBe(false)
+    })
+
+    it('n’exporte jamais les secrets de connexion bancaire', async () => {
+        const user = await createUser({ email: 'bank-export@example.com' })
+        const connection = await createBankConnection(user.id)
+        await createBankAccount(user.id, connection.id)
+
+        const payload = await buildUserExport(user.id)
+        const serialized = JSON.stringify(payload)
+
+        expect(serialized).not.toContain(connection.encryptedPrivateKey)
+        expect(serialized).not.toContain(connection.keyFingerprint)
+        expect(serialized).not.toContain('encryptedPrivateKey')
+        expect(serialized).not.toContain('keyFingerprint')
+        expect(serialized).not.toContain('PRIVATE KEY')
     })
 })
