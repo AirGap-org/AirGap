@@ -27,7 +27,8 @@ export const BANK_ROUTE_ERROR_CODES = [
     'BANK_CONSENT_INVALID',
     'BANK_SYNC_IN_PROGRESS',
     'BANK_SYNC_RATE_LIMITED',
-    'BANK_SYNC_UNSUPPORTED_CURRENCY'
+    'BANK_SYNC_UNSUPPORTED_CURRENCY',
+    'BANK_SYNC_RUN_NOT_FOUND'
 ] as const
 
 export type BankRouteErrorCode = typeof BANK_ROUTE_ERROR_CODES[number]
@@ -115,6 +116,11 @@ export const BANK_ROUTE_ERROR_DEFINITIONS: Record<BankRouteErrorCode, BankErrorD
         message: 'Ce compte utilise une devise non prise en charge pour le moment.',
         action: 'Seuls les comptes en euros sont synchronisés dans cette version.',
         statusCode: 422
+    },
+    BANK_SYNC_RUN_NOT_FOUND: {
+        message: "Ce lot d'import bancaire n'existe pas ou ne vous appartient pas.",
+        action: 'Rechargez vos comptes puis relancez l’import.',
+        statusCode: 404
     }
 }
 

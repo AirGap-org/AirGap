@@ -68,6 +68,11 @@ export const startEnableBankingTestServer = async (): Promise<EnableBankingTestS
             return
         }
 
+        if (request.method === 'GET' && path === '/aspsps') {
+            response.end(JSON.stringify(loadEnableBankingFixture('aspsps-fr.json')))
+            return
+        }
+
         if (request.method === 'POST' && path === '/auth') {
             response.end(JSON.stringify(loadEnableBankingFixture('auth.json')))
             return

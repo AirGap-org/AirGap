@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, gt, gte, isNotNull, lte, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm'
 import { db } from '#server/db'
 import {
     accounts,
+    assoTransactionsCategories,
     bankAccounts,
     bankConnections,
     bankSessions,
@@ -104,6 +105,13 @@ export type BankSyncResult = {
     transactionsImported: number
     errorCode: BankErrorCode | null
     retryAfterSeconds?: number
+}
+
+export type BankSyncRollbackResult = {
+    runId: string
+    status: 'cancelled' | 'already_cancelled'
+    deletedTransactions: number
+    affectedAccountIds: string[]
 }
 
 type PreparedTransaction = MappedBankTransaction & {
@@ -430,7 +438,8 @@ const insertTransactions = async (
     userId: string,
     accountId: string,
     prepared: PreparedTransaction[],
-    now: Date
+    now: Date,
+    syncRunId: string
 ): Promise<number> => {
     let imported = 0
 
@@ -452,6 +461,7 @@ const insertTransactions = async (
             source: 'enablebanking',
             externalId: transaction.externalId,
             importSignature: transaction.importSignature,
+            syncRunId,
             createdAt: now,
             updatedAt: now
         })))
@@ -535,7 +545,8 @@ const syncOneAccount = async (
     client: EnableBankingClient,
     dedup: DedupSets,
     now: Date,
-    historyDays: BankHistoryDays
+    historyDays: BankHistoryDays,
+    syncRunId: string
 ): Promise<BankSyncAccountResult> => {
     const baseResult: BankSyncAccountResult = {
         bankAccountId: bankAccount.id,
@@ -598,7 +609,7 @@ const syncOneAccount = async (
 
         if (!airgapAccount) throw bankError('BANK_INVALID_INPUT')
 
-        const inserted = await insertTransactions(tx, userId, airgapAccountId, prepared, now)
+        const inserted = await insertTransactions(tx, userId, airgapAccountId, prepared, now, syncRunId)
 
         // Le solde initial absorbe l'historique non importé (antérieur à
         // syncFromDate) : le solde courant AirGap égale alors le solde bancaire.
@@ -800,7 +811,8 @@ export const syncBankAccounts = async (
                     client,
                     dedup,
                     now,
-                    historyDays
+                    historyDays,
+                    run.id
                 ))
             } catch (error) {
                 const payload = toBankErrorPayload(error)
@@ -913,6 +925,122 @@ export const getRecentBankSyncRuns = async (userId: string, limit = 10) => {
         .where(eq(bankSyncRuns.userId, userId))
         .orderBy(desc(bankSyncRuns.startedAt))
         .limit(Math.min(Math.max(limit, 1), 50))
+}
+
+/**
+ * Annule un lot d'import sans toucher aux autres synchronisations.
+ *
+ * Seules les transactions rattachées à ce run sont supprimées. Les comptes
+ * AirGap créés automatiquement sont conservés (vides s'ils n'ont plus de
+ * mouvement) et le solde initial est recalculé à partir du dernier solde
+ * bancaire connu afin de rester cohérent. `syncFromDate` est remis à zéro pour
+ * permettre de choisir un nouvel historique lors du prochain import.
+ */
+export const rollbackBankSyncRun = async (
+    userId: string,
+    runId: string,
+    now: Date = new Date()
+): Promise<BankSyncRollbackResult> => {
+    const [run] = await db.select()
+        .from(bankSyncRuns)
+        .where(and(
+            eq(bankSyncRuns.id, runId),
+            eq(bankSyncRuns.userId, userId)
+        ))
+        .limit(1)
+
+    if (!run) throw bankError('BANK_SYNC_RUN_NOT_FOUND')
+    if (run.status === 'running') throw bankError('BANK_SYNC_IN_PROGRESS')
+
+    if (run.status === 'cancelled') {
+        return {
+            runId,
+            status: 'already_cancelled',
+            deletedTransactions: 0,
+            affectedAccountIds: []
+        }
+    }
+
+    return await db.transaction(async (tx) => {
+        const rows = await tx.select({ id: transactions.id })
+            .from(transactions)
+            .where(and(
+                eq(transactions.userId, userId),
+                eq(transactions.source, 'enablebanking'),
+                eq(transactions.syncRunId, runId)
+            ))
+
+        const transactionIds = rows.map((row) => row.id)
+
+        if (transactionIds.length > 0) {
+            await tx.delete(assoTransactionsCategories)
+                .where(inArray(assoTransactionsCategories.transactionId, transactionIds))
+        }
+
+        const deleted = await tx.delete(transactions)
+            .where(and(
+                eq(transactions.userId, userId),
+                eq(transactions.source, 'enablebanking'),
+                eq(transactions.syncRunId, runId)
+            ))
+            .returning({ accountId: transactions.accountId })
+
+        const affectedAccountIds = [...new Set(
+            deleted
+                .map((row) => row.accountId)
+                .filter((value): value is string => Boolean(value))
+        )]
+
+        if (affectedAccountIds.length > 0) {
+            const bankRows = await tx.select({
+                id: bankAccounts.id,
+                linkedAccountId: bankAccounts.linkedAccountId,
+                lastBalance: bankAccounts.lastBalance
+            })
+                .from(bankAccounts)
+                .where(and(
+                    eq(bankAccounts.userId, userId),
+                    inArray(bankAccounts.linkedAccountId, affectedAccountIds)
+                ))
+
+            for (const accountId of affectedAccountIds) {
+                const netMovement = await computeNetMovement(tx, accountId)
+                const bankRow = bankRows.find((row) => row.linkedAccountId === accountId)
+
+                if (bankRow?.lastBalance !== null && bankRow?.lastBalance !== undefined) {
+                    const openingBalance = calculateOpeningBalance(Number(bankRow.lastBalance), netMovement)
+
+                    await tx.update(accounts)
+                        .set({ balance: openingBalance.toFixed(3), updatedAt: now })
+                        .where(and(eq(accounts.id, accountId), eq(accounts.userId, userId)))
+                }
+            }
+
+            await tx.update(bankAccounts)
+                .set({ syncFromDate: null, updatedAt: now })
+                .where(and(
+                    eq(bankAccounts.userId, userId),
+                    inArray(bankAccounts.linkedAccountId, affectedAccountIds)
+                ))
+        }
+
+        await tx.update(bankSyncRuns)
+            .set({
+                status: 'cancelled',
+                finishedAt: now
+            })
+            .where(and(
+                eq(bankSyncRuns.id, runId),
+                eq(bankSyncRuns.userId, userId)
+            ))
+
+        return {
+            runId,
+            status: 'cancelled' as const,
+            deletedTransactions: deleted.length,
+            affectedAccountIds
+        }
+    })
 }
 
 /** Indique si un consentement actif permet de synchroniser. */

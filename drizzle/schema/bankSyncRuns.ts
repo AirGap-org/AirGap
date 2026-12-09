@@ -4,7 +4,7 @@ import {users} from './users'
 import {bankConnections} from './bankConnections'
 import {bankSessions} from './bankSessions'
 
-export type BankSyncRunStatus = 'running' | 'success' | 'partial' | 'failed'
+export type BankSyncRunStatus = 'running' | 'success' | 'partial' | 'failed' | 'cancelled'
 export type BankSyncTrigger = 'manual' | 'auto'
 
 // Trace d'une synchronisation, y compris les échecs partiels par compte.

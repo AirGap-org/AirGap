@@ -111,14 +111,15 @@ export const canAccessBankWizardStep = (
  *
  * Priorité : retour de callback (`mapping`) → paramètre d'URL valide → étape
  * locale → reprise logique selon l'état serveur.
+ *
+ * Le mapping est accessible même quand la banque n'a partagé aucun compte :
+ * l'écran affiche alors un guide de récupération au lieu d'une impasse.
  */
 export const resolveBankWizardStep = (
     state: BankWizardServerState,
     options: { requested?: unknown, stored?: unknown } = {}
 ): BankWizardViewStep => {
-    const accountsCount = state.accountsCount ?? 0
-
-    if (options.requested === 'mapping' && state.connectionStatus === 'active' && accountsCount > 0) {
+    if (options.requested === 'mapping' && state.connectionStatus === 'active') {
         return 'mapping'
     }
 

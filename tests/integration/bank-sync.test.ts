@@ -12,6 +12,7 @@ import {
 import { completeBankAuthorization } from '#server/services/bank/consent.service'
 import { getAccountWithBalance } from '#server/services/accounts.service'
 import {
+    rollbackBankSyncRun,
     syncBankAccounts,
     type BankSyncDeps
 } from '#server/services/bank/sync.service'
@@ -528,6 +529,89 @@ describe('syncBankAccounts', () => {
 
         expect(restored.accounts[0]?.status).toBe('success')
         expect(restored.transactionsImported).toBe(32)
+    })
+
+    it('annule un lot et conserve les transactions des autres imports', async () => {
+        const context = await createContext({ linked: false })
+        const fetchImpl = createFetchMock('uid-account-a')
+        const first = await syncBankAccounts(context.userId, {}, deps(fetchImpl))
+
+        expect(first.runId).toBeTruthy()
+        expect(await countTransactions(context.userId)).toBe(32)
+
+        const [bankAccount] = await db.select()
+            .from(bankAccounts)
+            .where(eq(bankAccounts.userId, context.userId))
+        const linkedAccountId = bankAccount!.linkedAccountId as string
+
+        // Écriture manuelle : elle ne doit jamais être supprimée par le rollback.
+        await db.insert(transactions).values({
+            userId: context.userId,
+            accountId: linkedAccountId,
+            typeTransaction: 'depense',
+            description: 'Saisie manuelle',
+            devise: 'EUR',
+            amount: '10',
+            recurrence: 'Aucune',
+            startRecurrence: NOW,
+            date: NOW,
+            source: 'manual'
+        })
+
+        const rollback = await rollbackBankSyncRun(context.userId, first.runId!, new Date('2026-12-09T12:00:00.000Z'))
+
+        expect(rollback.status).toBe('cancelled')
+        expect(rollback.deletedTransactions).toBe(32)
+        expect(rollback.affectedAccountIds).toEqual([linkedAccountId])
+
+        const remaining = await db.select().from(transactions)
+            .where(eq(transactions.userId, context.userId))
+        expect(remaining).toHaveLength(1)
+        expect(remaining[0]?.description).toBe('Saisie manuelle')
+
+        const [run] = await db.select().from(bankSyncRuns)
+            .where(eq(bankSyncRuns.id, first.runId!))
+        expect(run?.status).toBe('cancelled')
+
+        const [updatedBankAccount] = await db.select().from(bankAccounts)
+            .where(eq(bankAccounts.id, bankAccount!.id))
+        expect(updatedBankAccount?.syncFromDate).toBeNull()
+
+        const account = await getAccountWithBalance(context.userId, linkedAccountId)
+        // Le solde initial est recalé pour conserver le dernier solde bancaire connu.
+        expect(account?.currentBalance).toBeCloseTo(-952.28, 3)
+    })
+
+    it('est idempotent et refuse le run d’un autre utilisateur', async () => {
+        const context = await createContext({ linked: false })
+        const fetchImpl = createFetchMock('uid-account-a')
+        const first = await syncBankAccounts(context.userId, {}, deps(fetchImpl))
+
+        const second = await rollbackBankSyncRun(context.userId, first.runId!)
+        expect(second.status).toBe('cancelled')
+
+        const again = await rollbackBankSyncRun(context.userId, first.runId!)
+        expect(again.status).toBe('already_cancelled')
+        expect(again.deletedTransactions).toBe(0)
+
+        const other = await createUser()
+        await expect(rollbackBankSyncRun(other.id, first.runId!))
+            .rejects.toMatchObject({ code: 'BANK_SYNC_RUN_NOT_FOUND' })
+    })
+
+    it('refuse d’annuler un run en cours', async () => {
+        const context = await createContext()
+        const [run] = await db.insert(bankSyncRuns).values({
+            userId: context.userId,
+            connectionId: context.connectionId,
+            bankSessionId: context.sessionId,
+            trigger: 'manual',
+            startedAt: NOW,
+            status: 'running'
+        }).returning()
+
+        await expect(rollbackBankSyncRun(context.userId, run!.id))
+            .rejects.toMatchObject({ code: 'BANK_SYNC_IN_PROGRESS' })
     })
 
     it('rattache explicitement un compte AirGap existant', async () => {

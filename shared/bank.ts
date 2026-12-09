@@ -35,6 +35,80 @@ export const BANK_SYNC_CURRENCY = 'EUR'
 /** Bandeau affiché 7 jours avant l'expiration du consentement. */
 export const BANK_EXPIRATION_WARNING_DAYS = 7
 
+/** Pays proposés dans le sélecteur de banque (zone SEPA principale). */
+export const BANK_COUNTRIES = [
+    'FR',
+    'BE',
+    'DE',
+    'ES',
+    'IT',
+    'LU',
+    'NL',
+    'PT',
+    'IE',
+    'AT',
+    'FI'
+] as const
+export type BankCountry = typeof BANK_COUNTRIES[number]
+export const BANK_DEFAULT_COUNTRY: BankCountry = 'FR'
+
+/** Longueur maximale de la recherche de banque. */
+export const BANK_ASPSP_SEARCH_MAX_LENGTH = 80
+/** Cache mémoire de la liste des banques : la liste change rarement. */
+export const BANK_ASPSP_CACHE_TTL_MS = 60 * 60 * 1000
+/** Dix appels de liste par fenêtre de rate-limit. */
+export const BANK_ASPSP_RATE_LIMIT = 10
+
+/**
+ * Banques mises en avant quand elles existent dans le pays sélectionné.
+ * La comparaison est insensible à la casse et aux accents.
+ */
+export const BANK_POPULAR_BANKS = [
+    'BNP Paribas',
+    'Crédit Agricole',
+    'Société Générale',
+    'La Banque Postale',
+    'BoursoBank',
+    'Revolut',
+    'N26'
+] as const
+
+/** Banque telle que renvoyée par Enable Banking, normalisée pour l'UI. */
+export type BankAspsp = {
+    name: string
+    country: string
+    beta: boolean
+    psuTypes: string[]
+    /** Durée maximale du consentement en jours, si fournie par la banque. */
+    maximumConsentValidityDays: number | null
+    bic: string | null
+}
+
+/** Normalise un libellé pour la recherche : minuscules, sans accents. */
+export const normalizeBankSearchText = (value: string): string =>
+    value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+
+export const isPopularBankName = (name: string): boolean => {
+    const normalized = normalizeBankSearchText(name)
+
+    return BANK_POPULAR_BANKS.some((popular) => normalizeBankSearchText(popular) === normalized)
+}
+
+/** Banques populaires d'abord, puis ordre alphabétique. */
+export const sortBankAspsps = (aspsps: BankAspsp[]): BankAspsp[] =>
+    [...aspsps].sort((a, b) => {
+        const popularA = isPopularBankName(a.name)
+        const popularB = isPopularBankName(b.name)
+
+        if (popularA !== popularB) return popularA ? -1 : 1
+
+        return a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
+    })
+
 /** Cinq tentatives de configuration par fenêtre de rate-limit. */
 export const BANK_CREDENTIALS_RATE_LIMIT = 5
 /** La vérification est un appel réseau : un peu plus permissive. */

@@ -5,6 +5,7 @@ import {senderRecipient} from "./senderRecipient";
 import {typeTransactionEnum, transferDirectionEnum} from "./typeTransactions";
 import {assoTransactionsCategories} from "./assoTransactionsCategories";
 import {users} from "./users";
+import {bankSyncRuns} from "./bankSyncRuns";
 
 // Table Transactions
 export const transactions = pgTable('transactions', {
@@ -30,6 +31,8 @@ export const transactions = pgTable('transactions', {
     source: varchar('source', {length: 16}).notNull().default('manual'),
     // Identifiant externe stable (entry_reference / transaction_id) pour la déduplication.
     externalId: varchar('externalId', {length: 128}),
+    // Lot d'import Enable Banking, utilisé pour annuler une synchronisation ciblée.
+    syncRunId: uuid('syncRunId').references(() => bankSyncRuns.id, {onDelete: 'set null'}),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 }, (table) => {
@@ -38,6 +41,7 @@ export const transactions = pgTable('transactions', {
         index('transactions_user_type_idx').on(table.userId, table.typeTransaction),
         index('transactions_account_idx').on(table.accountId),
         index('transactions_transfer_idx').on(table.transferId),
+        index('transactions_user_sync_run_idx').on(table.userId, table.syncRunId),
         uniqueIndex('transactions_user_signature_idx').on(table.userId, table.importSignature),
         // Les écritures manuelles gardent externalId NULL : l'unicité ne s'applique
         // qu'aux identifiants externes réellement fournis par la banque.
