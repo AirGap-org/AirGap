@@ -371,7 +371,7 @@
       </button>
     </div>
 
-    <BankHelpPanel v-model="helpOpen" />
+    <BankHelpPanel v-model="helpOpen" :diagnostic="diagnostic" />
 
     <p v-if="!bankUnavailable" class="sr-only" aria-live="polite">{{ liveMessage }}</p>
   </div>
@@ -413,6 +413,7 @@ import {
   resolveBankWizardStep,
 } from '~/lib/bankWizard'
 import type { BankWizardServerState, BankWizardViewStep } from '~/lib/bankWizard'
+import { buildBankDiagnostic } from '~/lib/bankDiagnostics'
 import { useToast } from '~/composables/useToast'
 import { BANK_UI_ERROR_PARAM, BANK_UI_STEP_PARAM } from '~~/shared/bank'
 import type { BankWizardStep } from '~~/shared/bank'
@@ -430,6 +431,10 @@ type BankStatusResponse = {
     certificatePem?: string | null
   } | null
   accountsCount?: number
+  lastSyncAt?: string | null
+  consentValidUntil?: string | null
+  consentStatus?: string | null
+  bankName?: string | null
 }
 
 type CredentialsResponse = {
@@ -483,6 +488,24 @@ const serverState = computed<BankWizardServerState>(() => ({
   connectionStatus: data.value?.connection?.status ?? null,
   accountsCount: data.value?.accountsCount ?? 0,
 }))
+
+const diagnostic = computed(() => {
+  const errorParam = route.query[BANK_UI_ERROR_PARAM]
+  const errorCode = typeof errorParam === 'string' ? errorParam : null
+
+  return buildBankDiagnostic({
+    enabled: bankEnabled,
+    configured: serverState.value.configured,
+    connectionStatus: serverState.value.connectionStatus,
+    environment: data.value?.connection?.environment ?? null,
+    bankName: data.value?.bankName ?? data.value?.connection?.appName ?? null,
+    accountsCount: serverState.value.accountsCount ?? 0,
+    consentStatus: data.value?.consentStatus ?? null,
+    consentValidUntil: data.value?.consentValidUntil ?? null,
+    lastSyncAt: data.value?.lastSyncAt ?? null,
+    errorCode,
+  })
+})
 
 const storedStep = ref<BankWizardStep | null>(null)
 const currentStep = ref<BankWizardViewStep>(
