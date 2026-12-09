@@ -4,6 +4,9 @@ Ce document sert de modèle pour la bêta fermée (10 utilisateurs, dont au moin
 3 non techniques) avant la GA. Il ne doit contenir aucune donnée bancaire,
 personnelle ou secrète : uniquement des agrégats.
 
+La préparation, le déploiement et le suivi opérationnel sont décrits dans
+[`beta-runbook.md`](./beta-runbook.md).
+
 ## 1. Cadre de la bêta
 
 | Élément | Valeur |
