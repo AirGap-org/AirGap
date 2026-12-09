@@ -16,7 +16,7 @@
     </PageHeader>
 
     <EmptyState
-        v-if="error"
+        v-if="bankUnavailable"
         :icon="Database"
         title="Connexion bancaire indisponible"
         description="Cette fonctionnalité n’est pas activée sur cette instance. L’import CSV reste disponible."
@@ -395,6 +395,7 @@ import {
   BANK_WIZARD_STEP_META,
   BANK_WIZARD_STORAGE_KEY,
   BANK_WIZARD_TOTAL_MINUTES,
+  buildBankRedirectUrl,
   canAccessBankWizardStep,
   getBankAppIdError,
   getBankWizardErrorMessage,
@@ -408,7 +409,7 @@ import {
 } from '~/lib/bankWizard'
 import type { BankWizardServerState, BankWizardViewStep } from '~/lib/bankWizard'
 import { useToast } from '~/composables/useToast'
-import { BANK_CALLBACK_PATH, BANK_UI_ERROR_PARAM, BANK_UI_STEP_PARAM } from '~~/shared/bank'
+import { BANK_UI_ERROR_PARAM, BANK_UI_STEP_PARAM } from '~~/shared/bank'
 import type { BankWizardStep } from '~~/shared/bank'
 
 definePageMeta({ middleware: ['authenticated'] })
@@ -454,12 +455,21 @@ type VerificationResponse = {
 const route = useRoute()
 const router = useRouter()
 const requestFetch = useRequestFetch()
+const runtimeConfig = useRuntimeConfig()
 const { show } = useToast()
+
+const bankEnabled = computed(() => Boolean(
+    (runtimeConfig.public as { bankSync?: { enabled?: unknown } }).bankSync?.enabled
+))
 
 const { data, error, refresh } = await useAsyncData(
     'bank-status',
-    () => requestFetch<BankStatusResponse>('/api/bank/enablebanking/status'),
+    () => bankEnabled.value
+        ? requestFetch<BankStatusResponse>('/api/bank/enablebanking/status')
+        : Promise.resolve(null),
 )
+
+const bankUnavailable = computed(() => !bankEnabled.value || Boolean(error.value))
 
 const refreshStatus = (): void => {
   void refresh()
@@ -523,7 +533,12 @@ const continueHint = computed(() => {
 })
 const remainingMinutes = computed(() => getBankWizardRemainingMinutes(currentStep.value))
 const totalMinutes = BANK_WIZARD_TOTAL_MINUTES
-const redirectUrl = ref(BANK_CALLBACK_PATH)
+
+const configuredAppUrl = String(
+    (runtimeConfig.public as { appUrl?: unknown }).appUrl ?? ''
+).trim()
+
+const redirectUrl = ref(buildBankRedirectUrl(configuredAppUrl))
 
 const errorCode = computed(() => {
   const value = route.query[BANK_UI_ERROR_PARAM]
@@ -714,7 +729,7 @@ const verifyApplication = async (): Promise<void> => {
 }
 
 onMounted(() => {
-  redirectUrl.value = new URL(BANK_CALLBACK_PATH, window.location.origin).toString()
+  redirectUrl.value = buildBankRedirectUrl(configuredAppUrl, window.location.origin)
   accountCreated.value = localStorage.getItem(BANK_WIZARD_ACCOUNT_CREATED_KEY) === 'true'
   accountsLinked.value = localStorage.getItem(BANK_WIZARD_ACCOUNTS_LINKED_KEY) === 'true'
 

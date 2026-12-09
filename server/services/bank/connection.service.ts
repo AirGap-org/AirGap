@@ -81,6 +81,8 @@ export type BankConnectionStatusPayload = {
     lastSyncAt: Date | null
     consentValidUntil: Date | null
     consentStatus: BankConsentStatus | null
+    /** Banque du dernier consentement PSD2, pour la carte Paramètres. */
+    bankName: string | null
 }
 
 type BankConnectionDeps = {
@@ -425,7 +427,8 @@ export const getBankStatus = async (userId: string): Promise<BankConnectionStatu
             accountsCount: 0,
             lastSyncAt: null,
             consentValidUntil: null,
-            consentStatus: null
+            consentStatus: null,
+            bankName: null
         }
     }
 
@@ -456,12 +459,23 @@ export const getBankStatus = async (userId: string): Promise<BankConnectionStatu
         ? new Date(consentAggregate.validUntil)
         : null
 
+    const [latestSession] = await db.select({ aspspName: bankSessions.aspspName })
+        .from(bankSessions)
+        .where(and(
+            eq(bankSessions.userId, userId),
+            eq(bankSessions.connectionId, connection.id),
+            ne(bankSessions.status, 'REVOKED')
+        ))
+        .orderBy(desc(bankSessions.accessValidUntil))
+        .limit(1)
+
     return {
         configured: true,
         connection: toPublicBankConnection(connection),
         accountsCount: Number(accountCount?.count ?? 0),
         lastSyncAt: syncAggregate?.lastSyncAt ? new Date(syncAggregate.lastSyncAt) : null,
         consentValidUntil,
-        consentStatus: getBankConsentStatus(consentValidUntil)
+        consentStatus: getBankConsentStatus(consentValidUntil),
+        bankName: latestSession?.aspspName ?? null
     }
 }

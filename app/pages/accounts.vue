@@ -19,6 +19,8 @@
       </p>
     </section>
 
+    <BankConnectionCard variant="compact" class="mb-4" />
+
     <div v-if="pending" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <div v-for="i in 3" :key="i" class="card h-36 animate-pulse" />
     </div>

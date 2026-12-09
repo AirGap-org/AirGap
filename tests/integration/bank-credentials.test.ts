@@ -299,7 +299,8 @@ describe('bank status', () => {
             accountsCount: 0,
             lastSyncAt: null,
             consentValidUntil: null,
-            consentStatus: null
+            consentStatus: null,
+            bankName: null
         })
     })
 
@@ -320,6 +321,7 @@ describe('bank status', () => {
         expect(status.lastSyncAt?.toISOString()).toBe(lastSyncedAt.toISOString())
         expect(status.consentValidUntil?.toISOString()).toBe(validUntil.toISOString())
         expect(status.consentStatus).toBe('ok')
+        expect(status.bankName).toBe('Mock ASPSP')
     })
 
     it('signale un consentement proche de l’expiration', async () => {

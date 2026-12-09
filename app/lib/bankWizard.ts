@@ -1,4 +1,4 @@
-import { BANK_WIZARD_STEPS, type BankWizardStep } from '~~/shared/bank'
+import { BANK_CALLBACK_PATH, BANK_WIZARD_STEPS, type BankWizardStep } from '~~/shared/bank'
 
 /**
  * Machine à états du parcours guidé de connexion bancaire.
@@ -28,6 +28,26 @@ export const BANK_WIZARD_STORAGE_KEY = 'airgap.bank-wizard-step'
 /** Cases d'avancement locales (compte créé, comptes liés). */
 export const BANK_WIZARD_ACCOUNT_CREATED_KEY = 'airgap.bank-wizard-account-created'
 export const BANK_WIZARD_ACCOUNTS_LINKED_KEY = 'airgap.bank-wizard-accounts-linked'
+
+/**
+ * URL de callback absolue affichée à l'utilisateur.
+ *
+ * `NUXT_PUBLIC_APP_URL` est prioritaire : derrière un reverse proxy, l'origine
+ * du navigateur peut différer de l'URL enregistrée dans Enable Banking.
+ */
+export const buildBankRedirectUrl = (
+    appUrl?: string | null,
+    fallbackOrigin?: string | null
+): string => {
+    const origin = (appUrl ?? '').trim() || (fallbackOrigin ?? '').trim()
+    if (!origin) return BANK_CALLBACK_PATH
+
+    try {
+        return new URL(BANK_CALLBACK_PATH, origin).toString()
+    } catch {
+        return BANK_CALLBACK_PATH
+    }
+}
 
 export const BANK_WIZARD_STEP_META: readonly BankWizardStepMeta[] = [
     {
