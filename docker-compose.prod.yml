@@ -23,7 +23,7 @@ services:
       - no-new-privileges:true
 
   adminer:
-    image: adminer:5
+    image: adminer:6
     restart: always
     profiles: [adminer]
     ports:
