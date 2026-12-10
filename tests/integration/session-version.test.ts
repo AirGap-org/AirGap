@@ -3,8 +3,8 @@ import { eq } from 'drizzle-orm'
 import { db } from '#server/db'
 import { users } from '~~/drizzle/schema'
 import {
+    deleteUserData,
     getUserSessionMeta,
-    softDeleteUser,
     updateUserEmail,
     updateUserPassword,
     updateUserTwoFactor
@@ -28,14 +28,15 @@ describe('sessionVersion', () => {
         const [twoFactor] = await updateUserTwoFactor(user.id, true, 'SECRET')
         expect(twoFactor?.sessionVersion).toBe(3)
 
-        await softDeleteUser(user.id)
+        await deleteUserData(user.id)
 
         const [row] = await db.select({ sessionVersion: users.sessionVersion, email: users.email })
             .from(users)
             .where(eq(users.id, user.id))
 
-        expect(row?.sessionVersion).toBe(4)
-        expect(row?.email).toContain('deleted-')
+        // La suppression réelle retire la ligne : toute session existante
+        // devient invalide faute d'utilisateur à résoudre.
+        expect(row).toBeUndefined()
     })
 
     it('expose les métadonnées de session nécessaires au contrôle', async () => {
