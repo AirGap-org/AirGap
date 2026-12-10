@@ -383,12 +383,16 @@ type BankTransactionsFetch = {
  * Certaines banques (Crédit Mutuel) refusent une période de transactions trop
  * longue. On ne retente que sur une erreur de période explicite, une seule
  * fois et uniquement si l'historique demandé dépasse la période de repli.
+ *
+ * `WRONG_REQUEST_PARAMETERS` est le code générique d'Enable Banking : Crédit
+ * Mutuel l'utilise aussi quand la période demandée est trop longue.
  */
 const isHistoryPeriodRejection = (error: unknown): boolean =>
     isEnableBankingError(error)
     && error.code === 'EB_BANK_ERROR'
     && (
         error.upstreamCode === 'WRONG_TRANSACTIONS_PERIOD'
+        || error.upstreamCode === 'WRONG_REQUEST_PARAMETERS'
         || error.upstreamCode === 'ASPSP_ERROR'
     )
 
@@ -408,11 +412,15 @@ const fetchTransactionPages = async (
         // Le filtre BOOK n'est pas envoyé à la banque : Crédit Mutuel le
         // refuse. `mapBankTransaction` écarte les transactions non
         // comptabilisées (PDNG) après la récupération.
-        const page = parseBankTransactionsPage(await client.get(path, {
-            date_from: formatBankDate(dateFrom),
-            date_to: dateTo,
-            continuation_key: continuationKey
-        }))
+        //
+        // Les ASPSP stricts refusent `date_from`/`date_to` quand un
+        // `continuation_key` est présent : on n'envoie que la clé pour les
+        // pages suivantes (pagination Berlin Group).
+        const query = continuationKey
+            ? { continuation_key: continuationKey }
+            : { date_from: formatBankDate(dateFrom), date_to: dateTo }
+
+        const page = parseBankTransactionsPage(await client.get(path, query))
 
         collected.push(...page.transactions)
         continuationKey = page.continuationKey
