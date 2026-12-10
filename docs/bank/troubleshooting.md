@@ -32,21 +32,25 @@ dans le wizard et dans le diagnostic copiable.
 | Code / symptôme | Cause probable | Action |
 |---|---|---|
 | `BANK_SYNC_IN_PROGRESS` | Une synchronisation est déjà en cours | Patientez quelques instants |
-| `BANK_SYNC_RATE_LIMITED` | Quota de 4 synchronisations manuelles atteint | Attendez le lendemain ou utilisez la synchronisation automatique |
+| `BANK_SYNC_RATE_LIMITED` | Quota de 4 synchronisations manuelles atteint | Attendez le lendemain (réinitialisation à minuit UTC) |
 | `EB_RATE_LIMITED` / `429` | Enable Banking limite temporairement les appels | Réessayez quelques minutes plus tard |
 | `EB_NETWORK` | Le serveur ne joint pas `api.enablebanking.com` | Vérifiez l'accès sortant HTTPS (port 443) |
 | `EB_BANK_ERROR` | La banque a renvoyé une erreur | Réessayez plus tard ; contactez la banque si cela persiste |
 | `EB_BANK_ERROR` + `WRONG_TRANSACTIONS_PERIOD` | La banque refuse la période de transactions demandée (souvent plus de 30 jours) | AirGap réessaie une fois sur les 30 derniers jours ; l'historique plus ancien n'est pas importé |
+| `EB_BANK_ERROR` + `WRONG_REQUEST_PARAMETERS` / `422` (Crédit Mutuel) | Période trop longue ou paramètres de pagination refusés par la banque | AirGap réessaie sur 30 jours ; choisissez 30 jours si le message persiste |
 | `EB_BANK_ERROR` + `ASPSP_ERROR` (Crédit Mutuel, 90/180 jours) | La banque limite la profondeur d'historique | L'import bascule automatiquement sur 30 jours ; choisissez 30 jours pour éviter le repli |
 
 ### Limite Crédit Mutuel
 
 Le Crédit Mutuel refuse les requêtes qui demandent plus de 30 jours
-d'historique (`ASPSP_ERROR`) et rejette le paramètre
-`transaction_status=BOOK` (`WRONG_TRANSACTIONS_PERIOD`). AirGap :
+d'historique (`WRONG_REQUEST_PARAMETERS` / `422`, parfois `ASPSP_ERROR`) et
+rejette le paramètre `transaction_status=BOOK`
+(`WRONG_TRANSACTIONS_PERIOD`). AirGap :
 
 - n'envoie plus `transaction_status` : le filtrage est fait côté serveur, les
   transactions non comptabilisées (`PDNG`) restent ignorées ;
+- n'envoie que `continuation_key` pour les pages suivantes, sans les dates :
+  les banques strictes refusent les deux ensemble ;
 - réessaie une seule fois sur les 30 derniers jours quand la banque refuse la
   période, avec l'avertissement « Votre banque limite l'historique à
   30 jours ».

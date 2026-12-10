@@ -286,6 +286,25 @@ describe('syncBankAccounts', () => {
         expect(fetchImpl.calls.filter((call) => call.url.includes('/transactions'))).toHaveLength(2)
     })
 
+    it('applique le repli aussi sur WRONG_REQUEST_PARAMETERS (Crédit Mutuel)', async () => {
+        const context = await createContext()
+        const fetchImpl = createPeriodLimitedFetchMock({
+            maxDays: 30,
+            upstreamCode: 'WRONG_REQUEST_PARAMETERS'
+        })
+
+        const result = await syncBankAccounts(context.userId, { historyDays: 90 }, deps(fetchImpl))
+
+        expect(result.status).toBe('success')
+        expect(result.transactionsImported).toBe(32)
+        expect(result.accounts[0]?.warnings).toContain('BANK_SYNC_HISTORY_REDUCED')
+
+        const transactionCalls = fetchImpl.calls.filter((call) => call.url.includes('/transactions'))
+        expect(transactionCalls).toHaveLength(2)
+        expect(new URL(transactionCalls[0]!.url).searchParams.get('date_from')).toBe('2026-09-09')
+        expect(new URL(transactionCalls[1]!.url).searchParams.get('date_from')).toBe('2026-11-08')
+    })
+
     it('ne retente pas quand l’historique demandé tient en 30 jours', async () => {
         const context = await createContext()
         const fetchImpl = createPeriodLimitedFetchMock({ maxDays: 0 })
@@ -307,7 +326,7 @@ describe('syncBankAccounts', () => {
         expect(fetchImpl.calls.filter((call) => call.url.includes('/transactions'))).toHaveLength(1)
     })
 
-    it('suit la pagination continuation_key', async () => {
+    it('suit la pagination avec continuation_key seul', async () => {
         const context = await createContext()
         const base = loadTransactions()
         const pages: Record<string, TransactionsPayload> = {
@@ -317,7 +336,16 @@ describe('syncBankAccounts', () => {
         const fetchImpl = createEnableBankingFetchMock({
             '/accounts/uid-account-a/balances': { body: balancesFixture() },
             '/accounts/uid-account-a/transactions': (url) => {
-                const key = new URL(url).searchParams.get('continuation_key') ?? ''
+                const params = new URL(url).searchParams
+                const key = params.get('continuation_key') ?? ''
+
+                // Un ASPSP strict refuse les dates avec un continuation_key.
+                if (key && (params.has('date_from') || params.has('date_to'))) {
+                    return {
+                        status: 422,
+                        body: { code: 422, message: 'Wrong request parameters', error: 'WRONG_REQUEST_PARAMETERS' }
+                    }
+                }
 
                 return { body: pages[key] }
             }
@@ -325,9 +353,14 @@ describe('syncBankAccounts', () => {
 
         const result = await syncBankAccounts(context.userId, {}, deps(fetchImpl))
 
+        expect(result.status).toBe('success')
         expect(result.transactionsImported).toBe(20)
-        expect(fetchImpl.calls.filter((call) => call.url.includes('/transactions'))).toHaveLength(2)
-        expect(fetchImpl.calls.some((call) => call.url.includes('continuation_key=page-2'))).toBe(true)
+
+        const transactionCalls = fetchImpl.calls.filter((call) => call.url.includes('/transactions'))
+        expect(transactionCalls).toHaveLength(2)
+        expect(new URL(transactionCalls[1]!.url).searchParams.get('continuation_key')).toBe('page-2')
+        expect(new URL(transactionCalls[1]!.url).searchParams.has('date_from')).toBe(false)
+        expect(new URL(transactionCalls[1]!.url).searchParams.has('date_to')).toBe(false)
     })
 
     it('poursuit les autres comptes quand un compte échoue en 429', async () => {
