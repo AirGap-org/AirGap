@@ -1,6 +1,17 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "#server/db";
-import { users } from "~~/drizzle/schema";
+import {
+    accounts,
+    assoAccountsCategories,
+    assoBudgetCategories,
+    assoTransactionsCategories,
+    budgets,
+    categories,
+    recurrences,
+    senderRecipient,
+    transactions,
+    users
+} from "~~/drizzle/schema";
 import { encryptText, decryptText } from "#server/utils/crypto";
 
 export const getUserByEmail = async (email: string) => {
@@ -40,15 +51,79 @@ export const getUserById = async (userId: string) => {
     });
 }
 
-export const softDeleteUser = async (userId: string) => {
-    return db.update(users)
-        .set({
-            deletedAt: new Date(),
-            email: `deleted-${userId}-${Date.now()}@deleted.com`,
-            name: 'Utilisateur supprimé',
-            sessionVersion: sql`${users.sessionVersion} + 1`
+/**
+ * Supprime définitivement toutes les données de l'utilisateur.
+ *
+ * Toutes les références métier n'ont pas de cascade en base : la suppression
+ * est donc explicite et ordonnée dans une transaction unique. Les tables
+ * bancaires et les codes de secours 2FA partent avec `users`
+ * (`onDelete: cascade`).
+ *
+ * Appeler `revokeBankAccessForUser` avant cette fonction pour révoquer le
+ * consentement PSD2 auprès d'Enable Banking.
+ */
+export const deleteUserData = async (userId: string): Promise<void> => {
+    await db.transaction(async (tx) => {
+        const userAccounts = await tx.select({ id: accounts.id })
+            .from(accounts)
+            .where(eq(accounts.userId, userId))
+        const userBudgets = await tx.select({ id: budgets.id })
+            .from(budgets)
+            .where(eq(budgets.userId, userId))
+        const userTransactions = await tx.select({
+            id: transactions.id,
+            senderRecipientId: transactions.senderRecipientId
         })
-        .where(eq(users.id, userId));
+            .from(transactions)
+            .where(eq(transactions.userId, userId))
+
+        const accountIds = userAccounts.map(account => account.id)
+        const budgetIds = userBudgets.map(budget => budget.id)
+        const transactionIds = userTransactions.map(transaction => transaction.id)
+        const parentIds = [...transactionIds, ...budgetIds]
+        const recipientIds = [...new Set(userTransactions
+            .map(transaction => transaction.senderRecipientId)
+            .filter((id): id is string => Boolean(id)))]
+
+        // 1. Tables de liaison : aucune cascade en base.
+        if (transactionIds.length) {
+            await tx.delete(assoTransactionsCategories)
+                .where(inArray(assoTransactionsCategories.transactionId, transactionIds))
+        }
+        if (budgetIds.length) {
+            await tx.delete(assoBudgetCategories)
+                .where(inArray(assoBudgetCategories.budgetId, budgetIds))
+        }
+        if (accountIds.length) {
+            await tx.delete(assoAccountsCategories)
+                .where(inArray(assoAccountsCategories.accountId, accountIds))
+        }
+
+        // 2. Récurrences : pas de clé étrangère, nettoyage explicite.
+        if (parentIds.length) {
+            await tx.delete(recurrences)
+                .where(inArray(recurrences.parentId, parentIds))
+        }
+
+        // 3. Données métier : transactions avant comptes et tiers.
+        await tx.delete(transactions).where(eq(transactions.userId, userId))
+        await tx.delete(budgets).where(eq(budgets.userId, userId))
+
+        // 4. Tiers après les transactions qui les référencent.
+        if (recipientIds.length) {
+            await tx.delete(senderRecipient)
+                .where(inArray(senderRecipient.id, recipientIds))
+        }
+        if (accountIds.length) {
+            await tx.delete(senderRecipient)
+                .where(inArray(senderRecipient.accountId, accountIds))
+        }
+
+        // 5. Catégories, comptes, puis utilisateur (cascade bancaire et 2FA).
+        await tx.delete(categories).where(eq(categories.userId, userId))
+        await tx.delete(accounts).where(eq(accounts.userId, userId))
+        await tx.delete(users).where(eq(users.id, userId))
+    })
 }
 
 export const updateUserPassword = async (userId: string, newHashedPassword: string) => {
