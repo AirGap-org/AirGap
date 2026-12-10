@@ -277,6 +277,12 @@ bancaires et ne peut pas déclencher de paiement. Le consentement PSD2 expire
 après 90 à 180 jours ; l'interface propose alors de reconnecter la banque sans
 perdre le rattachement des comptes.
 
+La synchronisation est automatique : le premier import démarre dès la liaison du
+compte, puis une tâche planifiée du serveur (toutes les heures, avec un
+intervalle minimal de 6 h) met à jour soldes et transactions tant que l'instance
+tourne. Une tentative est aussi faite à l'ouverture de l'application. Aucun
+cron externe n'est nécessaire.
+
 Documents utiles :
 
 - [Guide utilisateur pas à pas](./docs/bank/guide-utilisateur.md)

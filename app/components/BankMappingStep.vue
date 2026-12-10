@@ -149,20 +149,27 @@
         />
       </div>
 
-      <div v-else class="flex flex-wrap items-center gap-2">
-        <button
-            type="button"
-            class="btn btn-primary min-h-11 px-4 text-[13px]"
-            :disabled="!importReady || importing"
-            @click="importAccounts"
-        >
-          <Loader2 v-if="importing" class="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-          <Download v-else class="h-4 w-4" aria-hidden="true" />
-          {{ importing ? 'Import en cours…' : `Importer${selectedCount > 0 ? ` ${selectedCount} compte${selectedCount > 1 ? 's' : ''}` : ''}` }}
-        </button>
-        <p v-if="!importReady" class="text-[13px] text-muted-foreground">
-          Sélectionnez au moins un compte.
+      <div v-else class="space-y-2">
+        <p v-if="importing" class="text-[13px] text-muted-foreground">
+          Import automatique en cours avec les valeurs par défaut. Annulez le lot pour modifier le
+          rattachement ou l’historique.
         </p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+              type="button"
+              class="btn btn-primary min-h-11 px-4 text-[13px]"
+              :disabled="!importReady || importing"
+              @click="importAccounts()"
+          >
+            <Loader2 v-if="importing" class="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <Download v-else class="h-4 w-4" aria-hidden="true" />
+            {{ importing ? 'Import en cours…' : `Importer${selectedCount > 0 ? ` ${selectedCount} compte${selectedCount > 1 ? 's' : ''}` : ''}` }}
+          </button>
+          <p v-if="!importReady" class="text-[13px] text-muted-foreground">
+            Sélectionnez au moins un compte.
+          </p>
+        </div>
       </div>
 
       <p class="text-xs text-muted-foreground">
@@ -188,8 +195,10 @@ import {
   getDefaultBankMappingSelection,
   getSelectedBankAccounts,
   isBankImportReady,
+  shouldAutoStartBankImport,
   type AirGapAccountOption,
   type BankAccountSelection,
+  type BankImportPayload,
   type BankMappingAccount,
   type BankMappingContext,
   type BankMappingSelection
@@ -209,7 +218,15 @@ type AccountsResponse = {
 
 type SyncResponse = BankSyncResult & {
   success: boolean
+  reason?: 'interval' | 'in_progress'
 }
+
+type SyncRequest = BankImportPayload & {
+  mode?: 'auto'
+}
+
+/** Un import automatique par session bancaire et par navigateur. */
+const AUTO_IMPORT_STORAGE_PREFIX = 'airgap:bank-auto-import:'
 
 const emit = defineEmits<{
   'change-bank': []
@@ -228,6 +245,7 @@ const historyDays = ref<BankHistoryDays>(BANK_DEFAULT_HISTORY_DAYS)
 const importing = ref(false)
 const rollingBack = ref(false)
 const result = ref<BankSyncResult | null>(null)
+const autoImportAttempted = ref(false)
 const loadError = ref<string | null>(null)
 const loadErrorAction = ref<string | null>(null)
 const loadErrorCode = ref<string | null>(null)
@@ -293,6 +311,45 @@ const loadMapping = async (): Promise<void> => {
   } finally {
     loading.value = false
   }
+
+  await autoImportOnce()
+}
+
+const hasAutoImportRun = (): boolean => {
+  const sessionId = context.value?.session.id
+  if (!sessionId) return true
+
+  try {
+    return Boolean(sessionStorage.getItem(`${AUTO_IMPORT_STORAGE_PREFIX}${sessionId}`))
+  } catch {
+    return false
+  }
+}
+
+const markAutoImportRun = (): void => {
+  const sessionId = context.value?.session.id
+  if (!sessionId) return
+
+  try {
+    sessionStorage.setItem(`${AUTO_IMPORT_STORAGE_PREFIX}${sessionId}`, '1')
+  } catch {
+    // Stockage indisponible : le drapeau mémoire suffit pour ce montage.
+  }
+}
+
+/**
+ * Dès que le compte bancaire est lié (retour PSD2), l'import démarre seul avec
+ * les valeurs par défaut. L'annulation du lot reste le moyen de changer le
+ * rattachement ou l'historique puis de relancer manuellement.
+ */
+const autoImportOnce = async (): Promise<void> => {
+  const attempted = autoImportAttempted.value || hasAutoImportRun()
+
+  if (!shouldAutoStartBankImport(accounts.value, selection.value, attempted)) return
+
+  autoImportAttempted.value = true
+  markAutoImportRun()
+  await importAccounts('auto')
 }
 
 const getAccountSelection = (bankAccountId: string): BankAccountSelection => {
@@ -316,7 +373,7 @@ const getAvailableAccounts = (bankAccountId: string): AirGapAccountOption[] => {
   return airgapAccounts.value.filter((account) => !used.has(account.id))
 }
 
-const importAccounts = async (): Promise<void> => {
+const importAccounts = async (mode: 'manual' | 'auto' = 'manual'): Promise<void> => {
   if (!importReady.value || importing.value) return
 
   importing.value = true
@@ -325,10 +382,24 @@ const importAccounts = async (): Promise<void> => {
   importErrorAction.value = null
 
   try {
+    const body: SyncRequest = buildBankImportPayload(accounts.value, selection.value, historyDays.value)
+    if (mode === 'auto') body.mode = 'auto'
+
     const response = await $fetch<SyncResponse>('/api/bank/enablebanking/sync', {
       method: 'POST',
-      body: buildBankImportPayload(accounts.value, selection.value, historyDays.value)
+      body
     })
+
+    // Un skip ne produit aucun résultat : on laisse le bouton disponible pour
+    // relancer (une autre synchronisation était déjà en cours).
+    if (response.status === 'skipped') {
+      show(
+        response.reason === 'in_progress'
+          ? 'Une synchronisation est déjà en cours. Réessayez dans un instant.'
+          : 'Vos comptes sont déjà à jour.'
+      )
+      return
+    }
 
     result.value = response
     emit('imported')

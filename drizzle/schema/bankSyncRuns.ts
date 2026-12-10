@@ -1,5 +1,5 @@
-import {pgTable, uuid, varchar, integer, timestamp, index} from 'drizzle-orm/pg-core'
-import {relations} from 'drizzle-orm'
+import {pgTable, uuid, varchar, integer, timestamp, index, uniqueIndex} from 'drizzle-orm/pg-core'
+import {relations, sql} from 'drizzle-orm'
 import {users} from './users'
 import {bankConnections} from './bankConnections'
 import {bankSessions} from './bankSessions'
@@ -28,6 +28,12 @@ export const bankSyncRuns = pgTable('bankSyncRuns', {
         index('bank_sync_runs_connection_idx').on(table.connectionId),
         index('bank_sync_runs_user_started_idx').on(table.userId, table.startedAt),
         index('bank_sync_runs_status_idx').on(table.status),
+        // Une seule synchronisation en cours par connexion : l'invariant est
+        // garanti par la base, pas par un SELECT applicatif qui laisserait une
+        // fenêtre de course entre planificateur, ouverture d'app et mapping.
+        uniqueIndex('bank_sync_runs_running_connection_idx')
+            .on(table.connectionId)
+            .where(sql`${table.status} = 'running'`),
     ]
 })
 

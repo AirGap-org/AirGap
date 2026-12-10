@@ -149,6 +149,15 @@ export default defineNuxtConfig({
          },
 
     nitro: {
+        // Tâche `bank:sync` (server/tasks/bank/sync.ts). Le déclenchement
+        // horaire laisse le service appliquer l'intervalle minimal de 6 h :
+        // un cron fixe `0 */6` serait décalé de 12 h après une synchro manuelle.
+        experimental: {
+            tasks: true
+        },
+        scheduledTasks: {
+            '0 * * * *': ['bank:sync']
+        },
         replace: {
             'typeof window': '`undefined`',
         }

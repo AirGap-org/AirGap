@@ -48,6 +48,9 @@ export default defineEventHandler(async (event) => {
 
     const ip = getClientIP(event)
     const startedAt = Date.now()
+    // Une synchro automatique (ouverture de l'app) ne doit pas gonfler l'étape
+    // `sync_completed` du funnel produit.
+    const trackFunnel = parsed.data.mode !== 'auto'
 
     try {
         const result = await syncBankAccounts(user.id, {
@@ -61,16 +64,18 @@ export default defineEventHandler(async (event) => {
             }
         })
 
-        await recordBankEvent({
-            userId: user.id,
-            event: 'sync_completed',
-            step: 'mapping',
-            outcome: result.status === 'success'
-                ? 'success'
-                : result.status === 'skipped' ? 'info' : 'error',
-            errorCode: result.errorCode ?? null,
-            durationMs: bankEventDuration(startedAt)
-        })
+        if (trackFunnel) {
+            await recordBankEvent({
+                userId: user.id,
+                event: 'sync_completed',
+                step: 'mapping',
+                outcome: result.status === 'success'
+                    ? 'success'
+                    : result.status === 'skipped' ? 'info' : 'error',
+                errorCode: result.errorCode ?? null,
+                durationMs: bankEventDuration(startedAt)
+            })
+        }
 
         if (result.retryAfterSeconds !== undefined) {
             setResponseHeader(event, 'Retry-After', result.retryAfterSeconds)
@@ -83,14 +88,16 @@ export default defineEventHandler(async (event) => {
     } catch (error) {
         const payload = error as { data?: { retryAfterSeconds?: number } }
 
-        await recordBankEvent({
-            userId: user.id,
-            event: 'sync_completed',
-            step: 'mapping',
-            outcome: 'error',
-            errorCode: toBankErrorPayload(error).code,
-            durationMs: bankEventDuration(startedAt)
-        })
+        if (trackFunnel) {
+            await recordBankEvent({
+                userId: user.id,
+                event: 'sync_completed',
+                step: 'mapping',
+                outcome: 'error',
+                errorCode: toBankErrorPayload(error).code,
+                durationMs: bankEventDuration(startedAt)
+            })
+        }
 
         if (payload.data?.retryAfterSeconds !== undefined) {
             setResponseHeader(event, 'Retry-After', payload.data.retryAfterSeconds)

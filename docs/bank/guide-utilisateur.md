@@ -84,6 +84,10 @@ donne un résumé sans clé ni donnée bancaire à transmettre au support.
 
 Le solde du compte est affiché pour vous aider à vérifier le rattachement.
 
+Dès votre retour de la banque, l'import démarre automatiquement avec ces
+valeurs par défaut : inutile de cliquer. Pour rattacher les comptes autrement ou
+choisir un autre historique, **annulez le lot** puis relancez l'import manuel.
+
 ## 7. Importer et vérifier le résultat
 
 AirGap importe les soldes et les transactions, sans doublon. Le résultat
@@ -96,9 +100,11 @@ indique :
 
 ## 8. Après la connexion
 
-- **Synchroniser** : import manuel, limité à 4 fois par jour. Une
-  synchronisation automatique est aussi tentée à l'ouverture, au maximum une
-  toutes les 6 heures.
+- **Synchronisation automatique** : une tâche planifiée du serveur met à jour
+  les comptes toutes les 6 heures tant que l'instance AirGap tourne. Une
+  tentative est aussi faite à l'ouverture de l'application, sans jamais
+  dépasser une synchronisation toutes les 6 heures.
+- **Synchroniser** : import manuel, limité à 4 fois par jour.
 - **Reconnecter** : renouvelle le consentement sans perdre le rattachement des
   comptes ni dupliquer les transactions.
 - **Déconnecter** : révoque l'accès côté Enable Banking. Les transactions

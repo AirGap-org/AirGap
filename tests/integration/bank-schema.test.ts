@@ -233,3 +233,36 @@ describe('migration 0012_bank_sync', () => {
         expect(updatedRun?.bankSessionId).toBeNull()
     })
 })
+
+describe('migration 0019_bank_sync_running_lock', () => {
+    beforeEach(async () => {
+        await resetDb()
+    })
+
+    it('interdit deux runs en cours pour la même connexion', async () => {
+        const user = await createUser()
+        const connection = await createConnection(user.id)
+        const session = await createSession(user.id, connection.id)
+        await createSyncRun(user.id, connection.id, session.id)
+
+        await expect(createSyncRun(user.id, connection.id, session.id)).rejects.toThrow()
+
+        // Une autre connexion garde son propre verrou.
+        const otherConnection = await createConnection(user.id)
+        const otherSession = await createSession(user.id, otherConnection.id)
+        await expect(createSyncRun(user.id, otherConnection.id, otherSession.id)).resolves.toBeTruthy()
+    })
+
+    it('libère le verrou dès que le run est terminé', async () => {
+        const user = await createUser()
+        const connection = await createConnection(user.id)
+        const session = await createSession(user.id, connection.id)
+        const run = await createSyncRun(user.id, connection.id, session.id)
+
+        await db.update(bankSyncRuns)
+            .set({ status: 'success', finishedAt: new Date('2026-12-08T12:00:00.000Z') })
+            .where(eq(bankSyncRuns.id, run.id))
+
+        await expect(createSyncRun(user.id, connection.id, session.id)).resolves.toBeTruthy()
+    })
+})

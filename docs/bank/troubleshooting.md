@@ -82,3 +82,20 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://api.enablebanking.com/applicat
 
 Un `401` sur le dernier appel est normal sans JWT : il prouve que le réseau
 sortant fonctionne. Un timeout indique un blocage pare-feu ou DNS.
+
+## Synchronisation automatique
+
+La tâche planifiée `bank:sync` tourne **toutes les heures** tant que le
+processus AirGap est démarré ; le service n'autorise qu'une synchronisation par
+connexion toutes les 6 h. Ce n'est pas un cron système : aucun service externe
+n'est à installer.
+
+- Rien ne se passe si `NUXT_BANK_SYNC_ENABLED` vaut `false` au runtime : la
+  tâche retourne `{ skipped: true, reason: 'disabled' }`.
+- Les logs affichent `[bank] synchro automatique { connections, synced, skipped,
+  failed }` : uniquement des compteurs, jamais de donnée bancaire.
+- Un redémarrage ne déclenche pas de rattrapage immédiat : la prochaine passe
+  horaire s'en charge, et l'ouverture de l'application tente aussi une
+  synchronisation.
+- `BANK_SYNC_IN_PROGRESS` signifie qu'un run est déjà en cours (planificateur,
+  ouverture d'app ou import manuel) : c'est normal, il suffit de patienter.

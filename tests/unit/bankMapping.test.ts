@@ -9,6 +9,7 @@ import {
     isBankImportReady,
     isBankImportRollbackAvailable,
     mergeBankMappingSelection,
+    shouldAutoStartBankImport,
     type BankMappingAccount
 } from '../../app/lib/bankMapping'
 import type { BankAspsp } from '../../shared/bank'
@@ -87,6 +88,17 @@ describe('sélection du mapping bancaire', () => {
             { bankAccountId: 'bank-a', airgapAccountId: null },
             { bankAccountId: 'bank-b', airgapAccountId: 'airgap-b' }
         ])
+    })
+
+    it('démarre l’import automatique une seule fois, avec au moins un compte', () => {
+        const selection = getDefaultBankMappingSelection(accounts)
+
+        expect(shouldAutoStartBankImport(accounts, selection, false)).toBe(true)
+        expect(shouldAutoStartBankImport(accounts, selection, true)).toBe(false)
+        expect(shouldAutoStartBankImport([], {}, false)).toBe(false)
+
+        const noneSelected = { 'bank-a': { selected: false, target: 'new' } }
+        expect(shouldAutoStartBankImport([accounts[0]!], noneSelected, false)).toBe(false)
     })
 })
 

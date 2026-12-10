@@ -49,7 +49,12 @@ import { getBankConnection } from './connection.service'
 const DAY_MS = 24 * 60 * 60 * 1000
 /** Période de repli quand la banque refuse un historique plus long. */
 const FALLBACK_HISTORY_DAYS = 30
-const ACTIVE_RUN_TIMEOUT_MS = 15 * 60_000
+/**
+ * Un run sans fin depuis 30 min est considéré comme interrompu. Le premier
+ * import peut être long (pagination, repli d'historique) : un seuil trop bas
+ * ferait repartir une synchronisation en parallèle.
+ */
+const ACTIVE_RUN_TIMEOUT_MS = 30 * 60_000
 const MAX_PAGES = 500
 const MAX_TRANSACTIONS = 50_000
 const INSERT_BATCH_SIZE = 100
@@ -759,6 +764,23 @@ const finalizeRun = async (
         .where(and(eq(bankSyncRuns.id, runId), eq(bankSyncRuns.status, 'running')))
 }
 
+const skippedResult = (
+    now: Date,
+    reason: 'interval' | 'in_progress',
+    nextSyncAt?: Date
+): BankSyncResult => ({
+    runId: null,
+    status: 'skipped',
+    reason,
+    nextSyncAt,
+    startedAt: now,
+    finishedAt: now,
+    accounts: [],
+    accountsSynced: 0,
+    transactionsImported: 0,
+    errorCode: null
+})
+
 /**
  * Synchronise les comptes, soldes et transactions Enable Banking.
  *
@@ -795,19 +817,7 @@ export const syncBankAccounts = async (
     const running = await assertNoRunningSync(userId, connection.id, now)
 
     if (running) {
-        if (mode === 'auto') {
-            return {
-                runId: null,
-                status: 'skipped',
-                reason: 'in_progress',
-                startedAt: now,
-                finishedAt: now,
-                accounts: [],
-                accountsSynced: 0,
-                transactionsImported: 0,
-                errorCode: null
-            }
-        }
+        if (mode === 'auto') return skippedResult(now, 'in_progress')
 
         throw bankError('BANK_SYNC_IN_PROGRESS')
     }
@@ -818,18 +828,7 @@ export const syncBankAccounts = async (
         )
 
         if (nextSyncAt.getTime() > now.getTime()) {
-            return {
-                runId: null,
-                status: 'skipped',
-                reason: 'interval',
-                nextSyncAt,
-                startedAt: now,
-                finishedAt: now,
-                accounts: [],
-                accountsSynced: 0,
-                transactionsImported: 0,
-                errorCode: null
-            }
+            return skippedResult(now, 'interval', nextSyncAt)
         }
     }
 
@@ -857,6 +856,10 @@ export const syncBankAccounts = async (
 
     const dedup = await getDedupSets(userId)
 
+    // Réclamation atomique du run : l'index unique partiel
+    // (connectionId WHERE status = 'running') ferme la course entre le
+    // planificateur, l'ouverture de l'application et l'écran de mapping.
+    // Un conflit signifie qu'une synchronisation vient de démarrer.
     const [run] = await db.insert(bankSyncRuns).values({
         userId,
         connectionId: connection.id,
@@ -864,9 +867,13 @@ export const syncBankAccounts = async (
         trigger: mode,
         startedAt: now,
         status: 'running'
-    }).returning()
+    }).onConflictDoNothing().returning()
 
-    if (!run) throw bankError('EB_UNKNOWN')
+    if (!run) {
+        if (mode === 'auto') return skippedResult(now, 'in_progress')
+
+        throw bankError('BANK_SYNC_IN_PROGRESS')
+    }
 
     const results: BankSyncAccountResult[] = []
     const startedAt = now
@@ -988,6 +995,61 @@ export const syncBankAccounts = async (
 
         throw error
     }
+}
+
+export type BankAutoSyncSummary = {
+    /** Connexions actives examinées. */
+    connections: number
+    /** Runs terminés, y compris partiels. */
+    synced: number
+    /** Runs ignorés (intervalle de 6 h ou synchronisation déjà en cours). */
+    skipped: number
+    /** Connexions en échec, sans impact sur les autres. */
+    failed: number
+}
+
+/**
+ * Synchronisation automatique de toutes les connexions actives.
+ *
+ * Utilisée par la tâche planifiée `bank:sync`. Une connexion dont le
+ * consentement a expiré est marquée `expired` par `syncBankAccounts` et sort
+ * donc du lot suivant. Aucune donnée bancaire ni personnelle n'est journalisée.
+ */
+export const syncAllBankConnections = async (
+    options: { now?: Date, deps?: BankSyncDeps } = {}
+): Promise<BankAutoSyncSummary> => {
+    const now = options.now ?? options.deps?.now ?? new Date()
+    const rows = await db.select({ userId: bankConnections.userId })
+        .from(bankConnections)
+        .where(eq(bankConnections.status, 'active'))
+
+    const userIds = [...new Set(rows.map((row) => row.userId))]
+    const summary: BankAutoSyncSummary = {
+        connections: userIds.length,
+        synced: 0,
+        skipped: 0,
+        failed: 0
+    }
+
+    for (const userId of userIds) {
+        try {
+            const result = await syncBankAccounts(
+                userId,
+                { mode: 'auto' },
+                { ...options.deps, now }
+            )
+
+            if (result.status === 'skipped') summary.skipped += 1
+            else if (result.status === 'failed') summary.failed += 1
+            else summary.synced += 1
+        } catch (error) {
+            summary.failed += 1
+            // Code métier uniquement : jamais d'IBAN, de libellé ni d'identifiant bancaire.
+            console.warn('[bank] synchronisation automatique échouée', toBankErrorPayload(error).code)
+        }
+    }
+
+    return summary
 }
 
 /** Dernières synchronisations, pour l'écran Paramètres et le support. */

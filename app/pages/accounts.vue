@@ -114,6 +114,7 @@ import { formatRate } from '~/lib/format'
 import { getAccountTypeLabel } from '~~/shared/accountTypes'
 import { useToast } from '~/composables/useToast'
 import { useConfirm } from '~/composables/useConfirm'
+import BankConnectionCard from "../components/BankConnectionCard.vue";
 
 useHead({ title: 'AirGap | Comptes' })
 definePageMeta({ middleware: ['authenticated'] })

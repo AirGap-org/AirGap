@@ -134,6 +134,13 @@
       "when": 1796840210560,
       "tag": "0018_bank_events",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796895483554,
+      "tag": "0019_bank_sync_running_lock",
+      "breakpoints": true
     }
   ]
 }

@@ -103,6 +103,19 @@ export const isBankImportReady = (
     selection: BankMappingSelection
 ): boolean => getSelectedBankAccounts(accounts, selection).length > 0
 
+/**
+ * Décide si l'import démarre seul à l'ouverture de l'écran de mapping.
+ *
+ * `alreadyAttempted` couvre le remontage du composant et les retours dans le
+ * wizard : un import automatique déjà tenté ne doit pas être relancé (quota de
+ * synchronisations manuelles et conflit `BANK_SYNC_IN_PROGRESS`).
+ */
+export const shouldAutoStartBankImport = (
+    accounts: BankMappingAccount[],
+    selection: BankMappingSelection,
+    alreadyAttempted: boolean
+): boolean => !alreadyAttempted && isBankImportReady(accounts, selection)
+
 /** Construit le corps exact attendu par `POST /sync`. */
 export const buildBankImportPayload = (
     accounts: BankMappingAccount[],
