@@ -104,6 +104,26 @@
 
         <BankConnectionCard v-if="bankEnabled" id="connexion-bancaire" />
 
+        <section id="legal" class="card p-5">
+          <h2 class="text-sm font-semibold text-foreground">Informations légales</h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">Documents publiés par l'opérateur de cette instance.</p>
+
+          <div class="mt-4 divide-y divide-border">
+            <NuxtLink to="/mentions-legales" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
+              <span class="flex items-center gap-2"><Scale class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Mentions légales</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </NuxtLink>
+            <NuxtLink to="/confidentialite" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
+              <span class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Politique de confidentialité</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </NuxtLink>
+            <NuxtLink to="/cgu" class="flex items-center justify-between gap-3 py-3 text-sm text-foreground transition-colors hover:text-primary-600">
+              <span class="flex items-center gap-2"><ScrollText class="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Conditions générales d'utilisation</span>
+              <ChevronRight class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </NuxtLink>
+          </div>
+        </section>
+
         <section id="raccourcis" class="card p-5">
           <h2 class="text-sm font-semibold text-foreground">Raccourcis</h2>
           <p class="mt-0.5 text-sm text-muted-foreground">Pour aller plus vite au clavier.</p>
@@ -129,7 +149,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { ChevronRight, Download, ShieldCheck, Tag, User } from 'lucide-vue-next'
+import { ChevronRight, Download, Scale, ScrollText, ShieldCheck, Tag, User } from 'lucide-vue-next'
 
 useHead({ title: 'AirGap | Paramètres' })
 definePageMeta({ middleware: ['authenticated'] })
@@ -144,6 +164,7 @@ const sections = computed(() => [
   { id: 'apparence', label: 'Apparence' },
   { id: 'compte', label: 'Compte' },
   ...(bankEnabled ? [{ id: 'connexion-bancaire', label: 'Connexion bancaire' }] : []),
+  { id: 'legal', label: 'Informations légales' },
   { id: 'raccourcis', label: 'Raccourcis' },
 ])
 

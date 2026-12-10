@@ -1,5 +1,9 @@
 # Conditions d'utilisation — modèle pour une instance AirGap
 
+> La version publiée par l'application est servie sur `/cgu`. Les champs entre
+> crochets ci-dessous sont renseignés par l'opérateur via les variables
+> `NUXT_PUBLIC_LEGAL_*`, jamais codés en dur.
+
 > **Modèle à adapter.** Ce document n'est pas un avis juridique. Remplacez les
 > champs entre crochets et faites valider le texte par un professionnel avant
 > publication. Chaque opérateur d'instance est responsable de ses propres

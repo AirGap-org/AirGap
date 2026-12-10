@@ -295,6 +295,10 @@ html[data-density="compact"] {
         @apply bg-accent font-medium text-foreground;
     }
 
+    .legal-link {
+        @apply font-medium text-primary-600 hover:underline;
+    }
+
     .skip-link {
         position: absolute;
         left: -9999px;

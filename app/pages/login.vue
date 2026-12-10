@@ -92,6 +92,12 @@
           Pas encore de compte ?
           <NuxtLink to="/register" class="font-medium text-primary-600 hover:underline">Créer un compte</NuxtLink>
         </p>
+
+        <nav aria-label="Informations légales" class="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <NuxtLink to="/mentions-legales" class="hover:text-foreground hover:underline">Mentions légales</NuxtLink>
+          <NuxtLink to="/confidentialite" class="hover:text-foreground hover:underline">Confidentialité</NuxtLink>
+          <NuxtLink to="/cgu" class="hover:text-foreground hover:underline">CGU</NuxtLink>
+        </nav>
       </div>
     </main>
   </div>

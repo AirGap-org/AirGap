@@ -291,6 +291,12 @@ Documents utiles :
 - [Modèle de politique de confidentialité](./docs/legal/privacy.md)
 - [Modèle de conditions d'utilisation](./docs/legal/terms.md)
 
+Pages légales servies par l'application (accessibles sans authentification) :
+`/mentions-legales`, `/confidentialite` et `/cgu`. Leur contenu est aligné sur
+le code et les informations de l'opérateur proviennent des variables
+`NUXT_PUBLIC_LEGAL_*` (voir `.env.example`). Tant qu'un champ est vide, un
+encart « à compléter » reste visible sur les pages.
+
 Le funnel de la bêta s'agrège sans donnée sensible :
 
 ```bash

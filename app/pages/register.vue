@@ -55,6 +55,22 @@
                 placeholder="Confirmer votre mot de passe"
             >
           </div>
+          <div class="flex items-start gap-2">
+            <input
+                id="accept-legal"
+                v-model="form.acceptedLegal"
+                type="checkbox"
+                required
+                class="mt-0.5 h-4 w-4 rounded border-input text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+            <label for="accept-legal" class="text-[13px] leading-snug text-muted-foreground">
+              J'accepte les
+              <NuxtLink to="/cgu" class="font-medium text-primary-600 hover:underline">conditions d'utilisation</NuxtLink>
+              et la
+              <NuxtLink to="/confidentialite" class="font-medium text-primary-600 hover:underline">politique de confidentialité</NuxtLink>.
+              Je certifie avoir au moins 15 ans.
+            </label>
+          </div>
           <button type="submit" class="btn btn-primary w-full">Créer un compte</button>
         </form>
 
@@ -89,10 +105,23 @@
           Connexion Google/GitHub non configurée sur cet environnement.
         </p>
 
+        <p v-if="hasOAuthProvider" class="mt-4 text-center text-[11px] leading-snug text-muted-foreground">
+          En continuant avec un fournisseur OAuth, vous acceptez les
+          <NuxtLink to="/cgu" class="font-medium text-primary-600 hover:underline">CGU</NuxtLink>
+          et la
+          <NuxtLink to="/confidentialite" class="font-medium text-primary-600 hover:underline">politique de confidentialité</NuxtLink>.
+        </p>
+
         <p class="mt-6 text-center text-sm text-muted-foreground">
           Vous avez déjà un compte ?
           <NuxtLink to="/login" class="font-medium text-primary-600 hover:underline">Se connecter</NuxtLink>
         </p>
+
+        <nav aria-label="Informations légales" class="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <NuxtLink to="/mentions-legales" class="hover:text-foreground hover:underline">Mentions légales</NuxtLink>
+          <NuxtLink to="/confidentialite" class="hover:text-foreground hover:underline">Confidentialité</NuxtLink>
+          <NuxtLink to="/cgu" class="hover:text-foreground hover:underline">CGU</NuxtLink>
+        </nav>
       </div>
     </main>
   </div>
@@ -104,7 +133,7 @@ import { Github, PieChart, ShieldCheck, Wallet } from 'lucide-vue-next'
 definePageMeta({ middleware: ['guest'], layout: 'auth' })
 useHead({ title: 'AirGap | S\'enregistrer' })
 
-const form = reactive({ name: '', email: '', password: '', confirmPassword: '' })
+const form = reactive({ name: '', email: '', password: '', confirmPassword: '', acceptedLegal: false })
 const errorMessage = ref('')
 const route = useRoute()
 const { data: oauthProviders } = await useFetch('/api/auth/providers')
@@ -116,6 +145,10 @@ if (route.query.error === 'wrong_provider') {
 
 async function handleRegister() {
   errorMessage.value = ''
+  if (!form.acceptedLegal) {
+    errorMessage.value = 'Vous devez accepter les conditions d’utilisation et la politique de confidentialité.'
+    return
+  }
   if (form.password !== form.confirmPassword) {
     errorMessage.value = 'Les mots de passe ne correspondent pas.'
     return

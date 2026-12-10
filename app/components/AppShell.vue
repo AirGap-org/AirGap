@@ -109,6 +109,16 @@
           <ThemePicker />
         </div>
 
+        <nav
+            v-if="!collapsed"
+            aria-label="Informations légales"
+            class="mb-3 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[11px] text-muted-foreground"
+        >
+          <NuxtLink to="/mentions-legales" class="hover:text-foreground hover:underline">Mentions légales</NuxtLink>
+          <NuxtLink to="/confidentialite" class="hover:text-foreground hover:underline">Confidentialité</NuxtLink>
+          <NuxtLink to="/cgu" class="hover:text-foreground hover:underline">CGU</NuxtLink>
+        </nav>
+
         <button
             type="button"
             class="nav-link w-full cursor-pointer"

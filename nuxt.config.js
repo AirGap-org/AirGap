@@ -31,6 +31,19 @@ export default defineNuxtConfig({
             // Documentation de récupération 2FA (lien affiché sur /auth/2fa).
             docsUrl: process.env.NUXT_PUBLIC_DOCS_URL
                 || 'https://gitlab.com/airgap-app/AirGap/-/blob/master/README.md#scripts-dexploitation',
+            // Informations légales publiées sur /mentions-legales,
+            // /confidentialite et /cgu. Valeurs vides par défaut : chaque
+            // opérateur d'instance les renseigne via NUXT_PUBLIC_LEGAL_*.
+            // Aucune donnée personnelle n'est codée en dur dans le dépôt.
+            legal: {
+                operator: '',
+                address: '',
+                email: '',
+                host: '',
+                hostCountry: '',
+                publicationDirector: '',
+                jurisdiction: '',
+            },
         },
         // N'activer QUE derrière un reverse proxy de confiance (nginx/Traefik)
         // qui strip le X-Forwarded-For entrant. Sinon l'IP client reste lue
