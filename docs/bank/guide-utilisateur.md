@@ -78,11 +78,19 @@ donne un résumé sans clé ni donnée bancaire à transmettre au support.
 ## 6. Choisir les comptes, l'historique et le mapping
 
 - **Comptes** : tous sélectionnés par défaut.
-- **Historique** : 90 jours par défaut (30, 90 ou 180 jours).
+- **Historique** : 90 jours par défaut (30, 90 ou 180 jours), ou **« Depuis ma
+  dernière transaction »** pour reprendre au lendemain du dernier mouvement du
+  compte rattaché. Choisissez cette option si vous avez déjà importé un relevé
+  CSV : l'import ne recouvrira pas l'historique existant.
 - **Compte AirGap cible** : nouveau compte par défaut, ou compte existant.
 - **Catégorie** : les transactions importées restent non catégorisées.
 
 Le solde du compte est affiché pour vous aider à vérifier le rattachement.
+
+Si des transactions existent déjà sur la période demandée, l'import automatique
+est mis en pause et un avertissement invite à vérifier le rattachement : créer
+un nouveau compte alors que l'historique existe déjà compterait les mouvements
+deux fois.
 
 Dès votre retour de la banque, l'import démarre automatiquement avec ces
 valeurs par défaut : inutile de cliquer. Pour rattacher les comptes autrement ou
