@@ -25,8 +25,8 @@
           </div>
         </dl>
         <p class="mt-2 text-xs text-muted-foreground">
-          Le montant doit tenir dans une seule colonne (pas de colonnes débit/crédit séparées) :
-          négatif pour une dépense, positif pour un revenu.
+          Montant signé dans une seule colonne (négatif pour une dépense, positif pour un revenu),
+          ou deux colonnes Débit / Crédit reconnues automatiquement.
         </p>
       </section>
 
@@ -41,7 +41,8 @@
       </section>
 
       <p class="text-xs text-muted-foreground">
-        Les lignes déjà importées (même date, montant et libellé) sont ignorées automatiquement.
+        Les lignes déjà importées sur le même compte (même date, montant signé et libellé)
+        sont ignorées automatiquement.
       </p>
     </div>
 
