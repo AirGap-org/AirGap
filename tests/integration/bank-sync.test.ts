@@ -456,6 +456,66 @@ describe('syncBankAccounts', () => {
         expect(await countTransactions(context.userId)).toBe(2000)
     })
 
+    it('démarre au lendemain de la dernière transaction avec sinceLastTransaction', async () => {
+        const context = await createContext()
+        const [bankAccount] = await db.select()
+            .from(bankAccounts)
+            .where(eq(bankAccounts.userId, context.userId))
+        const accountId = bankAccount!.linkedAccountId as string
+
+        await db.insert(transactions).values({
+            userId: context.userId,
+            accountId,
+            typeTransaction: 'depense',
+            description: 'Dernier achat importé en CSV',
+            devise: 'EUR',
+            amount: '12.50',
+            recurrence: 'Aucune',
+            startRecurrence: new Date('2026-12-01T00:00:00.000Z'),
+            date: new Date('2026-12-01T00:00:00.000Z'),
+            source: 'manual'
+        })
+
+        const fetchImpl = createFetchMock('uid-account-a')
+        const result = await syncBankAccounts(
+            context.userId,
+            { sinceLastTransaction: true },
+            deps(fetchImpl)
+        )
+
+        expect(result.status).toBe('success')
+
+        const transactionsCall = fetchImpl.calls.find((call) =>
+            new URL(call.url).pathname === '/accounts/uid-account-a/transactions'
+        )
+        expect(transactionsCall).toBeTruthy()
+        expect(new URL(transactionsCall!.url).searchParams.get('date_from')).toBe('2026-12-02')
+
+        const [updated] = await db.select()
+            .from(bankAccounts)
+            .where(eq(bankAccounts.userId, context.userId))
+        expect(updated?.syncFromDate?.toISOString().slice(0, 10)).toBe('2026-12-02')
+    })
+
+    it('conserve un syncFromDate existant malgré sinceLastTransaction', async () => {
+        const context = await createContext()
+        const [bankAccount] = await db.select()
+            .from(bankAccounts)
+            .where(eq(bankAccounts.userId, context.userId))
+
+        await db.update(bankAccounts)
+            .set({ syncFromDate: new Date('2026-11-15T00:00:00.000Z') })
+            .where(eq(bankAccounts.id, bankAccount!.id))
+
+        const fetchImpl = createFetchMock('uid-account-a')
+        await syncBankAccounts(context.userId, { sinceLastTransaction: true }, deps(fetchImpl))
+
+        const transactionsCall = fetchImpl.calls.find((call) =>
+            new URL(call.url).pathname === '/accounts/uid-account-a/transactions'
+        )
+        expect(new URL(transactionsCall!.url).searchParams.get('date_from')).toBe('2026-11-15')
+    })
+
     it('déduplique par importSignature quand aucun identifiant externe n’existe', async () => {
         const context = await createContext()
         const base = copyTransaction(loadTransactions()[0]!, {

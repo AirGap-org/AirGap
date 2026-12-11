@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, isNotNull, sql } from 'drizzle-orm'
 import { db } from '#server/db'
 import { accounts, budgets, transactions } from '~~/drizzle/schema'
 import { isSavingsAccountType } from '~~/shared/accountTypes'
@@ -75,6 +75,46 @@ export const getAccountsWithBalances = async (userId: string, includeArchived = 
 export const getAccountWithBalance = async (userId: string, accountId: string) => {
     const rows = await getAccountsWithBalances(userId)
     return rows.find((account) => account.id === accountId) ?? null
+}
+
+export type AccountTransactionOverlap = {
+    accountId: string
+    transactionCount: number
+    /** Dernier jour d'écriture, au format `YYYY-MM-DD`. */
+    lastTransactionDate: string | null
+}
+
+/**
+ * Nombre d'écritures par compte depuis une date.
+ *
+ * Utilisé par l'écran de mapping bancaire pour avertir qu'un compte AirGap
+ * contient déjà des transactions sur la période demandée à la banque. Un
+ * nouvel import dans un autre compte les compterait deux fois.
+ */
+export const getAccountTransactionOverlap = async (
+    userId: string,
+    since: Date
+): Promise<AccountTransactionOverlap[]> => {
+    const rows = await db.select({
+        accountId: transactions.accountId,
+        transactionCount: sql<number>`count(*)::int`,
+        lastTransactionDate: sql<string | null>`max(${transactions.date})::date::text`
+    })
+        .from(transactions)
+        .where(and(
+            eq(transactions.userId, userId),
+            gte(transactions.date, since),
+            isNotNull(transactions.accountId)
+        ))
+        .groupBy(transactions.accountId)
+
+    return rows
+        .filter((row): row is typeof row & { accountId: string } => Boolean(row.accountId))
+        .map((row) => ({
+            accountId: row.accountId,
+            transactionCount: Number(row.transactionCount),
+            lastTransactionDate: row.lastTransactionDate ?? null
+        }))
 }
 
 export const ensureDefaultAccount = async (userId: string) => {

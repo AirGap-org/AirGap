@@ -65,6 +65,70 @@ export type BankImportPayload = {
         airgapAccountId: string | null
     }>
     historyDays: BankHistoryDays
+    /** Reprend au lendemain de la dernière transaction du compte cible. */
+    sinceLastTransaction: boolean
+}
+
+export type BankAccountOverlap = {
+    accountId: string
+    transactionCount: number
+}
+
+export type BankOverlapWarning = {
+    /** Comptes bancaires dont la cible contient déjà des transactions. */
+    targeted: Array<{
+        bankAccountId: string
+        airgapAccountId: string
+        transactionCount: number
+    }>
+    /** Comptes sélectionnés qui créeront un nouveau compte AirGap. */
+    newTargets: number
+    /** Vrai dès qu'un doublon est possible. */
+    hasRisk: boolean
+}
+
+/**
+ * Détecte le chevauchement entre la période demandée à la banque et les
+ * transactions déjà présentes dans les comptes AirGap.
+ *
+ * Un compte cible déjà alimenté peut produire des doublons ; un nouveau
+ * compte les rend systématiques, puisque l'historique existant reste dans
+ * l'ancien compte.
+ */
+export const getBankOverlapWarning = (
+    accounts: BankMappingAccount[],
+    selection: BankMappingSelection,
+    overlaps: BankAccountOverlap[]
+): BankOverlapWarning => {
+    const counts = new Map(overlaps.map((overlap) => [overlap.accountId, overlap.transactionCount]))
+    const selected = getSelectedBankAccounts(accounts, selection)
+    const targeted: BankOverlapWarning['targeted'] = []
+    let newTargets = 0
+    let hasRisk = false
+
+    for (const account of selected) {
+        const target = selection[account.id]?.target ?? 'new'
+
+        if (target === 'new') {
+            newTargets += 1
+            // Les transactions existantes resteraient dans un autre compte :
+            // le total serait compté deux fois.
+            if (counts.size > 0) hasRisk = true
+            continue
+        }
+
+        const transactionCount = counts.get(target) ?? 0
+        if (transactionCount > 0) {
+            targeted.push({
+                bankAccountId: account.id,
+                airgapAccountId: target,
+                transactionCount
+            })
+            hasRisk = true
+        }
+    }
+
+    return { targeted, newTargets, hasRisk }
 }
 
 /** Tous les comptes sont sélectionnés ; un rattachement existant est conservé. */
@@ -120,7 +184,8 @@ export const shouldAutoStartBankImport = (
 export const buildBankImportPayload = (
     accounts: BankMappingAccount[],
     selection: BankMappingSelection,
-    historyDays: BankHistoryDays = BANK_DEFAULT_HISTORY_DAYS
+    historyDays: BankHistoryDays = BANK_DEFAULT_HISTORY_DAYS,
+    sinceLastTransaction = false
 ): BankImportPayload => {
     const selected = getSelectedBankAccounts(accounts, selection)
 
@@ -134,7 +199,8 @@ export const buildBankImportPayload = (
                 airgapAccountId: target === 'new' ? null : target
             }
         }),
-        historyDays
+        historyDays,
+        sinceLastTransaction
     }
 }
 

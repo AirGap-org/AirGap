@@ -25,7 +25,8 @@ const bodySchema = z.object({
         .refine((value) => (BANK_HISTORY_DAYS as readonly number[]).includes(value), {
             message: 'Historique invalide'
         })
-        .optional()
+        .optional(),
+    sinceLastTransaction: z.boolean().optional()
 }).strict()
 
 /**

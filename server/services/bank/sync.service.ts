@@ -85,6 +85,12 @@ export type BankSyncOptions = {
     mapping?: BankAccountMapping[]
     /** Historique demandé au premier import (30/90/180 jours). */
     historyDays?: BankHistoryDays
+    /**
+     * Démarre l'import au lendemain de la dernière écriture du compte AirGap
+     * cible, pour ne pas dupliquer un historique déjà importé en CSV.
+     * Ignoré si un `syncFromDate` est déjà défini pour le compte bancaire.
+     */
+    sinceLastTransaction?: boolean
 }
 
 export type BankSyncAccountStatus = 'success' | 'failed' | 'skipped'
@@ -139,6 +145,66 @@ const startOfUtcDay = (date: Date): Date => new Date(Date.UTC(
 ))
 
 const formatBankDate = (date: Date): string => date.toISOString().slice(0, 10)
+
+const nextUtcDay = (day: string): Date => {
+    const date = new Date(`${day}T00:00:00.000Z`)
+    date.setUTCDate(date.getUTCDate() + 1)
+    return date
+}
+
+/**
+ * Dernier jour d'écriture du compte AirGap, au format `YYYY-MM-DD`.
+ *
+ * Le cast SQL en date évite toute ambiguïté de fuseau : `timestamp without
+ * time zone` stocke une heure murale, et le pilote la relit dans le fuseau du
+ * serveur. On ne manipule donc que des jours civils.
+ */
+const getLastTransactionDay = async (
+    userId: string,
+    accountId: string
+): Promise<string | null> => {
+    const [row] = await db.select({
+        lastDay: sql<string | null>`max(${transactions.date})::date::text`
+    })
+        .from(transactions)
+        .where(and(
+            eq(transactions.userId, userId),
+            eq(transactions.accountId, accountId)
+        ))
+
+    return row?.lastDay ?? null
+}
+
+/**
+ * Début de la période demandée à la banque.
+ *
+ * En mode « depuis ma dernière transaction », on reprend le lendemain de la
+ * dernière écriture : la journée elle-même est considérée comme déjà couverte
+ * par le CSV, et la rejouer créerait des doublons que la déduplication ne sait
+ * pas reconnaître (libellés et dates bancaires différents).
+ */
+const resolveDateFrom = async (
+    userId: string,
+    bankAccount: BankAccount,
+    airgapAccountId: string,
+    historyDays: BankHistoryDays,
+    sinceLastTransaction: boolean,
+    now: Date
+): Promise<Date> => {
+    if (bankAccount.syncFromDate) return bankAccount.syncFromDate
+
+    const defaultFrom = new Date(now.getTime() - historyDays * DAY_MS)
+    if (!sinceLastTransaction) return defaultFrom
+
+    const lastDay = await getLastTransactionDay(userId, airgapAccountId)
+    if (!lastDay) return defaultFrom
+
+    const start = nextUtcDay(lastDay)
+
+    // Dernière écriture aujourd'hui ou dans le futur : on reprend au début du
+    // jour courant plutôt que de demander une période vide à la banque.
+    return start.getTime() > now.getTime() ? startOfUtcDay(now) : start
+}
 
 const resolveHistoryDays = (value: BankHistoryDays | undefined): BankHistoryDays =>
     value && (BANK_HISTORY_DAYS as readonly number[]).includes(value)
@@ -612,6 +678,7 @@ const syncOneAccount = async (
     dedup: DedupSets,
     now: Date,
     historyDays: BankHistoryDays,
+    sinceLastTransaction: boolean,
     syncRunId: string
 ): Promise<BankSyncAccountResult> => {
     const baseResult: BankSyncAccountResult = {
@@ -654,7 +721,14 @@ const syncOneAccount = async (
     }
 
     const warnings = new Set<string>()
-    const dateFrom = bankAccount.syncFromDate ?? new Date(now.getTime() - historyDays * DAY_MS)
+    const dateFrom = await resolveDateFrom(
+        userId,
+        bankAccount,
+        airgapAccountId,
+        historyDays,
+        sinceLastTransaction,
+        now
+    )
 
     let balance: BankBalance | null = null
     try {
@@ -791,6 +865,8 @@ const skippedResult = (
  *   appliqué côté AirGap car certaines banques refusent `transaction_status` ;
  * - repli automatique sur 30 jours si la banque refuse une période plus longue ;
  * - déduplication par externalId, puis importSignature en repli ;
+ * - option `sinceLastTransaction` : reprise au lendemain de la dernière
+ *   écriture du compte cible, pour ne pas dupliquer un historique CSV ;
  * - solde initial recalé pour que le solde AirGap égale le solde bancaire.
  */
 export const syncBankAccounts = async (
@@ -891,6 +967,7 @@ export const syncBankAccounts = async (
                     dedup,
                     now,
                     historyDays,
+                    options.sinceLastTransaction === true,
                     run.id
                 ))
             } catch (error) {

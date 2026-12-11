@@ -62,6 +62,22 @@
         </button>
       </div>
 
+      <div
+          v-if="showOverlapWarning"
+          class="rounded-lg border border-warning/30 bg-warning/5 p-3 text-[13px]"
+          role="status"
+      >
+        <p class="font-medium text-foreground">Des transactions existent déjà sur cette période</p>
+        <p class="mt-0.5 text-muted-foreground">{{ overlapWarningSummary }}</p>
+        <p v-if="overlapWarning.newTargets > 0" class="mt-0.5 text-muted-foreground">
+          Créer un nouveau compte AirGap les compterait deux fois : rattachez un compte existant
+          ou choisissez « Depuis ma dernière transaction ».
+        </p>
+        <p v-if="autoImportPaused" class="mt-0.5 font-medium text-foreground">
+          L’import automatique est en pause : vérifiez le rattachement puis lancez-le.
+        </p>
+      </div>
+
       <div class="space-y-2">
         <div
             v-for="account in accounts"
@@ -109,28 +125,50 @@
                 {{ option.accountName }} · {{ formatCurrency(option.currentBalance) }}
               </option>
             </select>
+            <p v-if="overlapFor(account.id) > 0" class="mt-1 text-xs text-warning">
+              Ce compte contient déjà {{ overlapFor(account.id) }}
+              transaction{{ overlapFor(account.id) > 1 ? 's' : '' }} sur la période.
+            </p>
           </div>
         </div>
       </div>
 
       <fieldset class="rounded-lg border border-border p-3">
         <legend class="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Historique à importer</legend>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Mode d’import de l’historique">
           <button
               v-for="days in BANK_HISTORY_DAYS"
               :key="days"
               type="button"
               role="radio"
-              :aria-checked="historyDays === days"
-              class="btn min-h-11 px-3 text-[13px]"
-              :class="historyDays === days ? 'btn-primary' : 'btn-outline'"
-              @click="historyDays = days"
+              :aria-checked="importMode === 'period' && historyDays === days"
+              :disabled="importMode === 'since'"
+              class="btn min-h-11 px-3 text-[13px] disabled:opacity-50"
+              :class="importMode === 'period' && historyDays === days ? 'btn-primary' : 'btn-outline'"
+              @click="selectPeriod(days)"
           >
             {{ days }} jours
           </button>
+          <button
+              type="button"
+              role="radio"
+              :aria-checked="importMode === 'since'"
+              class="btn min-h-11 px-3 text-[13px]"
+              :class="importMode === 'since' ? 'btn-primary' : 'btn-outline'"
+              @click="selectSinceLastTransaction"
+          >
+            Depuis ma dernière transaction
+          </button>
         </div>
         <p class="mt-2 text-xs text-muted-foreground">
-          Les transactions antérieures à cette période sont résumées dans le solde initial.
+          <template v-if="importMode === 'since'">
+            L’import reprend au lendemain de la dernière transaction du compte rattaché.
+            Si ce compte est vide, l’historique par défaut de {{ BANK_DEFAULT_HISTORY_DAYS }} jours s’applique.
+            Un historique déjà importé pour ce compte bancaire est conservé.
+          </template>
+          <template v-else>
+            Les transactions antérieures à cette période sont résumées dans le solde initial.
+          </template>
         </p>
       </fieldset>
 
@@ -183,7 +221,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Download, ExternalLink, Loader2, Wallet } from 'lucide-vue-next'
 import {
   BANK_HISTORY_DAYS,
@@ -192,11 +230,13 @@ import {
 } from '~~/shared/bank'
 import {
   buildBankImportPayload,
+  getBankOverlapWarning,
   getDefaultBankMappingSelection,
   getSelectedBankAccounts,
   isBankImportReady,
   shouldAutoStartBankImport,
   type AirGapAccountOption,
+  type BankAccountOverlap,
   type BankAccountSelection,
   type BankImportPayload,
   type BankMappingAccount,
@@ -242,10 +282,13 @@ const accounts = ref<BankMappingAccount[]>([])
 const airgapAccounts = ref<AirGapAccountOption[]>([])
 const selection = ref<BankMappingSelection>({})
 const historyDays = ref<BankHistoryDays>(BANK_DEFAULT_HISTORY_DAYS)
+const importMode = ref<'period' | 'since'>('period')
+const overlaps = ref<BankAccountOverlap[]>([])
 const importing = ref(false)
 const rollingBack = ref(false)
 const result = ref<BankSyncResult | null>(null)
 const autoImportAttempted = ref(false)
+const autoImportPaused = ref(false)
 const loadError = ref<string | null>(null)
 const loadErrorAction = ref<string | null>(null)
 const loadErrorCode = ref<string | null>(null)
@@ -254,6 +297,36 @@ const importErrorAction = ref<string | null>(null)
 
 const selectedCount = computed(() => getSelectedBankAccounts(accounts.value, selection.value).length)
 const importReady = computed(() => isBankImportReady(accounts.value, selection.value))
+const overlapWarning = computed(() => getBankOverlapWarning(
+  accounts.value,
+  selection.value,
+  overlaps.value
+))
+const showOverlapWarning = computed(() => importMode.value === 'period' && overlapWarning.value.hasRisk)
+const overlapAccountNames = computed(() => new Map(
+  airgapAccounts.value.map((account) => [account.id, account.accountName])
+))
+const overlapWarningSummary = computed(() => {
+  const names = (accountId: string): string =>
+    overlapAccountNames.value.get(accountId) ?? 'un compte'
+  const parts = overlapWarning.value.targeted.map((item) =>
+    `« ${names(item.airgapAccountId)} » contient déjà ${item.transactionCount} `
+    + `transaction${item.transactionCount > 1 ? 's' : ''} sur la période`
+  )
+
+  if (parts.length === 0 && overlaps.value.length > 0) {
+    const total = overlaps.value.reduce((sum, item) => sum + item.transactionCount, 0)
+    const accountsList = overlaps.value
+      .slice(0, 3)
+      .map((item) => `« ${names(item.accountId)} »`)
+      .join(', ')
+    const verb = overlaps.value.length === 1 ? 'contient' : 'contiennent'
+
+    parts.push(`${accountsList} ${verb} déjà ${total} transaction${total > 1 ? 's' : ''} sur la période`)
+  }
+
+  return parts.join(' · ')
+})
 const liveMessage = computed(() => {
   if (importing.value) return 'Import bancaire en cours.'
   if (rollingBack.value) return 'Annulation du lot en cours.'
@@ -303,6 +376,7 @@ const loadMapping = async (): Promise<void> => {
 
     airgapAccounts.value = accountsResponse.accounts ?? []
     applyMapping(mapping)
+    await loadOverlap()
   } catch (error) {
     const payload = getErrorPayload(error)
     loadError.value = payload.message ?? 'Impossible de charger vos comptes bancaires.'
@@ -347,6 +421,15 @@ const autoImportOnce = async (): Promise<void> => {
 
   if (!shouldAutoStartBankImport(accounts.value, selection.value, attempted)) return
 
+  // Ne jamais importer automatiquement dans un nouveau compte quand des
+  // transactions existent déjà sur la période : les totaux seraient doublés.
+  // L'utilisateur choisit alors explicitement le rattachement ou le mode
+  // « depuis ma dernière transaction ».
+  if (showOverlapWarning.value) {
+    autoImportPaused.value = true
+    return
+  }
+
   autoImportAttempted.value = true
   markAutoImportRun()
   await importAccounts('auto')
@@ -373,6 +456,48 @@ const getAvailableAccounts = (bankAccountId: string): AirGapAccountOption[] => {
   return airgapAccounts.value.filter((account) => !used.has(account.id))
 }
 
+const selectPeriod = (days: BankHistoryDays): void => {
+  importMode.value = 'period'
+  historyDays.value = days
+}
+
+const selectSinceLastTransaction = (): void => {
+  importMode.value = 'since'
+}
+
+const overlapFor = (bankAccountId: string): number => {
+  if (importMode.value !== 'period') return 0
+
+  const target = selection.value[bankAccountId]?.target ?? 'new'
+  if (target === 'new') return 0
+
+  return overlaps.value.find((overlap) => overlap.accountId === target)?.transactionCount ?? 0
+}
+
+/**
+ * Charge le volume de transactions déjà présentes par compte AirGap.
+ *
+ * Un échec ne bloque pas le parcours : l'avertissement est un garde-fou, pas
+ * une condition d'import.
+ */
+const loadOverlap = async (): Promise<void> => {
+  if (importMode.value !== 'period') {
+    overlaps.value = []
+    return
+  }
+
+  try {
+    const response = await $fetch<{ accounts?: BankAccountOverlap[] }>(
+      '/api/bank/enablebanking/overlap',
+      { query: { days: historyDays.value } }
+    )
+
+    overlaps.value = response.accounts ?? []
+  } catch {
+    overlaps.value = []
+  }
+}
+
 const importAccounts = async (mode: 'manual' | 'auto' = 'manual'): Promise<void> => {
   if (!importReady.value || importing.value) return
 
@@ -382,7 +507,12 @@ const importAccounts = async (mode: 'manual' | 'auto' = 'manual'): Promise<void>
   importErrorAction.value = null
 
   try {
-    const body: SyncRequest = buildBankImportPayload(accounts.value, selection.value, historyDays.value)
+    const body: SyncRequest = buildBankImportPayload(
+      accounts.value,
+      selection.value,
+      historyDays.value,
+      importMode.value === 'since'
+    )
     if (mode === 'auto') body.mode = 'auto'
 
     const response = await $fetch<SyncResponse>('/api/bank/enablebanking/sync', {
@@ -468,6 +598,10 @@ const reconnect = async (): Promise<void> => {
 
 onMounted(() => {
   void loadMapping()
+})
+
+watch([historyDays, importMode], () => {
+  void loadOverlap()
 })
 
 defineExpose({ loadMapping })

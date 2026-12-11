@@ -3,6 +3,7 @@ import {
     buildBankImportPayload,
     filterBankAspsps,
     getBankImportStatusLabel,
+    getBankOverlapWarning,
     getBankWarningMessage,
     getDefaultBankMappingSelection,
     getSelectedBankAccounts,
@@ -77,7 +78,18 @@ describe('sélection du mapping bancaire', () => {
         expect(buildBankImportPayload(accounts, selection, 30)).toEqual({
             bankAccountIds: ['bank-b'],
             mapping: [{ bankAccountId: 'bank-b', airgapAccountId: 'airgap-b' }],
-            historyDays: 30
+            historyDays: 30,
+            sinceLastTransaction: false
+        })
+    })
+
+    it('transmet le mode « depuis ma dernière transaction »', () => {
+        const selection = getDefaultBankMappingSelection(accounts)
+        selection['bank-a']!.selected = false
+
+        expect(buildBankImportPayload(accounts, selection, 90, true)).toMatchObject({
+            historyDays: 90,
+            sinceLastTransaction: true
         })
     })
 
@@ -99,6 +111,53 @@ describe('sélection du mapping bancaire', () => {
 
         const noneSelected = { 'bank-a': { selected: false, target: 'new' } }
         expect(shouldAutoStartBankImport([accounts[0]!], noneSelected, false)).toBe(false)
+    })
+})
+
+describe('avertissement de chevauchement CSV', () => {
+    const overlaps = [{ accountId: 'airgap-b', transactionCount: 42 }]
+
+    it('ne signale rien quand aucun compte existant ne contient de transactions', () => {
+        const warning = getBankOverlapWarning(accounts, getDefaultBankMappingSelection(accounts), [])
+
+        expect(warning.hasRisk).toBe(false)
+        expect(warning.targeted).toEqual([])
+        expect(warning.newTargets).toBe(1)
+    })
+
+    it('signale un compte cible déjà alimenté sur la période', () => {
+        const selection = getDefaultBankMappingSelection(accounts)
+        selection['bank-a']!.selected = false
+
+        expect(getBankOverlapWarning(accounts, selection, overlaps)).toEqual({
+            targeted: [{ bankAccountId: 'bank-b', airgapAccountId: 'airgap-b', transactionCount: 42 }],
+            newTargets: 0,
+            hasRisk: true
+        })
+    })
+
+    it('signale la création d’un nouveau compte quand un historique existe ailleurs', () => {
+        const warning = getBankOverlapWarning(accounts, getDefaultBankMappingSelection(accounts), overlaps)
+
+        expect(warning.targeted).toEqual([
+            { bankAccountId: 'bank-b', airgapAccountId: 'airgap-b', transactionCount: 42 }
+        ])
+        expect(warning.newTargets).toBe(1)
+        expect(warning.hasRisk).toBe(true)
+    })
+
+    it('ignore les comptes non sélectionnés et les périodes sans transaction', () => {
+        const selection = getDefaultBankMappingSelection(accounts)
+        selection['bank-b']!.selected = false
+        selection['bank-a']!.target = 'airgap-b'
+
+        const warning = getBankOverlapWarning(accounts, selection, overlaps)
+        expect(warning.newTargets).toBe(0)
+        expect(warning.targeted).toHaveLength(1)
+        expect(warning.hasRisk).toBe(true)
+
+        const quiet = getBankOverlapWarning(accounts, selection, [{ accountId: 'airgap-b', transactionCount: 0 }])
+        expect(quiet.hasRisk).toBe(false)
     })
 })
 
