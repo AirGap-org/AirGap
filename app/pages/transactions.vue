@@ -120,8 +120,14 @@
               >
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-medium text-foreground">{{ transaction.description }}</p>
-                  <p class="truncate text-xs text-muted-foreground">
-                    {{ rowSubtitle(transaction) }}
+                  <p class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                    <span class="truncate">{{ rowSubtitle(transaction) }}</span>
+                    <span
+                        v-if="transaction.source === 'enablebanking'"
+                        class="shrink-0 rounded-full border border-border px-1.5 text-[10px] uppercase tracking-wide"
+                    >
+                      Banque
+                    </span>
                   </p>
                 </div>
                 <span class="shrink-0 text-sm font-medium tabular-nums" :class="rowTone(transaction)">

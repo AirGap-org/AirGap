@@ -21,9 +21,14 @@
             {{ formatDate(transaction.date) }} · {{ subtitle }}
           </p>
         </div>
-        <Badge class="shrink-0" :tone="badgeTone">
-          {{ badgeLabel }}
-        </Badge>
+        <div class="flex shrink-0 flex-col items-end gap-1">
+          <Badge :tone="badgeTone">
+            {{ badgeLabel }}
+          </Badge>
+          <Badge v-if="transaction.source === 'enablebanking'" tone="neutral">
+            Banque
+          </Badge>
+        </div>
       </div>
     </div>
 

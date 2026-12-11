@@ -5,6 +5,7 @@ import {accounts, assoTransactionsCategories, categories, transactions} from "~~
 import type {TransactionType} from "~~/drizzle/schema";
 import {db} from "#server/db";
 import {transactionSignature, legacyTransactionSignature} from "#server/utils/signature";
+import type {TransactionSource} from "~~/shared/transactions";
 
 /**
  * Types et utilitaires
@@ -190,10 +191,17 @@ export type TransactionPagination = {
     offset?: number
 }
 
-const transactionConditions = (userId: string, accountId?: string) => {
+const transactionConditions = (
+    userId: string,
+    accountId?: string,
+    source?: TransactionSource
+) => {
     const conditions = [eq(transactions.userId, userId)]
     if (accountId) {
         conditions.push(eq(transactions.accountId, accountId))
+    }
+    if (source) {
+        conditions.push(eq(transactions.source, source))
     }
     return conditions
 }
@@ -201,9 +209,10 @@ const transactionConditions = (userId: string, accountId?: string) => {
 export const getUserTransactions = async (
     userId: string,
     accountId?: string,
-    pagination: TransactionPagination = {}
+    pagination: TransactionPagination = {},
+    source?: TransactionSource
 ) => {
-    const conditions = transactionConditions(userId, accountId)
+    const conditions = transactionConditions(userId, accountId, source)
     const transferAccount = alias(accounts, 'transferAccount')
 
     const query = db.select({
@@ -218,6 +227,7 @@ export const getUserTransactions = async (
         transferAccountName: transferAccount.accountName,
         accountId: transactions.accountId,
         accountName: accounts.accountName,
+        source: transactions.source,
         categoryName: categories.name,
         categoryId: categories.id
     })
@@ -242,10 +252,14 @@ export const getUserTransactions = async (
     }));
 }
 
-export const countUserTransactions = async (userId: string, accountId?: string): Promise<number> => {
+export const countUserTransactions = async (
+    userId: string,
+    accountId?: string,
+    source?: TransactionSource
+): Promise<number> => {
     const [row] = await db.select({count: sql<number>`count(*)::int`})
         .from(transactions)
-        .where(and(...transactionConditions(userId, accountId)))
+        .where(and(...transactionConditions(userId, accountId, source)))
 
     return row?.count ?? 0
 }
