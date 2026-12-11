@@ -88,9 +88,9 @@ test:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 .docker_defaults: &docker_defaults
-  image: docker:27
+  image: docker:29
   services:
-    - name: docker:27-dind
+    - name: docker:29-dind
       alias: docker
   variables:
     # dind expose le démon en TLS sur 2376 ; les certificats sont générés
