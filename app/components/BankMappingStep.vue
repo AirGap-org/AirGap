@@ -170,6 +170,9 @@
             Les transactions antérieures à cette période sont résumées dans le solde initial.
           </template>
         </p>
+        <p v-if="sinceModeWithoutAccount" class="mt-2 text-xs text-warning">
+          Choisissez un compte AirGap existant : sans historique, la reprise ne peut pas être calculée.
+        </p>
       </fieldset>
 
       <div v-if="importError" class="rounded-xl border border-negative/30 bg-negative/5 p-3 text-sm" role="alert">
@@ -197,7 +200,7 @@
           <button
               type="button"
               class="btn btn-primary min-h-11 px-4 text-[13px]"
-              :disabled="!importReady || importing"
+              :disabled="!importReady || importing || sinceModeWithoutAccount"
               @click="importAccounts()"
           >
             <Loader2 v-if="importing" class="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -303,6 +306,9 @@ const overlapWarning = computed(() => getBankOverlapWarning(
   overlaps.value
 ))
 const showOverlapWarning = computed(() => importMode.value === 'period' && overlapWarning.value.hasRisk)
+const sinceModeWithoutAccount = computed(() => importMode.value === 'since'
+  && getSelectedBankAccounts(accounts.value, selection.value)
+    .some((account) => (selection.value[account.id]?.target ?? 'new') === 'new'))
 const overlapAccountNames = computed(() => new Map(
   airgapAccounts.value.map((account) => [account.id, account.accountName])
 ))
@@ -499,7 +505,7 @@ const loadOverlap = async (): Promise<void> => {
 }
 
 const importAccounts = async (mode: 'manual' | 'auto' = 'manual'): Promise<void> => {
-  if (!importReady.value || importing.value) return
+  if (!importReady.value || importing.value || sinceModeWithoutAccount.value) return
 
   importing.value = true
   result.value = null
