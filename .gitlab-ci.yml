@@ -40,7 +40,7 @@ variables:
   AI_ENABLED: "false"
 
 .node_job: &node_job
-  image: node:22-bookworm
+  image: node:26.15.0-bookworm
   interruptible: true
   cache:
     key:
