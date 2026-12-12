@@ -40,7 +40,7 @@ variables:
   AI_ENABLED: "false"
 
 .node_job: &node_job
-  image: node:22-bookworm
+  image: node:22.24.0-bookworm
   interruptible: true
   cache:
     key:
@@ -149,7 +149,7 @@ build-image:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 .ssh_defaults: &ssh_defaults
-  image: alpine:3.20
+  image: alpine:3.25
   variables:
     GIT_STRATEGY: none
   before_script:
