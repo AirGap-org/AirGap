@@ -67,7 +67,7 @@ test:
   <<: *node_job
   stage: test
   services:
-    - name: postgres:18
+    - name: postgres:19
       alias: postgres
   variables:
     POSTGRES_DB: airgap_test
